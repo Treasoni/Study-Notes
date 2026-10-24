@@ -6,7 +6,7 @@ tags:
   - Hermes
   - 上手实战
 created: 2026-08-28
-updated: 2026-08-28
+updated: 2026-10-24
 status: 已完成
 source_project: hermes-agent
 ---
@@ -59,6 +59,27 @@ hermes profile import coder.tar.gz
 
 > [!tip] 大白话
 > 把 Profiles 想成"同一套软件开多个用户账号"：每个账号有自己的桌面（配置）、钥匙串（密钥）、人设（SOUL.md）和聊天记录（记忆）。想切就切，互不串台；想搬家就 `export` 打个包带走。
+
+### 个人助手要不要拆 profile？
+
+结论：**只有一个真人使用，就只建一个 profile**。Profiles 解决的是"多套完全隔离的 Hermes 实例"，不是"多存一点资料" [官方 Profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles)。
+
+| 你的情况 | 建议 | 原因 |
+| --- | --- | --- |
+| 只有你自己用 | 1 个 profile + 1 个工作区 | 多 profile 只增加配置、密钥、记忆的维护量 |
+| 工作 / 生活要彻底分开 | 2 个 profile（如 `work` / `personal`） | 各自独立 `.env`、`SOUL.md`、记忆与技能 |
+| 家人或同事各用各的 | 每人一个 profile，或 v0.19+ 按频道 / 线程路由 | 记忆按 profile 隔离，互不串台 |
+| 多个 bot 分工协作 | Bot Mode（见下一节） | 这是多 agent，不是多用户 |
+
+两条边界：
+
+1. **记忆按 profile 存**：`MEMORY.md` 与 `USER.md` 在 profile 的 `memories/` 目录里，同一个 profile 内只有这一份，不按平台用户再拆。所以多人共用一个 profile 一定会串记忆——真要隔离，只能 profile 级隔离。
+2. **一个 `HERMES_HOME` 只能有一个写者**：两个 agent 进程同时使用同一目录，会各自把对方的记忆加载进系统提示，互相污染。需要共享记忆时用外部 memory provider，而不是共用目录 [官方 Profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles)。
+
+Docker 场景下资料区怎么放、`terminal.cwd` 怎么设，见 [[02-Gateway常驻与Compose编排|Docker 部署指南 第 2 章]]的 volumes 小节。
+
+> [!tip] 大白话
+> Profile 像"同一台电脑上的多个系统账号"：各有各的桌面、钥匙串和笔记，互相看不到。你一个人用，开一个账号就够了；等家人也要用、或者工作与生活必须两把钥匙分开时，再开第二个。资料多不是开账号的理由——那是工作区里多建几个文件夹的事。
 
 ## Bot Mode（v0.20.3+）：把 Profiles 变成能协作的 Bot
 
