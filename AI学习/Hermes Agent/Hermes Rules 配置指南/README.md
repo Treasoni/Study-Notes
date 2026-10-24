@@ -2,7 +2,7 @@
 title: Hermes 规则配置实战指南
 tags: [hermes, agent, ai, 规则配置, 实战指南]
 created: 2026-08-30
-updated: 2026-08-30
+updated: 2026-10-24
 status: done
 source_project: hermes-rules-config
 ---
@@ -651,6 +651,102 @@ monorepo 的每个子包可以有自己的 `AGENTS.md`（官方 Per-Subdirectory
 
 如果你是从 Claude Code 迁配置过来，项目侧的 `CLAUDE.md` **不需要 `import-agent` 处理**（它会被直接识别）；第四章的 `hermes import-agent claude-code` 管的是 `~/.claude` 的全局层（记忆、权限、skills），项目文件这边你已经在这章搞定了。
 
+### 3.7 个人助手场景：单工作区里 `.hermes.md` 该放哪
+
+3.1–3.6 默认了一个前提：有个 git 仓库，项目根很清楚。但很多人的实际部署是**一个真人、一个工作区、Docker 常驻**的个人助手——没有 git 仓库，也没有"项目根"。这时最常问的一句是：规则写进 `.hermes.md`，到底该放 `$HERMES_HOME`（Docker 里是 `/opt/data`）还是工作区？
+
+**结论：放 agent 的工作目录（workspace）。放 `/opt/data` 不会被读取。**
+
+原因只有一行：`.hermes.md` 是从 **CWD** 出发找的，不是从 `$HERMES_HOME` 找的 [Context Files](https://hermes-agent.nousresearch.com/docs/user-guide/features/context-files)。
+
+```python
+# agent/prompt_builder.py
+def _find_hermes_md(cwd: Path) -> Optional[Path]:
+    """Nearest ``.hermes.md`` / ``HERMES.md`` from *cwd* up to the git root, else None."""
+    stop_at = _find_git_root(cwd)
+    current = cwd.resolve()
+    # No git root: cwd only — walking parents could pick up a file planted in /tmp, /home, etc.
+    for directory in [current, *current.parents] if stop_at else [current]:
+        ...
+```
+
+翻译成三种情形：
+
+| 情形 | 查找范围 | `/opt/data/.hermes.md` 的命运 |
+| --- | --- | --- |
+| 工作区不在 git 仓库里（个人助手最常见） | **只看 CWD 这一层**，父目录一律不看 | 永远读不到 |
+| 工作区是 git 仓库 | 从 CWD 向上走，**到 git root 就停** | 仍然读不到（在 git root 之外） |
+| 把 CWD 直接设成 `/opt/data` | 才轮到它 | 能读到，但 agent 的工作目录落在数据根上，`ls` 就看到 `.env`、`sessions/`、`memories/` |
+
+最后一行正好说明了官方为什么挡掉父目录：**家目录级别的 `.hermes.md` 不该泄漏进每个会话**；反过来，它也不会从家目录向下影响到子目录。
+
+所以 Docker 部署下该放的是这一份：
+
+| 宿主机 | 容器内 | 生效条件 |
+| --- | --- | --- |
+| `~/.hermes/workspace/.hermes.md` | `/opt/data/workspace/.hermes.md` | `config.yaml` 的 `terminal.cwd` = `/opt/data/workspace` |
+| `~/.hermes/.hermes.md` | `/opt/data/.hermes.md` | 只在 CWD 恰好是 `/opt/data` 时生效——不建议 |
+
+**CWD 是这里唯一的前提。** `terminal.cwd` 管 gateway / cron 的工作目录，未设置时用 home 目录（容器内是 `/opt/data/home`）：配错这一项，文件放对了也读不到。CLI 会话是另一套规则——它始终用启动 `docker run` 时所在的目录（可用 `-w` 指定）[Configuration §Working Directory](https://hermes-agent.nousresearch.com/docs/user-guide/configuration#working-directory)。
+
+```yaml
+# ~/.hermes/config.yaml
+terminal:
+  cwd: /opt/data/workspace
+```
+
+#### 选 `.hermes.md` 还是 `AGENTS.md`
+
+在个人助手场景里，两者**行为完全一样**：逐级上溯只在 git 仓库里才存在，没有 git root 时 `.hermes.md` 退化成"只看 CWD"，与 `AGENTS.md` 的启动行为没有区别。既然行为一样，选型就只看另外两点：
+
+| 你的诉求 | 选 | 理由 |
+| --- | --- | --- |
+| 规则只给 Hermes 用 | `.hermes.md` | Hermes 原生，优先级最高 |
+| 以后可能换 Codex / Claude Code，规则想通用 | `AGENTS.md` | 跨 agent 通用约定 |
+| 人格、语气、"不许编造来源"这类处处适用的 | `$HERMES_HOME/SOUL.md` | 全局 slot #1，不受 CWD 限制 |
+| 只对某个 profile 生效 | 该 profile 的 `SOUL.md` | `.hermes.md` 跟着目录走，同目录所有 profile 都会读到 |
+
+一个必须记住的副作用：**同一目录只能活一个**。放了 `.hermes.md`，同目录的 `AGENTS.md`、`CLAUDE.md` 整体不加载——不是合并，是替换。这是 3.1 的 first-match-wins 在单工作区里的直接后果。
+
+#### 写的时候四个约束
+
+1. **YAML frontmatter 会被剥掉**（`_strip_yaml_frontmatter`）：开头写 `tags:` 之类不会进系统提示，别当元数据用。
+2. **单文件 20,000 字符起**，大上下文模型按窗口比例放宽到 500,000；超了保留头尾、丢掉中间并留 `[...truncated...]` 标记。规则多了拆成多个 skill，别硬塞一份。
+3. **要过注入安全扫描**（见 3.5）：命中的片段替换成 `[BLOCKED: ...]`，其余照常加载。正常写规则不会触发。
+4. **新会话才生效**：上下文在会话开始时组装，改完开新会话即可，gateway 不用重启。
+
+#### 一份最小可用的工作区规则
+
+```markdown
+# 个人助手工作区规则
+
+## 资料归档
+- 收到文件先落到 `收件箱/`，不要直接改 `资料/` 里的原件。
+- 新资料按主题放入 `资料/<主题>/`，文件名用「主题-来源-日期」。
+- 产出统一写到 `输出/`，文件名带日期前缀。
+
+## 边界
+- 不要改 `/opt/data` 根下的 `config.yaml`、`.env`、`SOUL.md`，需要改先问我。
+- 不确定的信息标「待核实」，不要编造来源。
+```
+
+注意这里全部用**容器内路径**（`/opt/data/...`）：agent 看到的是容器视角，写宿主机路径它会对不上。
+
+#### 验证生效
+
+```bash
+# 容器内：确认文件就在 CWD 上
+docker exec hermes sh -c 'ls -la /opt/data/workspace/.hermes.md'
+
+# 会话内：直接问它读了什么
+hermes chat -q "你的工作目录是哪？加载了哪个项目上下文文件？"
+```
+
+加载成功时，系统提示里会带 `## .hermes.md` 这样的来源标题；没有这个标题就是没读到。也可以用 6.2 的 `hermes prompt-size`，对比 `--ignore-rules` 前后的 context files 字节数。
+
+> [!tip] 大白话
+> `.hermes.md` 不是"贴在 Hermes 家门口的告示"，而是"贴在你坐的那张工位上的便签"。Hermes 进门先看自己站在哪（CWD），只看那一层，再决定读不读；它不会跑到楼上（`/opt/data`）去翻。与其把规则贴在"公司门口"，不如贴在"你实际坐的位置"——再把座位号写进 `terminal.cwd`，它才知道该往哪儿坐。
+
 > [!summary] 本章小结
 > - **优先级链 first-match-wins**：`.hermes.md` → `AGENTS.override.md` → `AGENTS.md` → `CLAUDE.md` → `.cursorrules`，每会话只加载一种；`SOUL.md` 作为身份独立加载。官方两页文档对 override 位置描述不一致，**以 user-guide 为准**。
 > - **`AGENTS.override.md`** 是"个人差异又不动仓库文件"的方案：存在即**整体替代**同目录 `AGENTS.md`（不是合并），记得 gitignore。
@@ -658,6 +754,7 @@ monorepo 的每个子包可以有自己的 `AGENTS.md`（官方 Per-Subdirectory
 > - **渐进子目录发现**：会话中按需注入（每目录至多一次、上溯 5 级、单文件 8000 字符），保住系统提示稳定与 prompt 缓存。
 > - **安全扫描**：指令覆盖、隐藏 HTML、凭证外泄、零宽字符等命中即 `[BLOCKED: ...]` 不加载；启动文件上限 `context_file_max_chars`（默认动态 20k–500k），截断 70/20 头尾。
 > - **兼容复用**：已有 `CLAUDE.md` / `.cursorrules` 直接生效、无需改名；注意加了 `AGENTS.md` 会让同目录 `CLAUDE.md` 停止加载。
+> - **单工作区场景**：`.hermes.md` 从 CWD 找起、无 git root 时只看 CWD 自身，所以要放在 agent 的工作目录（`terminal.cwd` 指向处），不能放 `$HERMES_HOME`；无 git 时它与 `AGENTS.md` 行为等价。
 
 **下一步**：你已经能手写 Hermes 的项目上下文文件了——接下来把已有的 Claude Code 配置整体搬过来：第四章「对照迁移 — 从 Claude Code 一键导入」讲 `hermes import-agent claude-code` 的映射表、preview-first 行为与"凭证永不导入"的安全边界。
 
