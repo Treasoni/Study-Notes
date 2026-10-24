@@ -375,6 +375,15 @@ Hermes 支持 6 种项目上下文文件（`SOUL.md` 是身份、永远独立加
 | `.cursorrules`             | Cursor IDE 编码约定                   | 仅 CWD              |
 | `.cursor/rules/*.mdc`      | Cursor IDE 规则模块                   | 仅 CWD              |
 
+| 文件                    | 放到哪                    | 说明                     |
+| --------------------- | ---------------------- | ---------------------- |
+| `.hermes.md`          | 项目根（git root）          | 最高优先级，沿 git root 上溯查找  |
+| `AGENTS.md`           | 项目根；monorepo 每个子包各放一份  | 主文件，推荐从这份开始写           |
+| `AGENTS.override.md`  | 项目根或某个子目录              | 个人覆盖，记得加进 `.gitignore` |
+| `CLAUDE.md`           | 项目根                    | 已有就别动，Hermes 会自动识别     |
+| `.cursorrules`        | 项目根                    | 原有就保留；只在「启动时所在目录」生效    |
+| `.cursor/rules/*.mdc` | 项目根 `.cursor/rules/` 下 | Cursor 自管的规则模块，一般不用你新建 |
+
 优先级链是 **first-match-wins**：从高到低扫，**每会话只加载一种**，第一个命中的生效，其余全部忽略 [Context Files](https://hermes-agent.nousresearch.com/docs/user-guide/features/context-files) [Prompt Assembly](https://hermes-agent.nousresearch.com/docs/developer-guide/prompt-assembly)。
 
 ```text
