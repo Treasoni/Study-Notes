@@ -190,6 +190,7 @@ sudo chmod a+r /etc/apt/keyrings/docker.asc
 apt 软件源文件放在 `/etc/apt/sources.list.d/` 目录下。新版 apt（Ubuntu 20.04 / Debian 11 起均支持）推荐使用 deb822 多行格式，文件后缀为 `.sources`：
 
 ```bash
+# 这是用的阿里源
 sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
 URIs: https://mirrors.aliyun.com/docker-ce/linux/ubuntu
@@ -198,6 +199,17 @@ Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
+
+# 这里用的是腾讯源
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://mirrors.tencentyun.com/docker-ce/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
 ```
 
 这段 heredoc 里两个 `$(...)` 会在粘贴执行时被 shell 自动替换成你机器的真实值：
