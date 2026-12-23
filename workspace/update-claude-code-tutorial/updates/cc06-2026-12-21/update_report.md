@@ -52,7 +52,7 @@
 
 ## 未处理风险与待确认
 
-1. **vault / workspace 漂移**：本次只更新 vault 一侧（`AI学习/Claude Code 教程/02-基础功能/settings.json 配置详解.md`）。`workspace/update-claude-code-tutorial/updates/cc06/updated_note.md` 是 2026-08-10 的旧快照（`updated: 2026-08-10`），且仍包含本次判定为错误或过时的写法（例如把 `"defaultMode": "manual"` 当作唯一写法、`crossSessionInbound: true`、`dialogExpiry: "24h"`、`disableAutoMode: true`、`"plugins"` 等）。该 run 已是 `current_phase: done`，workspace 快照不会再被流程更新。**没有回写 workspace**；同步方向（vault → workspace 刷新快照，或明确弃用 workspace 副本）请用户确认后再动。
+1. **vault / workspace 漂移（已决定并处理，vault → workspace）**：本次以 vault 为权威稿，已把更新后的笔记复制为 `workspace/update-claude-code-tutorial/updates/cc06-2026-12-21/updated_note.md`（与 vault 文件 SHA-256 一致：`a0f8b331…25213`）；旧快照 `workspace/update-claude-code-tutorial/updates/cc06/updated_note.md` 保持原样作为 2026-08-10 历史记录，并在同目录加了 `SUPERSEDED.md` 指向新快照、声明其含已纠正的错误取值。该 run 已是 `current_phase: done`，之后不再回写 workspace。
 2. **`dialogExpiry` 的范围句**：CLI 描述中「忽略于项目设置文件」一句实际归属于 `dialogExpiry` 前一个字段，本次未把它写进 `dialogExpiry` 行，避免张冠李戴。
 3. **`/autocompact` 与更高优先级设置的交互**：旧条目保留「命令会保存你的值，但当前会话保持高优先级窗口并提示」的表述，本次未重新实测该提示文案，以实机为准。
 4. **凭据掩码段**：沿用 2026-08 版本内容，本次未重新核验其字段细节。
