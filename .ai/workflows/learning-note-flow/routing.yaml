@@ -1,6 +1,6 @@
 workflow_id: learning-note-flow
 required: true
 when_to_use: "新主题学习笔记生产、资料收集、逐章写作、Obsidian 发布"
-triggers: "开始写笔记；启动写笔记；创建学习笔记；想学；帮我整理；研究一下；了解一下；不知道从哪开始；research planning；explore topic"
-excludes: "仅回答一般知识问题；导入旧笔记；仅修改既有笔记；仅生成 MOC"
+triggers: "写笔记；开始写笔记；启动写笔记；创建学习笔记；想学；帮我整理；研究一下；了解一下；不知道从哪开始；research planning；explore topic"
+excludes: "仅回答一般知识问题；导入旧笔记；仅整理或更新既有笔记；仅生成 MOC"
 state_file_pattern: "workspace/workflow-runs/{topic}.workflow.md"

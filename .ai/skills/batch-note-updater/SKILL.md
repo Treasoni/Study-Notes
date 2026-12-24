@@ -1,6 +1,6 @@
 ---
 name: batch-note-updater
-description: 多篇既有学习笔记的批量更新编排。用于用户想一次更新一个目录、文件列表、Obsidian vault 子目录或多篇旧笔记，例如“批量更新这些笔记”“多篇笔记过时了”“把一组笔记更新到新版本”“refresh multiple notes”。先生成更新清单和批量计划，经用户确认后逐篇调用 note-updater 局部 patch，避免全文重写和批量误覆盖。
+description: 多篇既有学习笔记的批量更新编排。用于用户想一次更新一个目录、文件列表、Obsidian vault 子目录或多篇旧笔记，例如“批量更新笔记”“批量更新这些笔记”“多篇笔记过时了”“把一组笔记更新到新版本”“refresh multiple notes”。先生成更新清单和批量计划，按审阅模式核对后逐篇调用 note-updater 融合改写，避免全文重写和批量误覆盖。
 codexcli:
   interface:
     display_name: "Batch Note Updater"
@@ -12,11 +12,11 @@ codexcli:
 
 请先读取 .ai/guides/obsidian/note-style.md。教程和概念稿采用入门优先，命令清单与速查表按参考类精简。验收时同时复核该文档的写作清单和本阶段交付要求。
 
-含 `delivery_contract: 1` 的批量更新运行在 P2 逐稿确认 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 逐份授权，外部发布带 `--state`，核实回执和报告后再确认 P5。
+含 `delivery_contract: 1` 的批量更新运行在 P2 逐稿核对 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 按本次审阅模式取得各项写入授权，外部发布带 `--state`，核实回执和报告后再审阅 P5。
 
 状态含 `review_contract: 1` 时，按 `.ai/guides/note-quality.md` 的逐篇核对约定，在 P2 同时交付 `batch_plan.json`，对照 CSV 逐项确认草稿路径和处置原因。逐篇更新后在 P4 日志核对全部结果。
 
-草稿和发布遵循 `.ai/guides/obsidian/note-system.md`。所有写入先在工作区准备副本，逐份执行 `npm run note:check -- <草稿>`，先展示结果和差异并获得用户确认，再用 `npm run note:publish` 发布。即使选择 patch 或覆盖模式，也要单独确认修改原文。在 `03_batch_update_log.md` 逐行写 `- 草稿：updates/笔记ID/updated_note.md`，每个目录同时保存 `update_report.md`。全部跳过时记录“无待处理笔记”及原因。
+草稿和发布遵循 `.ai/guides/obsidian/note-system.md`。所有写入先在工作区准备副本，逐份执行 `npm run note:check -- <草稿>`，先展示结果和差异并获得用户确认，再用 `npm run note:publish` 发布。自动模式集中列出每项目标、差异及覆盖操作，逐步模式另行确认覆盖。在 `03_batch_update_log.md` 逐行写 `- 草稿：updates/笔记ID/updated_note.md`，每个目录同时保存 `update_report.md`。全部跳过时记录“无待处理笔记”及原因。
 
 为多篇旧笔记做批量更新编排。本技能不直接重写每篇笔记正文；它负责筛选、排序、共享资料收集、批次控制和汇总报告，单篇内容更新必须交给 `note-updater`。
 
@@ -92,7 +92,7 @@ id,relative_path,title,updated,status,reason,priority,size_bytes
 - `needs-review`：范围不清、标题缺失、太大或结构异常。
 - `skip`：不属于本次更新目标。
 
-### Step 2: 生成批量更新计划并等待确认
+### Step 2: 生成批量更新计划并审阅
 
 输出 `02_batch_update_plan.md`，不要开始改正文。计划必须包含：
 
@@ -103,7 +103,7 @@ id,relative_path,title,updated,status,reason,priority,size_bytes
 - 第一批处理列表，默认不超过 `batch_size`。
 - 目标输出模式和覆盖风险。
 
-用户确认前不能进入批量更新。
+计划未通过本次模式的审阅前不能进入批量更新。
 
 ### Step 3: 共享资料收集（可选）
 
@@ -126,6 +126,7 @@ id,relative_path,title,updated,status,reason,priority,size_bytes
 每批开始前读取 workflow state file 和 `02_batch_update_plan.md`。对每篇 `update` 笔记调用 `note-updater`，传入：
 
 ```yaml
+edit_mode: integrate
 existing_note_path: "{源笔记路径}"
 update_goal: "{本篇具体更新目标}"
 destination_mode: "{patch-in-place | copy-updated | project-output-only}"
@@ -137,6 +138,7 @@ shared_source_bank: "shared_research/source_bank.md（如适用）"
 
 ```text
 updates/{note_id}/
+├── original.md
 ├── stale_map.md
 ├── update_plan.md
 ├── updated_note.md
@@ -165,7 +167,7 @@ updates/{note_id}/
 
 - 每阶段开始前读取 `${WORKFLOW_STATE_FILE}`。
 - 使用 `npm run workflow:state -- "<状态文件>" start PN` 将当前阶段改为 `[PN] 🔲 进行中`。
-- 阶段产物写完、用户确认后，先运行 `npm run workflow:state -- "<状态文件>" confirm PN "用户确认内容"`，再使用 `npm run workflow:state -- "<状态文件>" complete PN` 改为 `[PN] ✅ 已完成`。
+- 按 .ai/guides/note-quality.md 集中确定目标与范围。自动模式逐项核查后 review，逐步模式用户确认后 confirm，再 complete。子任务只准备草稿，原地更新保留 original.md，P5 统一发布。
 - 可选阶段不执行时，使用 `npm run workflow:state -- "<状态文件>" skip PN "原因"` 明确跳过。
 - 批量更新中遇到覆盖冲突、来源不可信或更新目标不明确时，记录到异常记录并暂停该笔记。
 
@@ -175,5 +177,5 @@ updates/{note_id}/
 
 ```text
 给我 source_path 和 update_goal。
-我会先生成更新清单和批量计划，不会直接改原文件；你确认后再按批次逐篇更新。
+我会先生成更新清单和批量计划，不会直接改原文件；按选定模式审阅计划后逐篇更新。
 ```

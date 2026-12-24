@@ -2,7 +2,7 @@ apiVersion: agent-platform/v1
 kind: Skill
 metadata:
   name: note-starter
-  version: 1.0.1
+  version: 1.0.2
   description: "Start a new-topic learning note through the existing planner and workflow."
 spec:
   entrypoint: SKILL.md

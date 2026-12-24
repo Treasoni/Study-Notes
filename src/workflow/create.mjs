@@ -7,12 +7,16 @@ import { load } from 'js-yaml'
 
 // Creation is exclusive. The parent resumes an existing run only after inspecting its state.
 try {
-  const [flow, topic, slug, id = slug] = process.argv.slice(2)
+  const [flow, topic, slug, id = slug, review, ...extra] = process.argv.slice(2)
   if (!/^[a-z0-9-]+$/.test(flow ?? '') || !topic?.trim() || /[\r\n]/.test(topic) ||
       ![slug,id].every(value => portableName(value) && /^[\p{L}\p{N}_-]+$/u.test(value ?? '')) || slug.toLowerCase() === 'workflow-runs')
-    throw Error('用法：node src/workflow/create.mjs <workflow_id> <单行主题> <project_slug> [run_id]')
+    throw Error('用法：node src/workflow/create.mjs <workflow_id> <单行主题> <project_slug> [run_id [auto|manual]]')
+  const config = JSON.parse(execFileSync(python(),['-B','src/study_paths.py'],{encoding:'utf8'}))
+  const reviewMode = review ?? config.preferences.review_mode ?? 'auto'
+  if (extra.length || !['auto','manual'].includes(reviewMode)) throw Error('review_mode 只能是 auto 或 manual')
   const template = readFileSync(join('.ai/workflows',flow,'state-template.md'),'utf8')
-  const workspace = resolve(process.env.WORKSPACE_PATH || execFileSync(python(),['-B','src/study_paths.py','workspace'],{encoding:'utf8'}).trimEnd())
+    .replace(/^review_mode: auto$/m,'review_mode: '+reviewMode)
+  const workspace = resolve(process.env.WORKSPACE_PATH || config.workspace)
   const runs = join(workspace,'workflow-runs')
   const project = join(workspace,slug)
   const state = join(runs,id+'.workflow.md')
@@ -27,7 +31,7 @@ try {
     (_,quoted,plain) => quoted ? JSON.stringify(params[quoted]) : params[plain])
   const meta = load(text.split(/\r?\n---\r?\n/,1)[0])
   if (meta.workflow_id!==flow || meta.workflow_version!==2 || meta.topic!==topic ||
-      meta.project_slug!==slug || meta.run_id!==id) throw Error('工作流模板与输入不一致')
+      meta.project_slug!==slug || meta.run_id!==id || meta.review_mode!==reviewMode) throw Error('工作流模板与输入不一致')
   mkdirSync(runs,{recursive:true})
   requireLinks(runs)
   execFileSync(python(),['-B',join(import.meta.dirname,'guard.py'),'create',state],

@@ -91,7 +91,9 @@ export function checkMoc(note,plan) {
 
 export function verifyPublication(root,meta,content,mocRecord) {
   const approval = meta.approved_publication
-  ensure(meta.confirmed_phases?.split(',').includes('P6') && approval,
+  const localReview = approval==='workspace-only' && meta.review_mode==='auto' &&
+    meta.delivery_contract===1 && meta.auto_reviewed_phases?.split(',').includes('P6')
+  ensure((meta.confirmed_phases?.split(',').includes('P6') || localReview) && approval,
     'P6 尚未确认。发布前仅检查草稿请用 workflow:check -- <状态文件> P6 --draft')
   ensure(meta.published_draft===sha(content),'P6 成稿已变化，请复核并重新确认')
   if (approval==='workspace-only') {

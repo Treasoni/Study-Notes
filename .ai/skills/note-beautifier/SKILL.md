@@ -1,6 +1,6 @@
 ---
 name: note-beautifier
-description: Obsidian 笔记智能美化与发布。用于将最终学习笔记处理成 Obsidian Markdown，补 frontmatter、标签、Callout、双链，并保存到用户指定位置。触发词：美化、Obsidian、优化格式、笔记美化、发布到 vault、beautify。
+description: Obsidian 笔记智能美化与发布。用于将最终学习笔记处理成 Obsidian Markdown，补 frontmatter、标签、Callout、双链，并保存到用户指定位置。触发词：美化笔记、美化、Obsidian、优化格式、笔记美化、发布到 vault、beautify。
 ---
 
 # Note Beautifier - Obsidian 笔记智能美化与发布
@@ -18,7 +18,7 @@ note-beautifier
     │
     ├── 分析笔记类型和内容特征
     ├── 应用 Obsidian Markdown 规则
-    ├── 工作区草稿 → note:check → 用户确认 → note:publish 或保留成稿
+    ├── 工作区草稿 → note:check → 按审阅模式保留成稿或经授权发布
     └── 交还主 Agent，按工作流独立处理 MOC
 ```
 
@@ -92,7 +92,7 @@ moc_path: "{可选 MOC 文件}"
 publish_mode: copy | overwrite | patch
 ```
 
-如果用户还没有指定位置，只保存到项目 `output/final_note.md`，并提示用户下一步指定 vault。
+如果用户还没有指定位置，只保存到项目 `output/final_note.md`，作为本次交付，不为可选位置暂停。
 
 ### 功能 4: 美化效果验证
 
@@ -206,7 +206,7 @@ npm run workflow:state -- "<状态文件>" start P6
 
 #### 3.2 保存工作区草稿
 
-新笔记在 `output/final_note.md` 美化。导入和更新在各自运行目录内的副本操作，遵循调用方阶段。新交付协议的批量外发在 P5 按 `delivery_plan.json` 逐份授权，用 `--state` 记录回执。未确认时禁止写入 vault，禁止提前同步 MOC。
+新笔记在 `output/final_note.md` 美化。导入和更新在各自运行目录内的副本操作，遵循调用方阶段。新交付协议的批量外发在 P5 按 `delivery_plan.json` 依审阅方式取得各项授权，用 `--state` 记录回执。未确认时禁止写入 vault，禁止提前同步 MOC。
 
 ### Step 4: 验证美化效果
 
@@ -281,7 +281,7 @@ npm run workflow:state -- "<状态文件>" start P6
 3. 保持标签系统一致性
 ```
 
-**用户确认草稿、目标及必要的覆盖授权后，主 Agent 仅在新版学习工作流 P6 先 confirm，再按发布指南写入，成功后 complete，之后才询问是否在 P7 同步 MOC。仅保留项目成稿时无需外部写入。**
+**用户确认草稿、目标及必要的覆盖授权后，主 Agent 仅在新版学习工作流 P6 先 confirm，再按发布指南写入，成功后 complete，P7 沿用开头的 MOC 决定。自动模式在 P6 集中审阅正文和目录差异，仅工作区时用 review P6 加 workspace-only。**
 ```bash
 # review_contract 为 1 时，预览与发布都用 note:publish --state "<状态文件>"
 npm run workflow:state -- "<状态文件>" confirm P6 "用户确认草稿与目标" "<审阅码>"

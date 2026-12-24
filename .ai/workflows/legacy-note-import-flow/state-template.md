@@ -15,6 +15,8 @@ last_updated: "{date}"
 current_phase: P0
 current_status: not_started
 mode: normalize
+review_mode: auto
+auto_reviewed_phases: ""
 confirmed_phases: ""
 skippable_phases: "P4"
 mode_dependent_skips: ""
@@ -34,6 +36,8 @@ blocked_reason: ""
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
+
+遵循 `.ai/guides/note-quality.md` 的审阅方式。新运行默认 auto，开头集中明确目标和范围，随后逐项自检、review、complete，连续推进。manual、迁移及无 review_mode 的旧运行逐阶段等待用户确认后 confirm、complete。外发或覆盖须取得实际授权，自动模式集中展示差异。
 
 ## 阶段 0：导入意图确认
 - [ ] 已选 normalize、migrate 或 consolidate。迁移模式执行 `.ai/guides/migration.md` 的 P0–P5 检查项。整合模式执行 `.ai/guides/consolidation.md` 对应检查项
@@ -66,18 +70,18 @@ blocked_reason: ""
 - [ ] 第一批处理列表已生成
 - [ ] 风险和需要用户确认的问题已列出
 - [ ] 迁移计划已保存：`./02_migration_plan.md`
-- [ ] 用户已确认计划后才进入下一阶段
+- [ ] 计划按模式审阅通过后才进入下一阶段
 
 - [ ] 状态含 `review_contract: 1` 时，按 `.ai/guides/note-quality.md` 的逐篇核对约定，在 P2 同时交付 `batch_plan.json`，对照 CSV 逐项确认草稿路径和处置原因。仅 normalize 模式执行，migrate 和 consolidate 仍用各自的计划。含 update 的计划不可跳过 P4。
 
-- [ ] 含 `delivery_contract: 1` 的规范化和整合运行在 P2 逐稿确认 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 逐份授权，外部发布带 `--state`，核实回执和报告后再确认 P5。整合时按 `.ai/guides/consolidation.md` 核对 P1 清单与分组，用户明确排除的项单列原因。
+- [ ] 含 `delivery_contract: 1` 的规范化和整合运行在 P2 逐稿核对 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 按模式取得各项授权，外部发布带 `--state`，核实回执和报告后再审阅 P5。整合时按 `.ai/guides/consolidation.md` 核对 P1 清单与分组，用户明确排除的项单列原因。
 
 > [P2] ⬜ 未开始
 
 ---
 
 ## 阶段 3：批量规范化或逐组整合
-- [ ] consolidate 逐组确认主笔记、来源映射、差异及冲突，执行 knowledge:check --final，替代以下规范化步骤
+- [ ] consolidate 逐组审阅主笔记、来源映射、差异及冲突，执行 knowledge:check --final，替代以下规范化步骤
 - [ ] 已按 batch_size 分批读取源文件
 - [ ] frontmatter、标签、Callout、双链已按 Obsidian 规则处理
 - [ ] 原始文件未被覆盖，除非用户确认
@@ -89,9 +93,9 @@ blocked_reason: ""
 ---
 
 ## 阶段 4：过时内容处理（可选）
-- [ ] 已读取 update 项和最小上下文
+- [ ] 已读取 update 项和原文结构和相关上下文
 - [ ] 已生成 stale map
-- [ ] 已按用户确认的策略局部更新
+- [ ] 已按本次目标和范围融合更新
 - [ ] 更新报告已保存：`./updates/update_report.md`
 
 > [P4] ⬜ 未开始
@@ -109,6 +113,11 @@ blocked_reason: ""
 > [P5] ⬜ 未开始
 
 ---
+
+## 自动审阅记录
+
+| 阶段 | 复核依据 | 时间 |
+|------|----------|------|
 
 ## 用户确认记录
 

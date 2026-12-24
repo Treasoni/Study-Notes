@@ -13,6 +13,7 @@ from urllib.parse import unquote
 from grouping import SYNONYMS, build, digest, report
 from index import settings, sources
 from study_paths import linked, valid_slug
+from workflow.state import field
 from merge import combined, differences
 
 
@@ -152,7 +153,7 @@ def inspect(folder, plan, group, args, names):
         errors.append("差异已过期，先使用 --diff 生成并展示")
     fingerprint = digest(encode([group,raw,draft,diff,warnings]).encode())
     approval = review/"approval.json"
-    if args.approve and not errors:
+    if (args.approve or args.auto_review) and not errors:
         check = Path(__file__).resolve().parents[1]/"quality/check.mjs"
         quality = subprocess.run(["node", check, review/"merge_draft.md", "--json"],
                                 text=True, capture_output=True)
@@ -160,14 +161,23 @@ def inspect(folder, plan, group, args, names):
             errors.append("草稿未通过静态检查："+(quality.stdout or quality.stderr))
         elif read(review/"merge_draft.md")!=draft or read(review/"sources.json")!=raw:
             errors.append("审阅时文件内容发生变化")
-    if args.approve and not errors:
-        write(approval,encode({"review":fingerprint,"reason":args.reason,"warnings":warnings}))
+    if (args.approve or args.auto_review) and not errors:
+        record = {"review":fingerprint,"reason":args.reason,"warnings":warnings,
+                  "review_mode":"auto" if args.auto_review else "manual"}
+        if args.auto_review:
+            record["run_id"] = args.run_id
+        write(approval,encode(record))
     if approval.is_file():
         record = json.loads(read(approval))
-        result["approved"] = bool(not errors and record["review"]==fingerprint and record["reason"].strip())
-        if not result["approved"]:
+        kind = record.get("review_mode","manual")
+        if kind!="manual" and not (kind=="auto" and args.run_id and record.get("run_id")==args.run_id):
+            errors.append("自动审阅须绑定本次自动整合运行，请传 --state")
+        valid = bool(not errors and record["review"]==fingerprint and record["reason"].strip())
+        result["approved"] = valid and kind=="manual"
+        result["auto_reviewed"] = valid and kind=="auto"
+        if not valid:
             errors.append("审阅后内容有变化，需重新确认")
-    if args.final and not result["approved"]:
+    if args.final and not (result["approved"] or result.get("auto_reviewed")):
         errors.append("尚未确认本组")
     return result
 
@@ -185,10 +195,12 @@ def main():
     parser.add_argument("--refresh",action="store_true")
     parser.add_argument("--group",help="只检查指定组")
     parser.add_argument("--reason")
+    parser.add_argument("--state",type=Path,help="自动整合运行文件")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--prepare",metavar="ID")
     modes.add_argument("--diff",action="store_true")
     modes.add_argument("--approve",action="store_true")
+    modes.add_argument("--auto-review",action="store_true")
     modes.add_argument("--final",action="store_true")
     args = parser.parse_args()
     config = settings()
@@ -198,14 +210,28 @@ def main():
         parser.error("项目名称无效")
     folder = safe(args.workspace/slug/"consolidation")
     if args.action=="group" and not args.prepare:
-        if args.diff or args.approve or args.final or args.group:
+        if args.diff or args.approve or args.auto_review or args.final or args.group:
             parser.error("请使用 knowledge:check")
         print(encode(dict(project=slug,**scan(args,folder,config))))
         return 0
     if args.prepare and args.action!="group":
         parser.error("--prepare 仅用于 knowledge:group")
-    if args.approve and not (args.group and (args.reason or "").strip()):
-        parser.error("仅在用户审阅后逐组记录 --group ID --reason 确认内容")
+    if (args.approve or args.auto_review) and not (args.group and (args.reason or "").strip()):
+        parser.error("逐组记录需要 --group ID --reason 审阅依据")
+    args.run_id = None
+    if args.auto_review and not args.state:
+        parser.error("自动审阅需要 --state")
+    if args.state:
+        state = args.state.resolve()
+        header = read(state)
+        args.run_id = field(header,"run_id")
+        expected = dict(workflow_id="legacy-note-import-flow",workflow_version="2",review_contract="1",
+                        delivery_contract="1",mode="consolidate",review_mode="auto",project_slug=slug)
+        if args.auto_review:
+            expected.update(current_phase="P3",current_status="in_progress")
+        if (not valid_slug(args.run_id) or state!=args.workspace/"workflow-runs"/(args.run_id+".workflow.md")
+                or any(field(header,k)!=v for k,v in expected.items())):
+            parser.error("请指定当前项目的自动整合运行，仅在 P3 记录自动审阅")
     if args.final and args.group:
         parser.error("--final 必须检查全量分组")
     plan = json.loads(read(folder/"groups.json"))
@@ -224,7 +250,8 @@ def main():
         return 0
     names = Counter(Path(p).stem for p in inventory)
     results = [inspect(folder,plan,g,args,names) for g in groups if not selected or g["id"]==selected]
-    print(encode({"groups":results,"next":next((r["id"] for r in results if not r["approved"]),None)}))
+    print(encode({"groups":results,"next":next((r["id"] for r in results
+          if not (r["approved"] or r.get("auto_reviewed"))),None)}))
     return int(any(row["errors"] for row in results))
 
 

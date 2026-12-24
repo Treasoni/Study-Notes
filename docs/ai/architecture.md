@@ -18,7 +18,7 @@
 
 ## 技能与模板
 
-Rulesync 仅加载 [9 个项目技能](../../.ai/guides/common/skill-invocation.md)。新主题启动与恢复由 research-planner 接收，经验审计和修复由 digest 按需加载。研究工具盘点由指南提供，索引和提交前检查分别使用 `.ai/scripts/sync-skill-registry.py`、`.ai/scripts/audit-secrets.sh`。
+Rulesync 同步[本库技能](../../.ai/guides/common/skill-invocation.md)，包括上游技能和本库扩展。research-planner 启动新主题，workflow-orchestrator 根据主题或编号恢复已有运行，digest 负责经验审计和修复。研究工具盘点由指南提供，索引和提交前检查分别使用 `.ai/scripts/sync-skill-registry.py`、`.ai/scripts/audit-secrets.sh`。
 
 `tools/agent-templates/` 存放可导出到其他项目的模板。状态、缓存和技能索引安装器共用 [profiles](../../tools/agent-templates/profiles/README.md) 的 12 份布局。只有显式导出时才在目标项目附带快照。当前仓库依然只生成 Codex 和 Claude Code 两端。
 
@@ -26,7 +26,7 @@ Rulesync 仅加载 [9 个项目技能](../../.ai/guides/common/skill-invocation.
 
 1. 入口根据 `.ai/workflows/*/routing.yaml` 生成的[路由表](../../.ai/guides/workflow-routing.md)选择 planner。
 2. workflow-orchestrator 读取工作流模板，创建或恢复命名运行。每个运行写入 `<workspace>/workflow-runs/<run-id>.workflow.md`。
-3. 主 Agent 使用 `npm run workflow:state` 管理开始、确认、完成、阻塞、恢复、跳过与模式切换。写作角色返回产物和待确认项，主 Agent 管理清单。运行旧记录时按 workflow_id 查找当前定义，保留 created_from 的历史值。
+3. 主 Agent 使用 `npm run workflow:state` 管理开始、自动审阅、用户确认、完成、阻塞、恢复、跳过与模式切换。写作角色返回产物和待确认项，主 Agent 管理清单。运行旧记录时按 workflow_id 查找当前定义，保留 created_from 的历史值。
 4. 新主题按确认的模式完成收集、大纲、逐章写作与组装，随性模式可跳过大纲和逐章写作。发布和 MOC 同步均需确认。
 
 `src/workflow/guard.py` 将项目标识与命名运行关联。锁文件在 `workflow-runs/.locks/` 中，以统一的项目名称定位。Windows 使用 msvcrt，Unix 使用 fcntl。关联迁移写入、带状态的发布与阶段变更共用项目锁。`src/workflow/state.py` 处理确认、恢复和审计记录，通过校验后原子替换状态。旧 Shell 脚本转发给同一入口。
@@ -35,7 +35,9 @@ Rulesync 仅加载 [9 个项目技能](../../.ai/guides/common/skill-invocation.
 
 ## 笔记质量与知识复用
 
-`src/workflow` 读取状态文件所在工作区的产物，新版 confirm 记录本次审阅的内容摘要，complete 再次核对。`src/quality` 为新建、导入、更新和发布共用的静态检查器，支持在测试库内调用 Obsidian CLI 截图。`src/markdown` 供迁移和发布共用，识别本地引用并跳过代码示例。`src/publishing` 默认预览，审阅码绑定正文、目标、附件和引用。确认后校验附件，再写入正文。用户意愿和语义验收仍由主 Agent 负责。
+`src/workflow` 读取状态文件所在工作区的产物，新版 review 与 confirm 分别记录自动审阅及用户确认的摘要，complete 再次核对。`src/quality` 为新建、导入、更新和发布共用的静态检查器，支持在测试库内调用 Obsidian CLI 截图。`src/markdown` 供迁移和发布共用，识别本地引用并跳过代码示例。`src/publishing` 默认预览，审阅码绑定正文、目标、附件和引用。正式写入前可用 --baseline 对照编辑前副本。覆盖前自动备份并核验原文，校验附件后写入正文。用户意愿和语义验收仍由主 Agent 负责。
+
+新运行的 `review_mode` 独立于写作或导入模式。自动模式累计 auto_reviewed_phases 并读取 reviewed.md，逐步模式和旧运行采用 confirmed_phases 和 confirmed.md。学习 P6 外发只接受真实确认，P5/P7 仍需交付回执。
 
 新 v2 状态用 `review_contract: 1` 启用章节摘要、批次清单和交付复查。`src/workflow/batch.mjs` 将 CSV、计划动作和分阶段结果按 ID 对齐。`src/publishing/receipt.mjs` 将实际文件与获批审阅码关联，明确保留工作区时只核对成稿。历史运行沿用原产物要求。
 

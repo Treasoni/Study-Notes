@@ -1,6 +1,6 @@
 ---
 name: research-planner
-description: 启动或恢复新主题学习笔记，澄清学习目标，调用 workflow-orchestrator 建立运行。触发词：开始写笔记、启动写笔记、创建学习笔记、想学、帮我整理、研究一下、了解一下、不知道从哪开始、research planning、explore topic。
+description: 启动或恢复新主题学习笔记，澄清学习目标，调用 workflow-orchestrator 建立运行。触发词：写笔记、开始写笔记、启动写笔记、创建学习笔记、想学、帮我整理、研究一下、了解一下、不知道从哪开始、research planning、explore topic。
 codexcli:
   interface:
     display_name: "Research Planner"
@@ -39,7 +39,7 @@ codexcli:
 2. 确认命中 `learning-note-flow` 后读取 `.ai/workflows/learning-note-flow/workflow.md`。没有主题且未指定已有运行时，只询问学习主题，不创建文件或开始研究。
 3. 优先使用用户指定的运行。否则按 `workflow-orchestrator` 的小写字母、数字与连字符规则派生 `run_id`，在 `${WORKSPACE_PATH:-./workspace}/workflow-runs/` 查找 `{run_id}.workflow.md` 和同主题已有运行。
 4. 已有运行先核对 YAML 的 `workflow_id`、主题、当前阶段和前置状态，报告路径并从该阶段恢复。若标识冲突或存在多个候选，先澄清。不得覆盖运行或重写已完成的意图文件。
-5. 只有新运行进入下列流程。保留已提供的深度、基础、目的、输出位置、`vault_path`、`note_folder` 和 `moc_path`，只澄清缺失信息。
+5. 只有新运行进入下列流程。保留已提供的深度、基础、目的、输出位置、`vault_path`、`note_folder` 和 `moc_path`，只集中询问影响方向的缺项。按本次指令、preferences.review_mode、默认 auto 确定审阅方式，记录写作模式和交付选择。
 
 ### Step 1: 分析用户需求
 
@@ -49,7 +49,7 @@ codexcli:
 必填信息:
   - 学习主题: 要学什么？
 
-可选信息 (如未提供，通过提问收集):
+可选信息 (可结合已有信息和偏好判断):
   - 学习深度: 入门/上手/精通
   - 现有基础: 零基础/有了解/熟悉
   - 学习目的: 实战/概念/心得/对比
@@ -67,11 +67,11 @@ codexcli:
 
 ### Step 2: 确定学习方向
 
-本阶段通过提问澄清需求。下列探测方案写入研究计划，待 P0 确认后由 `research-collector` 在 P1 执行。支持且获准委派时可并行探测，否则在当前线程依次执行。
+本阶段只集中询问影响学习方向的缺项。下列探测方案写入研究计划，待 P0 审阅后由 `research-collector` 在 P1 执行。支持且获准委派时可并行探测，否则在当前线程依次执行。
 
 - 主题、深度和目的已明确时，直接进入 Step 3。
 - 已有主题但方向模糊时，先给出入门、实践、常见问题等方向供用户选择。在研究计划中列出 P1 可并行探测的 2–3 个角度。
-- 只有宽泛兴趣时，先澄清主题，再从概念、应用和学习路线给出选项，等用户选择。
+- 只有宽泛兴趣时，把主题和学习方向选项合并为一次提问。
 
 ---
 
@@ -85,6 +85,7 @@ codexcli:
   topic: "{用户学习主题}"
   project_slug: "{主题 slug}"
   run_id: "{主题 slug}"
+  review_mode: "auto 或 manual"
   depth: "{学习深度}"
   level: "{用户基础}"
   purpose: "{学习目的}"
@@ -102,7 +103,7 @@ orchestrator 将根据 `workflow_id` 定位 `.ai/workflows/learning-note-flow/wo
 
 读取返回的状态文件。新运行通过 `npm run workflow:state -- "<状态文件>" start P0` 开始。若编排器返回了已有运行，依照其实际阶段恢复。
 
-基于用户确认的方向，生成意图文件:
+基于开头确定的方向，生成意图文件:
 
 ```bash
 # 文件路径
@@ -182,7 +183,7 @@ ${WORKSPACE_PATH:-./workspace}/${PROJECT_SLUG}/00_intent.md
 
 ### Step 5: 输出结果
 
-先结合当前问题和基础，给出可调整的重点、排除项与篇幅建议。让用户核对可验证的学习目标。按 `.ai/guides/note-quality.md` 运行首次查重（`--stage intent`）。展示相关段落和处理建议，记录用户选择后再确认 P0。展示意图文件和研究计划后停在 P0 等待用户确认。确认后由主 Agent 依次执行 `confirm P0` 和 `complete P0`，再交接 P1。不得自行收集资料、写正文、发布或更新 MOC。
+先结合当前问题和基础，给出可调整的重点、排除项与篇幅建议。核对可验证的学习目标。按 `.ai/guides/note-quality.md` 运行首次查重（`--stage intent`）。自动模式按既定目标新建或引用，在范围内记录复用理由，主 Agent 执行 review 和 complete 后立即交接 P1。逐步模式展示相关段落和意图，等用户选择后 confirm 和 complete。不得自行收集资料、写正文、发布或更新 MOC。
 
 **返回信息**:
 
@@ -201,9 +202,9 @@ ${WORKSPACE_PATH:-./workspace}/${PROJECT_SLUG}/00_intent.md
 已生成: `${WORKSPACE_PATH:-./workspace}/workflow-runs/{run_id}.workflow.md`
 
 ### 后续步骤
-1. 请确认意图文件和研究计划，确认后由 `/research-collector` 收集资料
+1. 逐步模式请确认意图文件和研究计划，自动模式审阅后由 `/research-collector` 收集资料
 2. 按照 workflow state file 执行各阶段任务
-3. 每阶段完成后需要用户确认
+3. 逐步模式每阶段完成后需要用户确认
 ```
 
 ## 与其他技能的关系
@@ -265,5 +266,5 @@ research-planner → workflow-orchestrator → research-collector
 
 1. **必须调用 workflow-orchestrator**: 不要手动创建 workflow state file
 2. **保持意图文件简洁**: 只记录关键信息，不要过度详细
-3. **等待用户确认**: 关键选择需要用户确认
+3. **等待用户确认**: 仅在逐步模式或出现关键阻塞时等待
 4. **支持中断恢复**: 如果用户中途退出，下次可以继续

@@ -61,6 +61,14 @@ async function check(state, phase, action, choice) {
   requireValue(strict || meta.review_contract==null,'未知审阅协议')
   const modern = strict && meta.delivery_contract===1
   requireValue(modern || meta.delivery_contract==null,'未知交付协议')
+  requireValue([undefined,'manual','auto'].includes(meta.review_mode),'未知审阅模式')
+  const auto = modern && meta.review_mode==='auto' && meta.mode!=='migrate'
+  const reviewed = p => auto && meta.auto_reviewed_phases?.split(',').includes(p)
+  if (action==='review') {
+    requireValue(auto && (phase!=='P6' || choice==='workspace-only'),'不允许自动审阅或外部发布')
+    // Use the same evidence checks and artifact hashes for both review paths.
+    action='confirm'
+  }
   const flow = meta.workflow_id
   const spec = files[flow]
   requireValue(Array.isArray(spec), '未知工作流 ' + flow)
@@ -75,6 +83,7 @@ async function check(state, phase, action, choice) {
   requireValue(realpathSync(root) === root, '项目目录不得指向工作区外部')
   const snapshot = createHash('sha256')
   snapshot.update(JSON.stringify([flow, slug, current, meta.mode]))
+  if (meta.review_mode) snapshot.update(meta.review_mode)
   const read = file => {
     const path = join(root, file)
     requireValue(realpathSync(path) === path && lstatSync(path).isFile(), '需要普通文件 ' + file)
@@ -124,11 +133,12 @@ async function check(state, phase, action, choice) {
         (flow === 'batch-note-update-flow' && i === 3), '禁止跳过 P' + i)
       continue
     }
-    if (i < end) requireValue(status.startsWith('✅') && meta.confirmed_phases.split(',').includes('P' + i),
+    if (i < end) requireValue(status.startsWith('✅') && (meta.confirmed_phases.split(',').includes('P' + i) || reviewed('P'+i)),
       '未完成或未确认的前置阶段 P' + i)
     requireValue(!(free && [3, 4].includes(i)), '随性模式请显式 skip P' + i)
-    const [file] = spec[i]
-    const [content,csv] = spec[i].map(read)
+    const paths = auto && learning && i===4 ? ['chapters/reviewed.md'] : spec[i]
+    const [file] = paths
+    const [content,csv] = paths.map(read)
     if (strict && learning && i===6) {
       if (i===end && action==='confirm') {
         requireValue(choice==='workspace-only' || /^[a-f0-9]{64}$/.test(choice??''),
@@ -207,7 +217,8 @@ async function check(state, phase, action, choice) {
       }
       if (consolidating && i===3) {
         const result = spawnSync(python(),['-B', join(import.meta.dirname,'../knowledge/consolidate.py'),
-          'check','--workspace',workspace,'--project',slug,'--final'], { encoding:'utf8',maxBuffer:16*1024*1024 })
+          'check','--workspace',workspace,'--project',slug,'--final',...(auto?['--state',resolve(state)]:[])],
+          { encoding:'utf8',maxBuffer:16*1024*1024 })
         requireValue(result.status===0, result.stderr || result.stdout || '知识整合检查失败')
         for (const group of JSON.parse(result.stdout).groups) {
           const prefix = 'consolidation/'+group.id+'/'
@@ -274,12 +285,15 @@ async function check(state, phase, action, choice) {
           requireValue(changed.includes(choice),'请选择实际变化的已确认章节 '+changed.join(', '))
           original[choice] = hashes[choice]
           approvalHash = JSON.stringify(original)
-        } else requireValue(!changed.length,'已确认章节已变化，请逐章复核后 reconfirm '+changed.join(', '))
+        } else requireValue(!changed.length,'已确认章节已变化，请逐章复核后 '+(auto?'recheck ':'reconfirm ')+changed.join(', '))
       }
     }
   }
   const digest = snapshot.digest('hex')
-  if (action === 'complete' || (action==='prepublish' && !preparing)) requireValue(meta.confirmed_snapshot === digest, '产物或模式在确认后有变动，请重新展示并 confirm')
+  if (action === 'complete' || (action==='prepublish' && !preparing)) {
+    const expected = reviewed(current) ? meta.reviewed_snapshot : meta.confirmed_snapshot
+    requireValue(expected === digest, '产物或模式在审阅后有变动，请重新展示并 confirm 或重新自动审阅')
+  }
   return approvalHash ? approvalHash + ' ' + digest : digest
 }
 

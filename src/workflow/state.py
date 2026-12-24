@@ -29,6 +29,8 @@ def field(raw, key):
 def change(path,text,args):
     require(len(args)>=2,"需要动作和阶段号")
     action,phase,*params = args
+    automatic = action in ("review","recheck")
+    action = {"review":"confirm","recheck":"reconfirm"}.get(action,action)
     require(action in ("start","confirm","complete","skip","mode","block","resume","reconfirm"),"unknown action")
     now = datetime.now()
     stamp = now.strftime("%Y-%m-%d %H:%M")
@@ -40,6 +42,16 @@ def change(path,text,args):
     contains = lambda k,v: v in get(k).split(",")
     version = get("workflow_version") or "1"
     require(version in ("1","2"),"未知工作流版本")
+    require(get("review_mode") in ("","auto","manual"),"未知审阅模式")
+    auto = (version=="2" and get("review_mode")=="auto" and get("review_contract")=="1"
+            and get("delivery_contract")=="1" and get("mode")!="migrate")
+    if automatic:
+        require(auto,"当前运行不允许自动审阅")
+        if action=="confirm" and phase=="P6":
+            require(len(params)==2 and params[1]=="workspace-only","外部发布必须经用户确认")
+        if action=="confirm":
+            require(not contains("confirmed_phases",phase),"不能自动替换已获用户确认的阶段")
+    audit = "自动审阅记录" if automatic else "用户确认记录"
     markers = re.findall(r"^> \[(P\d+)\] (.*)$",body,re.M)
     phases = dict(markers)
     require(phase in phases and len(phases)==len(markers),"phase missing or duplicated")
@@ -86,8 +98,9 @@ def change(path,text,args):
         nonlocal body
         body = re.sub(r"^> \["+phase+r"\] .*$","> ["+phase+"] "+value,body,flags=re.M)
 
+    reviewed = auto and contains("auto_reviewed_phases",phase)
     if action=="complete":
-        require(contains("confirmed_phases",phase),"phase requires recorded user confirmation before completion")
+        require(contains("confirmed_phases",phase) or reviewed,"phase requires recorded user confirmation or automatic review before completion")
     approval = snapshot = ""
     strict = get("review_contract")=="1"
     if action=="reconfirm":
@@ -95,7 +108,8 @@ def change(path,text,args):
                 "reconfirm 需要章节文件名和确认说明")
     if version=="2" and (action in ("confirm","complete","resume","reconfirm") or
                          (strict and action=="skip")):
-        cmd = [os.getenv("STUDY_NODE","node"),Path(__file__).with_name("check.mjs"),path,phase,action]
+        check_action = "review" if automatic and action=="confirm" else action
+        cmd = [os.getenv("STUDY_NODE","node"),Path(__file__).with_name("check.mjs"),path,phase,check_action]
         if action=="reconfirm":
             cmd.append(params[0])
         elif action=="confirm" and phase=="P6" and len(params)>1:
@@ -111,12 +125,16 @@ def change(path,text,args):
         mark(ACTIVE)
         recover(phase,"in_progress")
     elif action=="confirm":
-        if contains("confirmed_phases",phase):
-            require(snapshot and get("confirmed_snapshot")!=snapshot,"phase is already confirmed")
+        phases_key = "auto_reviewed_phases" if automatic else "confirmed_phases"
+        snapshot_key = "reviewed_snapshot" if automatic else "confirmed_snapshot"
+        if contains(phases_key,phase):
+            require(snapshot and get(snapshot_key)!=snapshot,"phase is already confirmed or reviewed")
         else:
-            put("confirmed_phases",",".join(filter(None,[get("confirmed_phases"),phase])))
+            put(phases_key,",".join(filter(None,[get(phases_key),phase])))
+        if reviewed and not automatic:
+            put("auto_reviewed_phases",",".join(p for p in get("auto_reviewed_phases").split(",") if p!=phase))
         if snapshot:
-            put("confirmed_snapshot",snapshot)
+            put(snapshot_key,snapshot)
         if approval:
             if get("workflow_id")!="learning-note-flow":
                 key = {"P1":"approved_inventory","P2":"approved_plan"}.get(phase,"approved_results_"+phase.lower())
@@ -133,7 +151,7 @@ def change(path,text,args):
                 put("approved_sample",sample)
                 if outline:
                     put("approved_outline",outline)
-        row("用户确认记录",phase,reason,stamp)
+        row(audit,phase,reason,stamp)
     elif action=="reconfirm":
         put("approved_chapters",approval)
         if phase=="P6":
@@ -141,13 +159,16 @@ def change(path,text,args):
             put("published_draft","")
         put("confirmed_snapshot","")
         put("confirmed_phases",",".join(p for p in get("confirmed_phases").split(",") if p!=phase))
-        row("用户确认记录",phase,"重新确认章节 "+params[0]+" "+reason,stamp)
+        if auto:
+            put("reviewed_snapshot","")
+            put("auto_reviewed_phases",",".join(p for p in get("auto_reviewed_phases").split(",") if p!=phase))
+        row(audit,phase,"重新核对章节 "+params[0]+" "+reason,stamp)
     elif action in ("complete","skip"):
         if action=="skip":
             require(contains("skippable_phases",phase) or
                     (get("mode")=="freeform" and contains("mode_dependent_skips",phase)),
                     "phase is not skippable in the current workflow mode")
-            row("跳过记录",phase,"user approved skip",reason,stamp)
+            row("跳过记录",phase,"按自动模式跳过" if auto else "user approved skip",reason,stamp)
             row("异常记录",stamp,phase,"跳过阶段："+reason,"继续推进到下一未完成阶段",optional=True)
         mark(DONE if action=="complete" else SKIPPED)
         following = next((p for p,s in markers if int(p[1:])>int(phase[1:]) and s.startswith(PENDING)),None)
@@ -157,6 +178,9 @@ def change(path,text,args):
         require(params[0] and contains("allowed_modes",params[0]),"unsupported mode")
         row("方向调整记录",stamp,get("mode"),params[0],reason,optional=True)
         put("mode",params[0],False)
+        if params[0]=="migrate" and get("review_mode"):
+            require(not reviewed,"请在审阅 P0 前选择迁移模式")
+            put("review_mode","manual",False)
     elif action=="block":
         recover(phase,"blocked",reason)
         row("异常记录",stamp,phase,"阻塞："+reason,"停在当前阶段，等待用户确认或补充资料",optional=True)

@@ -293,3 +293,24 @@ test('a different Rulesync version cannot silently regenerate client settings',t
   assert.match(run('sync',false),/Rulesync 版本/)
   assert.ok(!existsSync(path('.codex/hooks.json')))
 })
+
+test('daily chat entries agree across README, routing and skill descriptions',()=>{
+  const entries = {
+    写笔记:'research-planner',整理笔记:'note-updater',更新笔记:'note-updater',
+    批量更新笔记:'batch-note-updater',整合笔记:'legacy-note-importer',导入笔记:'legacy-note-importer',
+    美化笔记:'note-beautifier',整理目录:'moc-organizer',继续笔记:'workflow-orchestrator'
+  }
+  const readme=read('README.md')
+  for (const [prefix,skill] of Object.entries(entries)) {
+    for (const text of [readme,read('.ai/guides/workflow-routing.md')]) {
+      const rows=text.split('\n').filter(line=>line.startsWith('| `'+prefix+'` |'))
+      assert.equal(rows.length,1,prefix)
+      assert.equal(rows[0].split('|')[3].trim(),'`'+skill+'`')
+    }
+    assert.ok(readme.includes('\n'+prefix+'｜'))
+    assert.ok(markdown('.ai/skills/'+skill+'/SKILL.md').header.description.includes(prefix))
+  }
+  const updater=markdown('.ai/skills/note-updater/SKILL.md').body
+  for(const keyword of ['reorganize','integrate','通读复核','--baseline','update_report.md'])
+    assert.ok(updater.includes(keyword))
+})

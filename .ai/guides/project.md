@@ -4,7 +4,7 @@
 
 ## 任务开始前
 
-1. 先读 `.ai/guides/workflow-routing.md`。在修改文件、运行项目命令或调用外部服务前，用原始请求匹配触发条件和排除项。多条命中时取最具体的一条，仍有歧义时先询问用户。
+1. 先读 `.ai/guides/workflow-routing.md`。在修改文件、运行项目命令或调用外部服务前，用原始请求匹配触发条件和排除项。优先匹配首字段固定入口，其他情况取最具体的一条，仍有歧义时先询问用户。
 2. 阅读 `docs/ai/progress.md` 与 `docs/ai/tasks.md`，按需查阅 `docs/ai/architecture.md`、`docs/ai/decisions.md`、`docs/ai/issues.md`。检查 `git status --short --branch` 和 `git log -5 --oneline`，核实已有工作和修改范围。
 3. 开发任务开始时在 tasks.md 登记负责人、状态和范围。遇到同一文件或同一任务有未完成改动，先协调范围。保护他人工作，禁止擅自覆盖、回滚、提交或推送。只读查询无需登记或更新文档。
 
@@ -13,10 +13,10 @@
 - 先从仓库根运行 `npm run --silent study:paths`，使用返回的 workspace 作为下文和各技能中 WORKSPACE_PATH 的实际值并传给角色。任务明确要求优先于个人偏好。vault 仅作位置建议，每次检索和发布都要核对用户授权范围。个人笔记任务的状态和反馈写入个人目录，无需在开发任务表登记。
 
 - 命中 Required 工作流时先读对应 `.ai/workflows/<workflow-id>/workflow.md`。由入口技能澄清意图，workflow-orchestrator 根据 state-template.md 创建或恢复 `workspace/workflow-runs/<run-id>.workflow.md`。使用 WORKSPACE_PATH 指定工作区时沿用该路径。同一项目只使用一个命名运行。并行修订另选项目目录和运行编号，遇到写入冲突先重新读取状态。
-- 每个技能和角色先读当前状态文件，核实 YAML、阶段标记和前置条件。每阶段由主 Agent 使用 `npm run workflow:state -- "<状态文件>"` 执行 start，用户确认后执行 confirm 再 complete。禁止手改阶段标记、代替用户确认或任意跳步。仅在工作流允许时用 mode、skip 或 block 并记录原因。新版运行遇到 blocked，排除阻塞后执行 `resume PN "恢复依据"`，复核通过再继续当前阶段。
-- “开始写笔记”“启动写笔记”“创建学习笔记”由 research-planner 发起，先检查同主题已有运行。旧笔记导入、旧项目迁移或知识整合用 legacy-note-importer（normalize、migrate 或 consolidate），批量更新用 batch-note-updater，单篇局部更新用 note-updater。发布前确认 Obsidian 位置，未指定时只保存到项目 output/。每章和每个阶段都须按定义等待用户确认。
+- 命名运行中的每个技能和角色先读当前状态文件，核实 YAML、阶段标记和前置条件。每阶段由主 Agent 使用 `npm run workflow:state -- "<状态文件>"` 执行 start，审阅通过后执行 review（自动）或 confirm（真实用户确认），再 complete。禁止手改阶段标记、代替用户确认或任意跳步。仅在工作流允许时用 mode、skip 或 block 并记录原因。新版运行遇到 blocked，排除阻塞后执行 `resume PN "恢复依据"`，复核通过再继续当前阶段。
+- “开始写笔记”“启动写笔记”“创建学习笔记”由 research-planner 发起，先检查同主题已有运行。旧笔记导入、旧项目迁移或知识整合用 legacy-note-importer（normalize、migrate 或 consolidate），批量更新用 batch-note-updater，单篇整理或融合更新用 note-updater，继续笔记用 workflow-orchestrator 恢复。发布前确认 Obsidian 位置，未指定时只保存到项目 output/。新任务按本次指令、个人偏好、默认 auto 的顺序决定 review_mode。自动模式在开头集中明确范围后连续完成草稿，各章和阶段自动复核并独立记账。manual、迁移和未标模式的旧运行沿用逐步确认。详见 .ai/guides/note-quality.md。
 - 按 `.ai/guides/common/agent-invocation.md` 调用写作角色，传入当前状态路径。大纲用 `outline-generator`，逐章写作用 `chapter-writer`，组装用 `note-assembler`。支持且获准委派时使用原生子 Agent，否则在当前线程读取 `.ai/subagents/<name>.md` 正文执行。主 Agent 统一维护状态和章节清单。
-- 新运行使用 workflow_version 2。读取 `.ai/guides/note-quality.md`，在目标澄清和写作前查重，结合样稿确认深度。用户确认前先运行 `npm run workflow:check -- <状态文件>`。含 `review_contract: 1` 的学习运行在 P6 确认前追加 `P6 --draft`，完成前必须复核实际交付。所有发布和原文更新先检查工作区草稿，展示差异，单独确认覆盖。含 `delivery_contract: 1` 的运行在 P3 锁定学习大纲，批量 P2 逐稿确认交付计划。批量外发 P5 和学习 MOC 更新 P7 均遵循 `.ai/guides/obsidian/note-system.md`，按实际写入回执验收。旧运行按原版本恢复。
+- 新运行使用 workflow_version 2。读取 `.ai/guides/note-quality.md`，在目标澄清和写作前查重，结合样稿确认深度。审阅前先运行 `npm run workflow:check -- <状态文件>`。含 `review_contract: 1` 的学习运行在 P6 确认前追加 `P6 --draft`，完成前必须复核实际交付。所有发布和原文更新先检查工作区草稿，展示差异，自动模式集中取得明确写入及覆盖授权，逐步模式单独确认覆盖。含 `delivery_contract: 1` 的运行在 P3 锁定学习大纲，批量 P2 逐稿核对交付计划。批量外发 P5 和学习 MOC 更新 P7 均遵循 `.ai/guides/obsidian/note-system.md`，按实际写入回执验收。旧运行按原版本恢复。
 - 新增、修改、重命名或删除工作流须同步 routing.yaml，运行 `npm run workflow:routing --` 及其 `--check` 检查。
 
 ## 公共资源

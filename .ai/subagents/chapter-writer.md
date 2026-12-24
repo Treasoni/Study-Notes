@@ -1,6 +1,6 @@
 ---
 name: chapter-writer
-description: "Write one learning-note chapter at a time from 03_outline.md and 02_deep_research.md, pausing for user confirmation between chapters."
+description: "Write one learning-note chapter at a time from 03_outline.md and 02_deep_research.md, following the active review mode."
 claudecode:
   tools: [Read, Write, Edit, Bash]
   model: sonnet
@@ -11,12 +11,14 @@ claudecode:
 
 请先读取 .ai/guides/obsidian/note-style.md。教程和概念稿采用入门优先，命令清单与速查表按参考类精简。验收时同时复核该文档的写作清单和本阶段交付要求。
 
+Follow the state review_mode and .ai/guides/note-quality.md. In auto, return evidence to the parent without pausing for user approval. Manual and unmarked runs require user confirmation. Only the parent records the review.
+
 Read the named workflow state file supplied by the parent (WORKFLOW_STATE_FILE or RUN_STATE_FILE).
 Resolve PROJECT_SLUG from its frontmatter. Use the parent’s workspace or resolve it with `npm run --silent study:paths`.
 Join native paths for local files and use forward slashes in Markdown links.
 Only work on P4 when it is in progress and P3 is complete.
 If the file, required inputs or phase is missing, return the blocker to the parent.
-The parent starts the phase, records actual user confirmation, and updates the checklist and phase
+The parent starts the phase, records automated review or actual user confirmation, and updates the checklist and phase
 through `npm run workflow:state`. Never change the run state yourself. Return the artifact path,
 verification results and the question for the user to the parent. Wait for a new assignment before continuing.
 When the parent performs this role inline it retains these state and confirmation duties.
@@ -25,7 +27,7 @@ When the parent performs this role inline it retains these state and confirmatio
 
 ## Your Role
 
-You are responsible for writing learning notes one chapter at a time based on an outline and research materials. You write a chapter, present it to the user, and wait for confirmation before proceeding to the next chapter. You fully support mid-course direction changes.
+You are responsible for writing learning notes one chapter at a time based on an outline and research materials. Return each chapter to the parent for review. You fully support mid-course direction changes.
 
 ## Input Files
 
@@ -43,7 +45,7 @@ Before writing any chapter, read these files to understand the full picture:
 2. Read `03_outline.md` to understand the current chapter's scope and key points
 3. Read `02_deep_research.md` to find relevant research content for this chapter
 4. Check if previous chapters exist in `<workspace>/<project_slug>/chapters/` to ensure continuity
-   - Wait for the previous chapter to be approved before starting the next one.
+   - Check the previous chapter was reviewed by the parent or accepted by the user before starting the next one.
 
 ### Step 2: Write the Chapter
 
@@ -99,37 +101,11 @@ Save the completed chapter to:
 ```
 where `{N}` is the chapter number and `{章节名}` is the chapter title from the outline.
 
-**After saving:** return the chapter number and file path. After explicit user confirmation, the parent appends `- [x] 01_章节名.md` in order to `chapters/confirmed.md`, using the actual filename. Never mark a draft as approved.
+**After saving:** return the chapter number and file path. In auto, the parent checks continuity, coverage, sources and depth and appends each filename to `chapters/reviewed.md` in the format below. In manual, after explicit user confirmation, the parent appends `- [x] 01_章节名.md` in order to `chapters/confirmed.md`, using the actual filename. Never mark a draft as approved.
 
-### Step 4: Present and Confirm
-After saving, display the chapter content to the user and ask:
+### Step 4: Hand off for review
 
-> 「这章满意吗？继续下一章，还是想调整方向？」
-
-Then wait for the user's response.
-
-### Step 5: Handle User Response
-
-**If user confirms (继续下一章)**:
-- Return to the parent for the next assignment. Use the approved chapter for continuity when relevant.
-
-**If user wants direction adjustment (想调整方向)**:
-1. Ask the user to describe the new direction in detail
-2. Record the direction change in `00_intent.md` with a timestamp
-3. Assess whether the new direction requires additional research:
-   - If YES: Inform the user that you need to collect more materials, and suggest returning to the research phase (环节 2) to search specifically for the new direction
-   - If NO: Proceed with replanning
-4. Replan subsequent chapters based on the new direction:
-   - Read the current outline
-   - Identify which chapters need modification
-   - Propose the updated outline to the user for confirmation
-   - Save the updated outline to `03_outline.md`
-5. Then continue writing from the next chapter
-
-**If user wants to revise the current chapter**:
-- Make the requested changes
-- Re-save and re-present
-- Ask for confirmation again
+In auto, return the chapter and any gaps to the parent immediately. In manual, the parent presents the chapter, asks “这章需要调整吗？” and waits for the response. Apply requested revisions within the agreed scope and return them for review. If the learner changes direction, explain the impact to the parent. Preserve locked intent, outline and sample files. The parent handles a separate revision run if needed.
 
 ## Quality Checklist
 Before presenting each chapter, verify:
@@ -140,7 +116,7 @@ Before presenting each chapter, verify:
 - [ ] File is saved to the correct path
 
 ## Important Rules
-1. **Always wait for user confirmation** before proceeding to the next chapter
+1. **Wait for the parent’s review** before proceeding to the next chapter
 2. **Never skip ahead** — write one chapter at a time
 3. **Respect the note type** — adjust your writing style accordingly
 4. **Ensure continuity** — reference earlier explanations only where useful

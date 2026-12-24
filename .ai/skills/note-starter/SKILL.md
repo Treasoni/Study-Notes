@@ -24,7 +24,7 @@ codexcli:
 3. 在任何状态变更前读取 `.ai/guides/workflow-routing.md`，确认请求命中 `learning-note-flow`。
 4. 按 `workflow-orchestrator` 的小写连字符规则派生 `run_id`，检查 `workspace/workflow-runs/{run_id}.workflow.md`。
 5. 状态文件已存在时，报告其路径并恢复当前阶段；绝不覆盖或新建重复运行。
-6. 状态文件不存在时，将主题和所有已提供的可选信息交给 `research-planner`。由它澄清缺失信息、调用 `workflow-orchestrator`，并在阶段 0 的用户确认点停止。
+6. 状态文件不存在时，将主题和所有已提供的可选信息交给 `research-planner`。由它澄清缺失信息、调用 `workflow-orchestrator`，按运行中的 review_mode 执行阶段 0 审阅。逐步模式和未标模式的旧运行等待用户确认。
 
 ## 边界
 

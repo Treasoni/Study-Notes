@@ -1,5 +1,7 @@
 # 学习笔记工作流
 
+遵循 `.ai/guides/note-quality.md` 的审阅方式。新运行默认 auto，开头集中明确目标和范围，随后逐项自检、review、complete，连续推进。manual、迁移及无 review_mode 的旧运行逐阶段等待用户确认后 confirm、complete。外发或覆盖须取得实际授权，自动模式集中展示差异。
+
 ## 工作流描述
 
 完整的学习笔记生产流程，从意图澄清到 Obsidian 发布和 MOC 整理。适用于系统学习某个技术、概念或工具。
@@ -27,8 +29,8 @@
 - **检查项**:
   - [ ] 按用户目标选取探测方向，获准委派时可并行，否则由当前 Agent 执行
   - [ ] 探测结果已汇总
-  - [ ] 方向菜单已展示给用户
-  - [ ] 用户已选择学习方向
+  - [ ] 方向菜单已生成，逐步模式已展示
+  - [ ] 学习方向已选定并说明理由
   - [ ] 探测结果已保存：`./01_explore_result.md`
 - **输出文件**: `01_explore_result.md`
 - **状态**: [P1] ⬜ 未开始
@@ -54,7 +56,7 @@
   - [ ] 已根据笔记类型选择大纲结构
   - [ ] 大纲已生成（≤3级层级）
   - [ ] 每章已标注：篇幅、素材引用、代码示例
-  - [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已展示并确认
+  - [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已按模式审阅
   - [ ] 大纲已保存：`./03_outline.md`
 - **输出文件**: `03_outline.md`、`overlap_outline.md`、`writing_sample.md`
 - **状态**: [P3] ⬜ 未开始
@@ -63,7 +65,7 @@
 - **负责技能**: chapter-writer agent
 - **前置条件**: 阶段 3 完成
 - **检查项**:
-  - [ ] `chapters/confirmed.md` 按大纲顺序逐章记录用户批准的文件名
+  - [ ] 按大纲逐章核对连贯性、样稿深度和证据，自动记录到 `chapters/reviewed.md`，逐步模式由用户批准后记入 `chapters/confirmed.md`
 - **输出文件**: `chapters/{N}_{章节名}.md`
 - **状态**: [P4] ⬜ 未开始
 
@@ -87,9 +89,9 @@
 - **前置条件**: 阶段 5 完成
 - **检查项**:
   - [ ] 已读取 Obsidian 输出规则
-  - [ ] 用户已确认最终保存位置（vault_path + note_folder，或仅项目 output）
+  - [ ] 最终保存位置已确定（vault_path + note_folder，或仅项目 output）
   - [ ] frontmatter、标签、Callout、双链已按 Obsidian 规则处理
-  - [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或明确确认 `workspace-only`
+  - [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或记录 `workspace-only`
 - **输出文件**: 用户指定的 Obsidian 笔记路径，或 `output/final_note.md`
 - **状态**: [P6] ⬜ 未开始
 
@@ -133,7 +135,7 @@ ${WORKSPACE_PATH:-./workspace}/${PROJECT_SLUG}/
                   └── [PN] ⏭️ 跳过
 ```
 
-每个阶段的状态行由唯一的 `[P0]`～`[P7]` 前缀标识。状态脚本会同时更新阶段行、`current_phase`、`current_status`、`last_updated`、`blocked_reason` 和确认记录。阶段只有在用户确认后才能完成；跳过阶段必须先启动并记录原因：
+每个阶段的状态行由唯一的 `[P0]`～`[P7]` 前缀标识。状态脚本会同时更新阶段行、`current_phase`、`current_status`、`last_updated`、`blocked_reason` 和确认记录。阶段只有在对应模式审阅通过后才能完成；跳过阶段必须先启动并记录原因。下例为逐步模式，自动模式把 confirm 替换为 review，说明实际核查依据。
 ```bash
 npm run workflow:state -- "<状态文件>" start P2
 npm run workflow:state -- "<状态文件>" mode P2 freeform "用户选择随性模式"
@@ -150,7 +152,7 @@ npm run workflow:state -- "<状态文件>" skip P3 "随性模式不生成大纲"
 ### 大纲模式（默认）
 适用场景：需要结构化笔记输出的场景。流程：
 ```
-阶段 0-2（资料收集）→ 阶段 3（生成大纲）→ 用户确认大纲
+阶段 0-2（资料收集）→ 阶段 3（生成大纲）→ 按模式审阅大纲
 → 阶段 4（逐章写作）→ 阶段 5（组装）→ 阶段 6（Obsidian 美化发布）→ 阶段 7（MOC 同步）
 ```
 
@@ -160,8 +162,8 @@ npm run workflow:state -- "<状态文件>" skip P3 "随性模式不生成大纲"
 适用场景：快速笔记、心得、或用户明确表示"不需要大纲"。
 
 **触发规则**：
-1. 用户在阶段 2 进行中选择"跳过，直接出笔记"。
-2. 调用状态脚本将运行模式持久化为 `freeform`，再确认并完成阶段 2：
+1. 根据开头决定或在逐步模式阶段 2 选择"跳过，直接出笔记"。
+2. 调用状态脚本将运行模式持久化为 `freeform`，按模式审阅并完成阶段 2。以下为逐步模式示例。
    ```bash
    npm run workflow:state -- "<状态文件>" mode P2 freeform "用户选择随性模式"
    npm run workflow:state -- "<状态文件>" confirm P2 "用户确认资料、查重、样稿与直接组装"
@@ -176,22 +178,22 @@ npm run workflow:state -- "<状态文件>" skip P3 "随性模式不生成大纲"
    ```
 4. 直接跳入阶段 5（使用自由组装模式 C：保持零散片段）。
 
-**决策点**：阶段 2 进行中，`research-collector` 询问用户："是进入大纲模式（逐章写），还是随性模式（直接出笔记）？"
+**逐步模式未指定写法时**：阶段 2 进行中，`research-collector` 询问用户："是进入大纲模式（逐章写），还是随性模式（直接出笔记）？"
 
 ### 新版产物与确认
 
-遵循 `.ai/guides/note-quality.md`。大纲写明 `> 章节数：2` 等实际数值。主 Agent 按逐章确认结果维护 `chapters/confirmed.md`，角色不改运行状态。随性模式以 P2 已批准的研究重点做第二次查重和样稿，不要求生成大纲或章节。
+遵循 `.ai/guides/note-quality.md`。大纲写明 `> 章节数：2` 等实际数值。主 Agent 按模式维护章节清单，角色不改运行状态。随性模式以 P2 已批准的研究重点做第二次查重和样稿，不要求生成大纲或章节。
 
 ## 阶段完成检查点
 
-每阶段结束都必须让用户确认后才进入下一阶段:
+逐步模式每阶段结束都必须让用户确认后才进入下一阶段:
 
 | 阶段 | 检查点内容 |
 |------|-----------|
 | 0 → 1 | 用户确认意图文件和研究计划 |
 | 1 → 2 | 用户选择研究方向 |
 | 2 → 3 | 用户确认资料与模式，随性模式同时确认查重和样稿 |
-| 3 → 4 | 用户确认大纲、查重与样稿（大纲模式） |
+| 3 → 4 | 按模式审阅大纲、查重与样稿（大纲模式） |
 | 4 → 5 | 所有章节写作完成 |
 | 5 → 6 | 用户确认组装结果和 Obsidian 输出位置 |
 | 6 → 7 | 用户确认是否同步 MOC |
@@ -204,7 +206,7 @@ npm run workflow:state -- "<状态文件>" skip P3 "随性模式不生成大纲"
 | 缺少素材文件 | 重新调用 `/research-collector` |
 | 缺少大纲文件 | 重新调用 `outline-generator` |
 | 缺少章节文件 | 重新调用 `chapter-writer` |
-| 缺少输出位置 | 先保存到项目 `output/`，等待用户指定 Obsidian 位置 |
+| 缺少输出位置 | 保存到项目 `output/`，按工作区交付完成 |
 | 旧笔记过时 | 调用 `note-updater`，不要重跑完整新笔记流程 |
 
 ## 技能依赖关系

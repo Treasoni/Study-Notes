@@ -15,6 +15,8 @@ last_updated: "{date}"
 current_phase: P0
 current_status: not_started
 mode: standard
+review_mode: auto
+auto_reviewed_phases: ""
 confirmed_phases: ""
 skippable_phases: "P3"
 mode_dependent_skips: ""
@@ -34,6 +36,8 @@ blocked_reason: ""
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
+
+遵循 `.ai/guides/note-quality.md` 的审阅方式。新运行默认 auto，开头集中明确目标和范围，随后逐项自检、review、complete，连续推进。manual、迁移及无 review_mode 的旧运行逐阶段等待用户确认后 confirm、complete。外发或覆盖须取得实际授权，自动模式集中展示差异。
 
 ## 阶段 0：批量更新意图确认
 - [ ] source_path/source_scope/source_glob 已确认
@@ -64,11 +68,11 @@ blocked_reason: ""
 - [ ] 第一批处理列表已生成
 - [ ] 覆盖风险和需用户确认项已列出
 - [ ] 批量更新计划已保存：`./02_batch_update_plan.md`
-- [ ] 用户已确认计划后才进入下一阶段
+- [ ] 计划按模式审阅通过后才进入下一阶段
 
 - [ ] 状态含 `review_contract: 1` 时，按 `.ai/guides/note-quality.md` 的逐篇核对约定，在 P2 同时交付 `batch_plan.json`，对照 CSV 逐项确认草稿路径和处置原因。逐篇更新后在 P4 日志核对全部结果。
 
-- [ ] 含 `delivery_contract: 1` 的批量更新运行在 P2 逐稿确认 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 逐份授权，外部发布带 `--state`，核实回执和报告后再确认 P5。
+- [ ] 含 `delivery_contract: 1` 的批量更新运行在 P2 逐稿核对 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 按模式取得各项授权，外部发布带 `--state`，核实回执和报告后再审阅 P5。
 
 > [P2] ⬜ 未开始
 
@@ -84,10 +88,10 @@ blocked_reason: ""
 
 ---
 
-## 阶段 4：逐篇局部更新
+## 阶段 4：逐篇融合更新
 - [ ] 已按 batch_size 分批处理
 - [ ] 每篇笔记已生成 stale map
-- [ ] 每篇笔记已局部更新或标记需复核
+- [ ] 每篇笔记已融合更新或标记需复核
 - [ ] 原文未被覆盖，除非 destination_mode 为 patch-in-place 且用户已确认
 - [ ] 批处理日志已追加：`./03_batch_update_log.md`
 
@@ -106,6 +110,11 @@ blocked_reason: ""
 > [P5] ⬜ 未开始
 
 ---
+
+## 自动审阅记录
+
+| 阶段 | 复核依据 | 时间 |
+|------|----------|------|
 
 ## 用户确认记录
 

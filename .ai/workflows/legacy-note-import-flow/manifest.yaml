@@ -2,7 +2,7 @@ apiVersion: agent-platform/v1
 kind: Workflow
 metadata:
   name: legacy-note-import-flow
-  version: 2.2.0
+  version: 2.3.0
   description: "Import, normalize, consolidate and optionally refresh legacy notes in recoverable batches."
 spec:
   entrypoint: workflow.md

@@ -1,14 +1,16 @@
 # 旧笔记导入工作流
 
+遵循 `.ai/guides/note-quality.md` 的审阅方式。新运行默认 auto，开头集中明确目标和范围，随后逐项自检、review、complete，连续推进。manual、迁移及无 review_mode 的旧运行逐阶段等待用户确认后 confirm、complete。外发或覆盖须取得实际授权，自动模式集中展示差异。
+
 ## 工作流描述
 
-将已有 Markdown/Obsidian 笔记批量接入 Study System。流程先盘点旧笔记，再生成迁移计划，经用户确认后按批次规范化、可选更新过时内容，最后发布到项目 output 或 Obsidian vault 并同步 MOC。
+将已有 Markdown/Obsidian 笔记批量接入 Study System。流程先盘点旧笔记，再生成迁移计划，按模式审阅后按批次规范化、可选更新过时内容，最后发布到项目 output 或 Obsidian vault 并同步 MOC。
 
 ## 三种执行模式
 
 旧版项目迁移、批量规范化并要求可回滚时，P0 选择 `migrate`。遵循 `.ai/guides/migration.md`。P1 只读扫描，P2 生成并确认逐文件计划，P3 只写入独立副本并验证原件、附件和运行记录，P4 可选核对，P5 确认交付。P1、P2 传当前 `--state`。迁移计划与批次记录由命令生成，禁止手工替换。恢复前先核对迁移编号和当前状态。
 
-默认 normalize，旧状态 standard 保持兼容。用户指定主题、目录或文件要做知识整合时，P0 选择 consolidate。遵循 `.ai/guides/consolidation.md`，用候选分组评审替换 P2 的规范化计划，P3 逐组确认草稿、来源映射与差异，P4 按需核验，P5 另行确认发布及目录。以下规范化专用路径仅适用于 normalize。
+默认 normalize，旧状态 standard 保持兼容。用户指定主题、目录或文件要做知识整合时，P0 选择 consolidate。遵循 `.ai/guides/consolidation.md`，用候选分组评审替换 P2 的规范化计划，P3 逐组审阅草稿、来源映射与差异，P4 按需核验，P5 另行确认发布及目录。以下规范化专用路径仅适用于 normalize。
 
 ## 阶段定义
 
@@ -46,7 +48,7 @@
   - [ ] 第一批处理列表已生成
   - [ ] 风险和需要用户确认的问题已列出
   - [ ] 迁移计划已保存：`./02_migration_plan.md`
-  - [ ] 用户已确认计划后才进入下一阶段
+  - [ ] 计划按模式审阅通过后才进入下一阶段
 - **输出文件**: `02_migration_plan.md`
 - **状态**: [P2] ⬜ 未开始
 
@@ -66,12 +68,12 @@
 - **负责技能**: /note-updater
 - **前置条件**: 阶段 3 完成，且迁移计划存在 update 项
 - **检查项**:
-  - [ ] 已读取 update 项和最小上下文
+  - [ ] 已读取 update 项和原文结构和相关上下文
   - [ ] 已生成 stale map
-  - [ ] 已按用户确认的策略局部更新
+  - [ ] 已按本次目标和范围融合更新
   - [ ] 更新报告已保存：`./updates/update_report.md`
 - **输出文件**: `updates/update_report.md`
-- **状态**: [P4] ⬜ 未开始（如无 update 项，先启动 P4，再用 `npm run workflow:state -- "<状态文件>" skip P4 "无 update 项"` 记录用户确认后跳过）
+- **状态**: [P4] ⬜ 未开始（如无 update 项，先启动 P4，再用 `npm run workflow:state -- "<状态文件>" skip P4 "无 update 项"` 按审阅方式记录后跳过）
 
 ### 阶段 5: 发布与 MOC 同步
 - **负责技能**: /legacy-note-importer + /moc-organizer
@@ -99,13 +101,13 @@ ${WORKSPACE_PATH:-./workspace}/${PROJECT_SLUG}/
 └── updates/
 ```
 
-含 `delivery_contract: 1` 的规范化和整合运行在 P2 逐稿确认 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 逐份授权，外部发布带 `--state`，核实回执和报告后再确认 P5。整合时按 `.ai/guides/consolidation.md` 核对 P1 清单与分组，用户明确排除的项单列原因。
+含 `delivery_contract: 1` 的规范化和整合运行在 P2 逐稿核对 `delivery_plan.json`。P5 启动后按 `.ai/guides/obsidian/note-system.md` 按模式取得各项授权，外部发布带 `--state`，核实回执和报告后再审阅 P5。整合时按 `.ai/guides/consolidation.md` 核对 P1 清单与分组，用户明确排除的项单列原因。
 
 状态含 `review_contract: 1` 时，按 `.ai/guides/note-quality.md` 的逐篇核对约定，在 P2 同时交付 `batch_plan.json`，对照 CSV 逐项确认草稿路径和处置原因。仅 normalize 模式执行，migrate 和 consolidate 仍用各自的计划。含 update 的计划不可跳过 P4。
 
 ## 阶段完成检查点
 
-每阶段结束都必须让用户确认后才进入下一阶段：
+逐步模式每阶段结束都必须让用户确认后才进入下一阶段：
 
 | 阶段 | 检查点内容 |
 | --- | --- |
@@ -129,4 +131,4 @@ ${WORKSPACE_PATH:-./workspace}/${PROJECT_SLUG}/
 
 ## 导入草稿与确认
 
-新版运行按 `.ai/guides/note-quality.md` 在批处理日志登记草稿及报告。先在工作区检查每份草稿，用户确认草稿和目标后发布。修改原文另需单独授权。遵循本工作流原阶段号。
+新版运行按 `.ai/guides/note-quality.md` 在批处理日志登记草稿及报告。先在工作区检查每份草稿，取得实际写入及覆盖授权后发布。修改原文另需明确授权。遵循本工作流原阶段号。

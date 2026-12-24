@@ -85,6 +85,7 @@ __pycache__/
 /workspace/**/.workflow-owner.json
 /workspace/**/consolidation/groups.json
 /workspace/**/.cache/
+/workspace/**/.study-backups/
 *.pyc
 *.pem
 

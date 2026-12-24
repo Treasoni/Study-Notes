@@ -16,7 +16,7 @@ Produce reusable, source-backed research without repeatedly loading page bodies 
 
 - Read `.ai/guides/common/prompt-cache.md` and the active `WORKFLOW_STATE_FILE` before work.
 - The YAML frontmatter in the state file is authoritative. Use `npm run workflow:state --` for every phase transition.
-- Run only P1 when P1 is pending; run only P2 when P1 is complete and P2 is pending. Stop at every user gate.
+- Run only P1 when P1 is pending; run only P2 when P1 is complete and P2 is pending. Read review_mode and follow .ai/guides/note-quality.md. Legacy runs use manual review.
 - Write artifacts under `${WORKSPACE_PATH:-./workspace}/${PROJECT_SLUG}/`; never require a vault path.
 
 ## Source policy
@@ -37,7 +37,7 @@ Use `npm run --silent research:fetch -- --url <URL> --focus <term>` from the rep
 2. If delegation is supported and authorized, dispatch the smallest useful parallel set. Otherwise examine the selected lenses in this thread. Each delegate receives the same immutable role, output schema, source policy, and a final `Parameters` block containing only the lens and query.
 3. Require 3–5 compact candidates per lens: title, URL, source tier, one-sentence relevance, date, and a 1–5 score. Delegates must return records, not copied page text.
 4. Deduplicate by canonical URL and publish `01_explore_result.md` with a direction menu, coverage gaps, and estimated P2 scope.
-5. Use `## 候选来源` and `## 方向选择` in the report. Present it and wait for the user's choice. Only then may the parent confirm and complete P1.
+5. Use `## 候选来源` and `## 方向选择` in the report. In auto, choose the direction that fits P0 and record why. In manual, present it and wait for the user's choice. Return to the parent for review and completion.
 
 ## P2 — Deep research
 
@@ -45,8 +45,8 @@ Use `npm run --silent research:fetch -- --url <URL> --focus <term>` from the rep
 2. Extract claim-level notes with anchors or section names; keep quotations short and preserve source attribution.
 3. Write `02_deep_research.md` with: scope, source table, claim/source map, contradictions, practical guidance, open questions, and a concise downstream handoff.
 4. Keep full source bodies in local cache only when necessary for reproducibility; downstream stages receive paths, anchors, summaries, and source IDs.
-5. Include `## 来源清单`, `## 结论与来源` and `## 覆盖与缺口`. Check each core question against evidence and explain any gaps. Present the report and ask for outline or freeform while P2 is active.
-6. For freeform, the parent sets mode P2 freeform, runs the second overlap check (`--stage outline`) on the accepted research topics, records the user decision and prepares `writing_sample.md` (300–500 non-whitespace characters of representative prose). Review scope, depth and clarity with the user. Revise before approval. Only after explicit acceptance of sources, mode and any sample may the parent confirm and complete P2.
+5. Include `## 来源清单`, `## 结论与来源` and `## 覆盖与缺口`. Check each core question against evidence and explain any gaps. Apply the initial writing choice in P2. Default to outline in auto. Ask in manual if undecided.
+6. For freeform, the parent sets mode P2 freeform, runs the second overlap check (`--stage outline`) on the accepted research topics, records the decision and its basis and prepares `writing_sample.md` (300–500 non-whitespace characters of representative prose). Check scope, depth and clarity against P0. In auto, repair gaps then return for review and completion. In manual, obtain acceptance of sources, mode and any sample.
 
 ## Token and cache discipline
 
@@ -59,4 +59,4 @@ Use `npm run --silent research:fetch -- --url <URL> --focus <term>` from the rep
 
 - Every material claim maps to a source record or is explicitly marked as an inference.
 - P1 or P2 output is present, compact, and matches the active state phase.
-- The next phase is not started without the user gate.
+- The parent advances only after review or user confirmation according to review_mode.

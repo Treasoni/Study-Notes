@@ -21,6 +21,7 @@
   "dataDir": "../study-data",
   "vault": "../ObsidianVault",
   "preferences": {
+    "review_mode": "auto",
     "style": "先给结论，再给一个实例",
     "synonyms": [["连接保活", "心跳", "keepalive"], ["消息代理", "broker"]]
   }
@@ -30,6 +31,7 @@
 - 仓库外 `preferences/writing.json` 是私人偏好对象。当前任务的要求优先，然后依次为本地配置 preferences 和 writing.json。同义词用于候选分组，普通搜索保留原有查询含义。
 - 显式工作区参数优先，其次为 WORKSPACE_PATH 环境变量、配置中的 workspace、dataDir/workspace。未初始化的开发副本继续读仓库内的 workspace 和 .learnings。使用 `npm run --silent study:paths` 检查，输出可能包含私人信息。
 - vault 只作位置建议。仅从用户指定的目录读取笔记，不因配置过路径自动扫描。旧的绝对链接和自定义工作区不会被自动改写。
+- `review_mode` 默认 `auto`，设为 `manual` 可逐阶段、逐章确认。任务中的“自动模式”或“逐步模式”优先于偏好。仅新任务读取默认值，恢复时使用运行中的记录，缺少字段的旧运行保持原流程。迁移模式保留人工计划确认。
 - 正式库、工作区、偏好及经验需要自行定期备份。外部 cache 可以重建，升级备份不能代替整库备份。外部目录需要客户端拥有相应的读写权限。
 
 ## 从旧项目迁入

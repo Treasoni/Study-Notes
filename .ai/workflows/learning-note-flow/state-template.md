@@ -16,6 +16,8 @@ current_phase: P0
 current_status: not_started
 mode: outline
 learning_review: true
+review_mode: auto
+auto_reviewed_phases: ""
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
@@ -36,6 +38,8 @@ blocked_reason: ""
 
 ---
 
+遵循 `.ai/guides/note-quality.md` 的审阅方式。新运行默认 auto，开头集中明确目标和范围，随后逐项自检、review、complete，连续推进。manual、迁移及无 review_mode 的旧运行逐阶段等待用户确认后 confirm、complete。外发或覆盖须取得实际授权，自动模式集中展示差异。
+
 ## 阶段 0：意图澄清
 - [ ] 用户输入已分析
 - [ ] 核心问题、已有基础、重点深度、排除内容、期望篇幅与验收要求已确认，首次查重保存到 `overlap_intent.md`
@@ -53,8 +57,8 @@ blocked_reason: ""
 ## 阶段 1：探测式收集
 - [ ] 按用户目标选取探测方向，获准委派时可并行，否则由当前 Agent 执行
 - [ ] 探测结果已汇总
-- [ ] 方向菜单已展示给用户
-- [ ] 用户已选择学习方向
+- [ ] 方向菜单已生成，逐步模式已展示
+- [ ] 学习方向已选定并说明理由
 - [ ] 探测结果已保存：`./01_explore_result.md`
 
 > [P1] ⬜ 未开始
@@ -78,7 +82,7 @@ blocked_reason: ""
 - [ ] 已根据笔记类型选择大纲结构
 - [ ] 大纲已生成（≤3级层级）
 - [ ] 每章已标注：篇幅、素材引用、代码示例
-- [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已展示并确认
+- [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已按模式审阅
 - [ ] 大纲已保存：`./03_outline.md`
 
 > [P3] ⬜ 未开始
@@ -86,9 +90,9 @@ blocked_reason: ""
 ---
 
 ## 阶段 4：逐章写作
-- [ ] `chapters/confirmed.md` 按大纲顺序逐章记录用户批准的文件名
+- [ ] 按大纲逐章核对连贯性、样稿深度和证据，自动记录到 `chapters/reviewed.md`，逐步模式由用户批准后记入 `chapters/confirmed.md`
 
-**进度**：见 `chapters/confirmed.md`，总数来自已确认的大纲。
+**进度**：见本模式的章节清单，总数来自已确认的大纲。
 
 > [P4] ⬜ 未开始
 
@@ -111,9 +115,9 @@ blocked_reason: ""
 
 ## 阶段 6：Obsidian 美化与发布
 - [ ] 已读取 Obsidian 输出规则
-- [ ] 用户已确认最终保存位置（vault_path + note_folder，或仅项目 output）
+- [ ] 最终保存位置已确定（vault_path + note_folder，或仅项目 output）
 - [ ] frontmatter、标签、Callout、双链已按 Obsidian 规则处理
-- [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或明确确认 `workspace-only`
+- [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或记录 `workspace-only`
 
 > [P6] ⬜ 未开始
 
@@ -128,6 +132,11 @@ blocked_reason: ""
 > [P7] ⬜ 未开始
 
 ---
+
+## 自动审阅记录
+
+| 阶段 | 复核依据 | 时间 |
+|------|----------|------|
 
 ## 用户确认记录
 

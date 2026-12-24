@@ -1,11 +1,13 @@
 ---
 name: workflow-orchestrator
-description: 业务工作流实例化器。由 planner 技能调用，接收 workflow_id、topic、project_slug 等参数，按 .ai/workflows/{workflow-id}/state-template.md 生成 workspace/workflow-runs/{run-id}.workflow.md。不直接面向用户，阶段推进使用 npm run workflow:state --。
+description: 继续笔记时按主题或编号恢复未完成的运行。新任务使用工作流实例化器。由 planner 技能调用，接收 workflow_id、topic、project_slug 等参数，按 .ai/workflows/{workflow-id}/state-template.md 生成 workspace/workflow-runs/{run-id}.workflow.md。阶段推进使用 npm run workflow:state --。触发词：继续笔记。
 ---
 
 # Workflow Orchestrator - 工作流实例化器
 
-本技能只负责把“已选择的业务工作流”实例化成一次可恢复的运行状态文件。运行状态统一使用项目增强版 `npm run workflow:state --` 维护。
+收到“继续笔记”时先按指定编号或主题查找未完成的命名运行，唯一匹配才恢复，核对归属、模式、阶段和前置产物。存在多个候选时一次列出供选择。无匹配时报告，不创建新运行。将当前阶段交给原技能继续。
+
+新任务把“已选择的业务工作流”实例化成一次可恢复的运行状态文件。运行状态统一使用项目增强版 `npm run workflow:state --` 维护。
 
 ## 边界
 
@@ -18,7 +20,7 @@ description: 业务工作流实例化器。由 planner 技能调用，接收 wor
 
 本技能不要重新定义状态机格式，不要手写阶段状态流转规则，不要把所有运行文件统一命名为 `todo.md`。
 
-恢复时保留运行原有的版本和协议标记。大纲模式 P5 或 P6 阻塞时若已确认章节有改动，按 `.ai/guides/note-quality.md` 逐章取得用户确认，执行 `reconfirm` 后仍须 `resume`。
+恢复时保留运行原有的版本和协议标记。大纲模式 P5 或 P6 阻塞时若已确认章节有改动，按 `.ai/guides/note-quality.md` 自动模式逐章执行 `recheck`，逐步模式逐章取得用户确认后执行 `reconfirm` 后仍须 `resume`。
 
 ## 输入
 
@@ -95,6 +97,8 @@ workspace/workflow-runs/{run-id}.workflow.md
 node src/workflow/create.mjs "<workflow_id>" "<topic>" "<project_slug>" "<run_id>"
 ```
 
+需要覆盖个人偏好时在 run_id 后追加 `auto` 或 `manual`。不指定时创建脚本读取 preferences.review_mode，默认 auto。实际迁移在 P0 选 migrate 后强制 manual。审阅模式和工作流 mode 相互独立。
+
 保存标准输出的命名状态路径，替换命令中的 `<状态文件>`。创建失败时停止，并核对已有运行。
 
 ## 可用工作流
@@ -109,7 +113,7 @@ node src/workflow/create.mjs "<workflow_id>" "<topic>" "<project_slug>" "<run_id
 
 ## 交接状态管理
 
-生成状态文件后，本技能停止负责状态推进。后续阶段统一调用：
+主 Agent 按 .ai/guides/note-quality.md 推进。以下 confirm 示例仅限逐步模式下的实际确认。自动模式改用 `review P1 "候选已去重，方向覆盖核心问题"`，通过后 complete，继续下一阶段。
 
 ```bash
 npm run workflow:state -- "<状态文件>" start P1

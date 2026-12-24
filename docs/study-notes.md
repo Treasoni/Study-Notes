@@ -21,6 +21,6 @@ git config --local core.hooksPath .githooks
 
 ## 版本与回退
 
-集成自 [Treasoni/study-system 的 0774f14](https://github.com/Treasoni/study-system/commit/0774f14a4a32e356c214e8807fd7c4e9a7360f99)。入口、源码、依赖锁及可复用工具随 Study-Notes 维护。MIT 仅适用于对应软件，第三方许可见 [THIRD_PARTY](../THIRD_PARTY.md)。独立发行版的 study:init、study:update、study:release 与本仓库的资料跟踪方式不同。本库升级时在新分支比较上游代码，保留自有技能、工作区与 Git 绑定。
+集成自 [Treasoni/study-system 的 a275d75](https://github.com/Treasoni/study-system/commit/a275d7540602a106538b0f24835d2a2cfb3f8b58)。入口、源码、依赖锁及可复用工具随 Study-Notes 维护。MIT 仅适用于对应软件，第三方许可见 [THIRD_PARTY](../THIRD_PARTY.md)。独立发行版的 study:init、study:update、study:release 与本仓库的资料跟踪方式不同。本库升级时在新分支比较上游代码，保留自有技能、工作区与 Git 绑定。
 
-升级前的提交是 `49496260`。回退时先关闭本库自动同步并保存所有改动，在独立克隆检出该提交核对数据。不要在当前库直接强制切换，生成文件与旧版的已跟踪配置可能同名。需回退时先备份生成目录和本机设置，再用经核对的旧配置恢复。请勿重写远端历史。
+本次升级前的提交是 `a3e8a0b5`，对应上游 `0774f14`。首次集成前的提交是 `49496260`。回退时先关闭本库自动同步并保存所有改动，在独立克隆检出该提交核对数据。不要在当前库直接强制切换，生成文件与旧版的已跟踪配置可能同名。需回退时先备份生成目录和本机设置，再用经核对的旧配置恢复。请勿重写远端历史。

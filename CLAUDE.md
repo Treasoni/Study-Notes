@@ -1,6 +1,6 @@
 # Study-Notes
 
-先读 .ai/guides/workflow-routing.md 和 .ai/guides/project.md 并遵循其完整规则。项目命令、文件修改或外部调用前先按原始请求判断路由。必选工作流先读对应定义、恢复或创建命名状态，逐阶段读状态并用 npm run workflow:state 启动、确认和完成，禁止代替用户确认、手改状态或跳步。未指定发布位置时只写工作区。
+先读 .ai/guides/workflow-routing.md 和 .ai/guides/project.md 并遵循其完整规则。项目命令、文件修改或外部调用前先按原始请求判断路由。必选工作流先读对应定义、恢复或创建命名状态，逐阶段读状态并用 npm run workflow:state 启动、按模式审阅和完成（自动审阅用 review，用户确认用 confirm），禁止代替用户确认、手改状态或跳步。未指定发布位置时只写工作区。
 
 根目录执行 npm run ai:setup。工作区和经验保留在 workspace 和 .learnings。正式笔记、MOC 和历史记录须原位保护。写作遵循 .ai/guides/obsidian/note-style.md。技能见 .ai/guides/common/skill-invocation.md。默认不读其他客户端的私有目录。通过 .ai 和 Rulesync 维护项目配置，依次执行 npm run ai:preview、npm run ai:sync、npm run ai:check。不得修改全局配置。
 

@@ -2,8 +2,8 @@ apiVersion: agent-platform/v1
 kind: Workflow
 metadata:
   name: batch-note-update-flow
-  version: 2.0.0
-  description: "Safely plan and apply minimal updates to a collection of existing notes."
+  version: 2.1.0
+  description: "Plan and review contextual updates across multiple notes before authorized delivery."
 spec:
   entrypoint: workflow.md
   capabilities:

@@ -2,6 +2,10 @@
 
 当用户请求涉及技能（skill）领域时，优先调用对应技能，而非自行实现。
 
+## 日常入口
+
+优先按 [固定入口](../workflow-routing.md) 匹配首字段。整理笔记和更新笔记分别传 `reorganize`、`integrate`，美化只处理格式。后续自然语言触发词只用于无固定入口的请求。审阅方式遵循 [阶段验收](../note-quality.md)。
+
 ## 核心原则
 
 1. **技能优先**：用户请求匹配到已有技能时，优先通过宿主的技能机制调用；缺少该机制时读取 `.ai/skills/<name>/SKILL.md` 执行。外部技能须先确认当前可用
@@ -29,18 +33,18 @@
 | 技能 | 触发场景 | 关键触发词 |
 |------|----------|-----------|
 | `research-collector` | Collect and curate technical research in two gated stages with compact source… | Collect and curate technical research in… |
-| `research-planner` | 启动或恢复新主题学习笔记，澄清学习目标，调用 workflow-orchestrator 建立运行。 | 开始写笔记、启动写笔记、创建学习笔记、想学、帮我整理、研究一下、了解一下、不知道从哪开始、research planning、explore topic |
+| `research-planner` | 启动或恢复新主题学习笔记，澄清学习目标，调用 workflow-orchestrator 建立运行。 | 写笔记、开始写笔记、启动写笔记、创建学习笔记、想学、帮我整理、研究一下、了解一下、不知道从哪开始、research planning、explore topic |
 
 #### 学习笔记工作流
 
 | 技能 | 触发场景 | 关键触发词 |
 |------|----------|-----------|
-| `batch-note-updater` | 多篇既有学习笔记的批量更新编排。用于用户想一次更新一个目录、文件列表、Obsidian vault 子目录或多篇旧笔记 | 批量更新这些笔记、多篇笔记过时了、把一组笔记更新到新版本、refresh multiple notes |
-| `legacy-note-importer` | 旧笔记批量导入、盘点、规范化和知识整合。迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes 使用 migrate。整合笔记… | 迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes、旧笔记导入、已有笔记、一堆笔记、批量整理、迁移到这个项目、按项目规范、import existing notes、normalize notes |
+| `batch-note-updater` | 多篇既有学习笔记的批量更新编排。用于用户想一次更新一个目录、文件列表、Obsidian vault 子目录或多篇旧笔记 | 批量更新笔记、批量更新这些笔记、多篇笔记过时了、把一组笔记更新到新版本、refresh multiple notes |
+| `legacy-note-importer` | 旧笔记批量导入、盘点、规范化和知识整合。迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes 使用 migrate。整合笔记… | 导入笔记、整合笔记、迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes、旧笔记导入、已有笔记、一堆笔记、批量整理、迁移到这个项目、按项目规范、import existing notes、normalize notes |
 | `moc-organizer` | 为 Obsidian 生成或更新 MOC（Map of Content）目录笔记。 | 生成 MOC、整理目录、把新笔记加入目录、每次加入笔记自动更新索引 |
-| `note-beautifier` | Obsidian 笔记智能美化与发布。用于将最终学习笔记处理成 Obsidian Markdown，补 frontmatter、标签、Callout、双链 | 美化、Obsidian、优化格式、笔记美化、发布到 vault、beautify |
-| `note-updater` | 更新过时的既有学习笔记。用于用户说“更新这篇笔记”“这篇笔记过时了”“根据新资料刷新旧笔记”“同步到 Obsidian 旧笔记”等场景。先定位旧笔记、判断… | 更新这篇笔记、这篇笔记过时了、根据新资料刷新旧笔记、同步到 Obsidian 旧笔记 |
-| `workflow-orchestrator` | 业务工作流实例化器。由 planner 技能调用，接收 workflow_id、topic、project_slug 等参数 | 业务工作流实例化器 |
+| `note-beautifier` | Obsidian 笔记智能美化与发布。用于将最终学习笔记处理成 Obsidian Markdown，补 frontmatter、标签、Callout、双链 | 美化笔记、美化、Obsidian、优化格式、笔记美化、发布到 vault、beautify |
+| `note-updater` | 整理或更新一篇已有学习笔记。整理笔记可重编全文，更新笔记将案例、纠错、新资料和阅读感悟融入上下文。 | 整理笔记、更新笔记、更新这篇笔记、这篇笔记过时了、根据新资料刷新旧笔记、同步到 Obsidian 旧笔记 |
+| `workflow-orchestrator` | 继续笔记时按主题或编号恢复未完成的运行。新任务使用工作流实例化器。由 planner 技能调用 | 继续笔记 |
 
 #### 自我学习
 

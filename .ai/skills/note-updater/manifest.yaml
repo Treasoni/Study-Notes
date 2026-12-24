@@ -2,12 +2,13 @@ apiVersion: agent-platform/v1
 kind: Skill
 metadata:
   name: note-updater
-  version: 1.1.2
-  description: "Refresh out-of-date note sections with minimal, evidence-based patches."
+  version: 1.2.0
+  description: "Reorganize one note for learning or integrate changes into its existing narrative."
 spec:
   entrypoint: SKILL.md
   capabilities:
     - notes.update
+    - notes.reorganize
   permissions:
     filesystem: write
     network: allow

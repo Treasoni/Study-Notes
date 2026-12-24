@@ -2,7 +2,7 @@ apiVersion: agent-platform/v1
 kind: Workflow
 metadata:
   name: learning-note-flow
-  version: 2.0.0
+  version: 2.1.0
   description: "Produce a learning note from intent clarification through Obsidian publication."
 spec:
   entrypoint: workflow.md

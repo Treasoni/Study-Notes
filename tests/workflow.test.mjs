@@ -2,18 +2,18 @@ import { python } from '../src/runtime.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { load } from 'js-yaml'
 import { withProject } from '../src/migration/workflow.mjs'
 import { tmpdir } from 'node:os'
 
-function runFixture(t, flow = 'learning-note-flow') {
+function runFixture(t, flow = 'learning-note-flow', mode = 'manual') {
   const base = mkdtempSync(join(tmpdir(), 'workflow gates '))
   t.after(() => rmSync(base, { recursive:true, force:true }))
   const state = join(base, 'workflow-runs/test.workflow.md')
   const topic = 'C/C++ & "引用" {date}'
-  const create = () => spawnSync(process.execPath,['src/workflow/create.mjs',flow,topic,'lesson','test'],
+  const create = () => spawnSync(process.execPath,['src/workflow/create.mjs',flow,topic,'lesson','test',...(mode?[mode]:[])],
     {env:{...process.env,WORKSPACE_PATH:base},encoding:'utf8'})
   const result = create()
   assert.equal(result.status,0,result.stderr)
@@ -37,7 +37,8 @@ function runFixture(t, flow = 'learning-note-flow') {
   }
   const start = n => run('start',n)
   function approve(n) {
-    run('confirm',n,'用户确认本阶段')
+    if (mode==='auto') run('review',n,'逐项核对范围、质量和交付')
+    else run('confirm',n,'用户确认本阶段')
     run('complete',n)
   }
   function step(n, ...files) {
@@ -211,7 +212,7 @@ for (const free of [false,true]) test('v2 '+(free ? 'brief freeform' : 'detailed
 })
 
 for (const legacy of [true,false]) test('v2 inventory and optional phase '+(legacy?'import':'update'), t => {
-  const {step,run,start,approve,save} = runFixture(t,legacy?'legacy-note-import-flow':'batch-note-update-flow')
+  const {step,run,start,approve,save} = runFixture(t,legacy?'legacy-note-import-flow':'batch-note-update-flow','auto')
   step(0,legacy?'00_import_intent.md':'00_batch_update_intent.md')
   start(1)
   save(legacy?'01_inventory.md':'01_update_inventory.md')
@@ -272,8 +273,8 @@ for (const legacy of [true,false]) test('v2 inventory and optional phase '+(lega
   step(5,legacy?'04_import_report.md':'04_batch_update_report.md')
 })
 
-test('consolidation checks the approved plan, per-group decisions and source changes',t=>{
-  const {save,run,start,approve,state,step} = runFixture(t,'legacy-note-import-flow')
+for (const mode of ['manual','auto']) test(mode+' consolidation checks the plan, group decisions and source changes',t=>{
+  const {save,run,start,approve,state,step} = runFixture(t,'legacy-note-import-flow',mode)
   const workspace = dirname(dirname(state))
   const cmd = (...args) => JSON.parse(execFileSync(python(),['-B','src/knowledge/consolidate.py',
     ...args,'--project','lesson','--workspace',workspace],{encoding:'utf8'}))
@@ -325,7 +326,13 @@ test('consolidation checks the approved plan, per-group decisions and source cha
   writeFileSync(file,JSON.stringify(data))
   writeFileSync(join(folder,'merge_draft.md'),'# 心跳\n发送包并观察回复')
   cmd('check','--group',id,'--diff')
-  cmd('check','--group',id,'--approve','--reason','测试确认')
+  if (mode==='manual') cmd('check','--group',id,'--approve','--reason','测试确认')
+  else {
+    const result=cmd('check','--group',id,'--auto-review','--reason','已核对两篇原文','--state',state)
+    assert.equal(result.groups[0].approved,false)
+    assert.equal(result.groups[0].auto_reviewed,true)
+    assert.equal(result.next,null)
+  }
   writeFileSync(plan,id+' 变化')
   run('confirm',3,'ok',/计划已改变/)
   writeFileSync(plan,id)
@@ -664,4 +671,106 @@ test('review_contract runs started before delivery plans remain resumable',t=>{
   start(4)
   run('skip',4,'无需更新')
   step(5,'04_import_report.md')
+})
+
+for (const external of [false,true]) test('auto outline enforces review snapshots, external delivery = '+external,t=>{
+  const {save,start,run,state,approve}=runFixture(t,'learning-note-flow','auto')
+  const section = names => names.map(name=>'## '+name+'\n已核查').join('\n')
+  start(0)
+  run('review',0,'缺材料',/00_intent/)
+  save('00_intent.md',section(['核心问题','已有基础','重点深度','排除内容','期望篇幅','验收要求']))
+  save('overlap_intent.md')
+  run('review',0,'已查重')
+  save('overlap_intent.md','新增候选')
+  run('complete',0,'',/变动/)
+  approve(0)
+  start(1)
+  save('01_explore_result.md',section(['候选来源','方向选择']))
+  approve(1)
+  start(2)
+  save('02_deep_research.md',section(['来源清单','结论与来源','覆盖与缺口']))
+  approve(2)
+  start(3)
+  save('03_outline.md','> 章节数：2\n### 第一章：概念\n### 第二章：实践')
+  save('overlap_outline.md')
+  save('writing_sample.md','讲解'.repeat(160))
+  approve(3)
+  start(4)
+  save('chapters/reviewed.md','- [x] 01_概念.md\n- [x] 02_实践.md')
+  save('chapters/01_概念.md')
+  run('review',4,'未完成',/章节/)
+  save('chapters/02_实践.md')
+  approve(4)
+  start(5)
+  save('chapters/01_概念.md','补充案例')
+  run('review',5,'需复核',/复核/)
+  run('recheck',5,'01_概念.md',null,'案例符合学习目标')
+  const draft=save('output/final_note.md','# 概念与实践')
+  save('output/learning_review.md',section(['核心问题回顾','知识缺口']))
+  approve(5)
+  start(6)
+  run('review',6,'外发',/外部发布/,'a'.repeat(64))
+  if (external) {
+    const target=join(dirname(dirname(state)),'交付.md')
+    const publish=(...args)=>spawnSync(process.execPath,['src/publishing/publish.mjs',draft,
+      '--state',state,'--to',target,...args],{encoding:'utf8'})
+    const code=publish().stdout.match(/--confirm (\w+)/)[1]
+    run('confirm',6,'用户同意发布当前成稿',null,code)
+    run('review',6,'不能改为本地交付',/不能自动替换/,'workspace-only')
+    save('chapters/02_实践.md','第二次补充案例')
+    run('block',6,'需复核')
+    run('recheck',6,'02_实践.md',null,'补充案例已核对')
+    run('resume',6,'已核查')
+    assert.match(publish('--confirm',code).stderr,/confirm P6/)
+    run('confirm',6,'已重新获得授权',null,code)
+    assert.equal(publish('--confirm',code).status,0)
+  } else run('review',6,'本地交付',null,'workspace-only')
+  run('complete',6)
+  start(7)
+  run('skip',7,'未选择 MOC')
+  const text=readFileSync(state,'utf8')
+  const meta=load(text.split('\n---\n')[0])
+  assert.equal(meta.current_status,'complete')
+  assert.equal(meta.auto_reviewed_phases,'P0,P1,P2,P3,P4,P5'+(external?'':',P6'))
+  assert.equal(meta.confirmed_phases,external?'P6':'')
+  assert.match(text,/自动审阅记录[\s\S]*案例符合学习目标[\s\S]*用户确认记录/)
+  assert.doesNotMatch(text.split('## 用户确认记录')[1],/\| P[0-5] |user approved skip|补充案例已核对/)
+})
+
+test('manual, migration and historical runs enforce their own review policy',t=>{
+  for (const kind of ['manual','old','migration']) {
+    const {start,run,state,save}=runFixture(t,'legacy-note-import-flow',kind==='manual'?'manual':'auto')
+    if (kind==='old') writeFileSync(state,readFileSync(state,'utf8').replace(/^review_mode: .*\n/m,''))
+    start(0)
+    if (kind==='migration') run('mode',0,'migrate')
+    save('00_import_intent.md')
+    run('review',0,'不能自动审阅',/不允许自动审阅/)
+  }
+})
+
+test('new runs resolve review mode from task, local preference, writing preference, then auto',t=>{
+  const base=mkdtempSync(join(tmpdir(),'review mode '))
+  t.after(()=>rmSync(base,{recursive:true,force:true}))
+  const flow='learning-note-flow'
+  for (const name of ['src/study_paths.py','.ai/workflows/'+flow+'/state-template.md']) {
+    mkdirSync(dirname(join(base,name)),{recursive:true})
+    cpSync(name,join(base,name))
+  }
+  const create=(id,...args)=>spawnSync(process.execPath,[join(process.cwd(),'src/workflow/create.mjs'),
+    flow,'学习',id,id,...args],{cwd:base,env:{...process.env,WORKSPACE_PATH:join(base,'workspace')},encoding:'utf8'})
+  const getMode=(id,...args)=>{
+    const result=create(id,...args)
+    assert.equal(result.status,0,result.stderr)
+    return load(readFileSync(result.stdout.trim(),'utf8').split('\n---\n')[0]).review_mode
+  }
+  assert.equal(getMode('default'),'auto')
+  mkdirSync(join(base,'data/preferences'),{recursive:true})
+  const config=join(base,'study.local.json')
+  writeFileSync(config,JSON.stringify({dataDir:'data'}))
+  writeFileSync(join(base,'data/preferences/writing.json'),JSON.stringify({review_mode:'manual'}))
+  assert.equal(getMode('writing'),'manual')
+  writeFileSync(config,JSON.stringify({dataDir:'data',preferences:{review_mode:'auto'}}))
+  assert.equal(getMode('local'),'auto')
+  assert.equal(getMode('override','manual'),'manual')
+  assert.match(create('invalid','unknown').stderr,/review_mode/)
 })

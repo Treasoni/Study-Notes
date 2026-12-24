@@ -47,11 +47,16 @@ test('publication is preview-only until confirmed and refuses changed drafts or 
   const old = token()
   assert.notEqual(run('--confirm',old).status,0)
   const replace = run().stdout.match(/--replace (\w+)/)[1]
+  const baseline=join(root,'original.md')
+  writeFileSync(baseline,'# two')
   writeFileSync(target,'private change')
+  assert.match(run('--baseline',baseline).stderr,/重新融合/)
   assert.notEqual(run('--confirm',old,'--replace',replace).status,0)
   assert.equal(readFileSync(target,'utf8'),'private change')
   assert.equal(run('--confirm',token(),'--replace',run().stdout.match(/--replace (\w+)/)[1]).status,0)
   assert.equal(readFileSync(target,'utf8'),'# three')
+  const backups=join(root,'.study-backups')
+  assert.equal(readFileSync(join(backups,readdirSync(backups)[0]),'utf8'),'private change')
 })
 
 test('preview with a simulated CLI cleans the scratch file even when opening fails',async t=>{
@@ -268,4 +273,17 @@ test('image labels with brackets, linked badges and multiline code use rendered 
   assert.ok(output.includes('[图]: assets/badge.png'))
   assert.ok(output.includes(literal))
   assert.equal(readFileSync(draft,'utf8'),body)
+})
+
+test('worked update puts the new explanation between the example and review, retaining the personal note and log',async()=>{
+  const folder='examples/learning/editing'
+  const read=name=>readFileSync(join(folder,name+'.md'),'utf8')
+  const before=read('original'), after=read('updated_note')
+  for (const text of [before,after,read('update_report')]) assert.deepEqual(await validate(text,folder),[])
+  assert.equal(after.split('## 更新记录').length,2)
+  assert.equal(after.split('## 更新记录')[1],before.split('## 更新记录')[1])
+  const example=before.split('## 骑车练习')[1].split('## 复习')[0].trim()
+  assert.ok(after.includes(example))
+  assert.ok(after.indexOf(example)<after.indexOf('14.4') && after.indexOf('14.4')<after.indexOf('## 复习'))
+  assert.match(after,/## 复习[\s\S]*各骑 30 分钟/)
 })

@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { validate } from '../quality/markdown.mjs'
-import { absolute, child, digest, ensure, identity, portableName, requireLinks, stat } from '../migration/storage.mjs'
+import { absolute, child, digest, ensure, sha, identity, portableName, requireLinks, stat } from '../migration/storage.mjs'
 import { planReferences } from './references.mjs'
 
 function previewDiff(file,body) {
@@ -19,6 +19,19 @@ function verifyInputs(plan,draft,text,target,original) {
   ensure(original ? digest(target)===original : !stat(target),'原文已变化，请重新预览')
   for (const [file,hash] of plan.dependencies)
     ensure(absolute(file)===file && digest(file)===hash,'引用已变化 '+file)
+}
+
+function backupOriginal(draft,target,original) {
+  const folder=child(dirname(draft),'.study-backups')
+  fs.mkdirSync(folder,{recursive:true,mode:0o700})
+  const file=child(folder,original+'.md')
+  if (!stat(file)) {
+    const body=fs.readFileSync(target)
+    ensure(sha(body)===original,'备份前原文发生变化')
+    fs.writeFileSync(file,body,{flag:'wx',mode:0o600,flush:true})
+  }
+  ensure(digest(file)===original,'备份校验失败，未覆盖原文')
+  console.log('原文备份 '+file)
 }
 
 function publish(plan,draft,text,target,original) {
@@ -44,6 +57,7 @@ function publish(plan,draft,text,target,original) {
       fs.linkSync(stage,asset.to)
       created.push({...asset,id:identity(stat(stage))})
     }
+    if (original) backupOriginal(draft,target,original)
     verifyInputs(plan,draft,text,target,original)
     for (const asset of plan.assets)
       ensure(absolute(asset.to)===asset.to && digest(asset.to)===asset.hash,'目标附件不一致 '+asset.to)
@@ -69,11 +83,11 @@ function publish(plan,draft,text,target,original) {
 try {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     state:{type:'string'},moc:{type:'boolean'},'use-target':{type:'string',multiple:true},
-    to:{type:'string'}, confirm:{type:'string'}, replace:{type:'string'},
+    to:{type:'string'}, confirm:{type:'string'}, replace:{type:'string'}, baseline:{type:'string'},
     vault:{type:'string'},'source-root':{type:'string'},'allow-missing':{type:'boolean'}
   }})
   ensure(positionals.length===1 && values.to?.endsWith('.md'),
-    '用法：npm run note:publish -- <草稿.md> --to <目标.md> [--source-root <来源目录>] [--vault <库根目录>] [--state 运行文件 [--moc]] [--use-target 关联笔记] [--confirm 审阅码] [--replace 原文码]')
+    '用法：npm run note:publish -- <草稿.md> --to <目标.md> [--baseline 编辑前副本] [--source-root <来源目录>] [--vault <库根目录>] [--state 运行文件 [--moc]] [--use-target 关联笔记] [--confirm 审阅码] [--replace 原文码]')
   const draft=absolute(positionals[0]), target=absolute(values.to)
   ensure(draft!==target && stat(draft)?.isFile() && stat(dirname(target))?.isDirectory(),'草稿与目标须不同，目标父目录须存在')
   ensure(portableName(basename(target)),'目标文件名不兼容，请调整名称')
@@ -81,6 +95,10 @@ try {
   const getContext = path => publicationContext(path,draft,target,values.moc)
   const context = values.state ? getContext(values.state) : null
   const original = stat(target) ? digest(target) : undefined
+  if (values.baseline!==undefined) {
+    const baseline = absolute(values.baseline)
+    ensure(baseline!==target && digest(baseline)===original,'原文自编辑开始后已变化，请重新融合最新版本')
+  }
   const text=fs.readFileSync(draft,'utf8')
   const plan=planReferences(text,draft,target,values)
   const issues=await validate(plan.body)
