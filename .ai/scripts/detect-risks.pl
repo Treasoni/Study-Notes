@@ -1,5 +1,8 @@
 use strict;
 use warnings;
+use FindBin;
+use lib $FindBin::Bin;
+use AuditReview;
 
 my $label = 'input';
 my $path = '';
@@ -26,10 +29,12 @@ sub is_source_or_config_path {
 
 my $found = 0;
 my $line_number = 0;
+my $review = AuditReview->new($path, $label);
 
 while (my $line = <STDIN>) {
     ++$line_number;
     last if index($line, "\0") >= 0;
+    $review->{digest}->add($line) if $review;
     next unless is_source_or_config_path();
 
     my @rules;
@@ -47,9 +52,11 @@ while (my $line = <STDIN>) {
     my %seen;
     for my $rule (@rules) {
         next if $seen{$rule}++;
+        next if $review && $review->defer($line_number, $rule);
         print "$label:$line_number:$rule\n";
         $found = 1;
     }
 }
 
+$found = 1 if $review && $review->finish($label);
 exit($found ? 2 : 0);

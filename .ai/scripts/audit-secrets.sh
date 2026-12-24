@@ -76,7 +76,7 @@ if ! command -v perl >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -f "$DETECTOR" ] || { [ "$PROJECT_AUDIT" -eq 1 ] && [ ! -f "$RISK_DETECTOR" ]; }; then
+if [ ! -f "$SCRIPT_DIR/AuditReview.pm" ] || [ ! -f "$DETECTOR" ] || { [ "$PROJECT_AUDIT" -eq 1 ] && [ ! -f "$RISK_DETECTOR" ]; }; then
   printf '%s\n' 'error: a bundled security detector is missing' >&2
   exit 1
 fi
@@ -124,11 +124,20 @@ scan_index_file_with() {
   local path="$2"
   local label="$3"
   local category="$4"
-  local status=0
+  local -a result
 
   git show ":$path" 2>/dev/null | perl "$detector" --label "$label" --path "$path"
-  status=${PIPESTATUS[1]}
-  record_status "$status" "$label" "$category"
+  result=("${PIPESTATUS[@]}")
+  record_stream_status "${result[0]}" "${result[1]}" "$label" "$category"
+}
+
+record_stream_status() {
+  # Binary inputs can cause SIGPIPE when a detector stops at the first NUL.
+  if [ "$1" -ne 0 ] && [ "$1" -ne 141 ]; then
+    record_status 1 "$3" "$4"
+  else
+    record_status "$2" "$3" "$4"
+  fi
 }
 
 scan_history_blob() {
@@ -137,11 +146,11 @@ scan_history_blob() {
   local short_object="${object:0:12}"
   local source_path="${path:-history-blob-$short_object}"
   local label="history:$source_path"
-  local status=0
+  local -a result
 
   git cat-file blob "$object" 2>/dev/null | perl "$DETECTOR" --label "$label" --path "$source_path"
-  status=${PIPESTATUS[1]}
-  record_status "$status" "$label" "secret"
+  result=("${PIPESTATUS[@]}")
+  record_stream_status "${result[0]}" "${result[1]}" "$label" secret
 }
 
 is_vendor_risk_path() {
@@ -204,11 +213,24 @@ scan_history() {
   local object
   local type
   local path
+  local count=0
+  local complete=0
 
   while IFS=' ' read -r object type path; do
+    if [ "$object" = END ]; then complete=1; continue; fi
     [ "$type" = 'blob' ] || continue
     scan_history_blob "$object" "$path"
-  done < <(history_objects | git cat-file --batch-check='%(objectname) %(objecttype) %(rest)' | awk '$2 == "blob"' | sort -u -k1,1)
+    count=$((count + 1))
+  done < <(
+    history_objects | git cat-file --batch-check='%(objectname) %(objecttype) %(rest)' |
+      awk '$2 == "blob" { print } $2 !~ /^(blob|tree|tag|commit)$/ { failed=1 } END { exit failed }' |
+      LC_ALL=C sort -u -k1,1 && printf 'END\n'
+  )
+  if [ "$complete" -ne 1 ]; then
+    printf '%s\n' 'error: incomplete Git history inventory' >&2
+    FAILURES=1
+  fi
+  printf 'Historical file versions checked: %s\n' "$count"
 }
 
 record_policy_finding() {
@@ -372,4 +394,4 @@ if [ "$RISK_FINDINGS" -ne 0 ] || [ "$POLICY_FINDINGS" -ne 0 ]; then
   exit 0
 fi
 
-printf '%s\n' 'Security audit passed: no potential credentials or selected project risks found.'
+printf '%s\n' 'Security audit passed: no unresolved findings. Reviewed records are informational.'

@@ -48,11 +48,13 @@ Run the bundled scanner before a commit, whenever a credential leak is suspected
 
 ## Scanner Contract
 
-- Exit `0`: no credential findings. In non-strict project mode, risk findings are warnings so they can be triaged.
-- Exit `2`: potential credential found, or a project risk found under `--strict`; stop the commit or push.
-- Exit `1`: scanner error; treat it as a failed security check and investigate before proceeding.
-- Output is intentionally redacted to `scope:path:line:rule`; the scanner never prints matched content. Credential rules cover provider formats, private keys, JWTs, and named literals in configuration-like files. In source and prose files (`.cpp`, `.py`, `.js`, `.md`, and similar), a configuration-like basename alone is not enough: the rule reports only quoted literals, because an unquoted right-hand side there is a variable reference or a code excerpt rather than a literal secret. Project rules cover disabled TLS validation, shell command execution, permissive CORS, world-writable permissions, sensitive-data logging, tracked credential files, and a missing local-credential ignore block.
+- Exit `0` means no unresolved credential findings. In non-strict mode, project risks are warnings.
+- Exit `2` means an unresolved credential finding, or a project risk under `--strict`. Stop the commit or push.
+- Exit `1` means the scan failed. Investigate before proceeding.
+- Reports use `scope:path:line:rule` and omit matched content. Every scope includes credentials in archived research. Complete OpenSSH algorithm identifiers, unquoted C++ member references and HTML tag boundaries are distinguished from credential values.
+- `.ai/scripts/AuditReview.pm` records reviewed examples and archived third-party source risks. Each review requires an exact path, SHA-256 of the complete input, line and rule. The scanner still reports these under `reviewed-example-*` or `reviewed-reference-*`. A changed file requires fresh review.
+- `reviewed-expired-history` applies only to the exact historical snapshots of expired image URLs reviewed offline. The same URLs in staged or working files still block. Expiration alone never exempts a new finding. Never add active or unverified credentials to the review list.
 
 ## Limitations
 
-The bundled patterns are a high-signal baseline, not proof that a repository is secret-free or risk-free. They do not perform dependency/CVE analysis or replace threat modeling. When a remote, CI system, or package ecosystem is available, add maintained secret, dependency, and SAST scanners as independent controls. Do not add real credentials to allowlists; rotate false-positive-looking credentials only after confirming ownership and validity. `named-secret-literal` remains a heuristic: it can still flag a long quoted default or sample value in a configuration-like file, and it will not flag an unquoted literal inside a source or prose file. Confirm any finding against the surrounding code before acting.
+The bundled patterns cannot prove a repository is secret-free. They do not perform dependency or CVE analysis. Check the surrounding code before acting on heuristic findings. Keep project and history checks separate and report outstanding findings even when the working tree passes.
