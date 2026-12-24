@@ -87,3 +87,10 @@ __pycache__/
 /workspace/**/.cache/
 *.pyc
 *.pem
+
+# Machine-generated state, never part of the vault's portable sources.
+/.sync_temp_dir/
+/.codegraph/daemon.pid
+/.smart-env/multi/*.ajson
+/.smart-env/event_logs/
+/.smart-env/embedding_models/
