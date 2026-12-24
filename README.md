@@ -1,5 +1,9 @@
 # 我的学习笔记
 
+[修复稿目录](workspace/import-study-notes/修复稿目录.md) · [链接与历史运行](workspace/import-study-notes/复核记录.md) · [本仓库使用与回滚](docs/study-notes.md)
+
+用 Obsidian 打开仓库根目录。使用 Codex 或 Claude Code 时，从根目录运行 `npm run ai:setup`，重载客户端后即可使用工作区。首次安装前请审阅项目脚本与 Hook。
+
 > 持续积累的知识库，记录我在技术、学习和思考中的点滴收获。
 
 ## 📖 关于这个仓库
@@ -28,7 +32,7 @@
 如果你使用 Obsidian，可以直接克隆这个仓库作为你的 Vault：
 
 ```bash
-git clone https://github.com/你的用户名/仓库名.git
+git clone https://github.com/Treasoni/Study-Notes.git
 ```
 
 然后在 Obsidian 中打开该文件夹即可。

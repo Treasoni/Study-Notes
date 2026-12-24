@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "node src/cli.mjs python .ai/hooks/read_learnings.py"
+      }
+    ]
+  },
+  "codexcli": {
+    "hooks": {
+      "stop": [
+        {
+          "type": "command",
+          "command": "node src/cli.mjs python .ai/hooks/post_conversation.py"
+        }
+      ]
+    }
+  },
+  "claudecode": {
+    "hooks": {
+      "sessionEnd": [
+        {
+          "type": "command",
+          "command": "node src/cli.mjs python .ai/hooks/collect_usage.py"
+        }
+      ]
+    }
+  }
+}

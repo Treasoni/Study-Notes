@@ -1,0 +1,20 @@
+apiVersion: agent-platform/v1
+kind: Hook
+metadata:
+  name: collect-usage
+  version: 1.0.0
+  description: "Retain local prompt-cache metrics at Claude Code session end."
+spec:
+  entrypoint: ../collect_usage.py
+  event: SessionEnd
+  capabilities:
+    - lifecycle.collect-usage
+  permissions:
+    filesystem: write
+    network: none
+    subprocess: none
+    git: none
+  dependsOn: []
+  lifecycle:
+    discoverable: true
+    deprecated: false

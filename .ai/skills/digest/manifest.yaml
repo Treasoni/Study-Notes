@@ -1,0 +1,23 @@
+apiVersion: agent-platform/v1
+kind: Skill
+metadata:
+  name: digest
+  version: 0.2.1
+  description: "复盘会话，记录经验，审计复发错误并验证修复后归档。"
+spec:
+  entrypoint: SKILL.md
+  capabilities:
+    - self-learning.digest
+    - self-learning.compress
+    - learnings.audit
+    - learnings.diagnose
+    - learnings.fix-source
+  permissions:
+    filesystem: write
+    network: none
+    subprocess: allow
+    git: none
+  dependsOn: []
+  lifecycle:
+    discoverable: true
+    deprecated: false

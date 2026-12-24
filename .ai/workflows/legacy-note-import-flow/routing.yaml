@@ -1,0 +1,6 @@
+workflow_id: legacy-note-import-flow
+required: true
+when_to_use: "旧笔记批量导入、盘点、旧项目迁移、知识整合、规范化、可选更新"
+triggers: "迁移旧项目；旧版本项目迁移；批量规范化笔记；迁移笔记库；migrate notes；整合笔记；笔记整合；合并笔记；整合旧笔记；知识整合；consolidate notes；旧笔记导入；已有笔记；一堆笔记；批量整理；迁移到这个项目；按项目规范；import existing notes；normalize notes"
+excludes: "仅更新已有笔记内容；仅生成 MOC；开发或测试迁移工具"
+state_file_pattern: "workspace/workflow-runs/import-{source}.workflow.md"

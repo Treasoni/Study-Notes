@@ -1,0 +1,12 @@
+{
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
+  "inputRoots": ["./.ai"],
+  "outputRoots": ["."],
+  "targets": ["codexcli", "claudecode"],
+  "features": ["rules", "skills", "subagents", "hooks", "mcp"],
+  "global": false,
+  "delete": false,
+  "preserveUnownedSkills": true,
+  "preserveUnownedHooks": true,
+  "preserveUnownedMcpServers": true
+}

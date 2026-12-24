@@ -1,0 +1,19 @@
+apiVersion: agent-platform/v1
+kind: Skill
+metadata:
+  name: workflow-orchestrator
+  version: 1.1.1
+  description: "Instantiate named study workflow state files from workflow definitions."
+spec:
+  entrypoint: SKILL.md
+  capabilities:
+    - workflow.instantiate
+  permissions:
+    filesystem: write
+    network: none
+    subprocess: allow
+    git: none
+  dependsOn: []
+  lifecycle:
+    discoverable: false
+    deprecated: false
