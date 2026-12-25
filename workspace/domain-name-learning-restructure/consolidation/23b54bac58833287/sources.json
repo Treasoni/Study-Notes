@@ -1,0 +1,38 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/01_dns-principles.md",
+      "action": "merge",
+      "unique": "1.4–1.6 的缓存、状态码、查询顺序集中到 DNS 主稿；记录表和 IDN 说明保留。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/04_dns-hosting-security.md",
+      "action": "supplement",
+      "unique": "4.3 重复查询并入 DNS 主稿；4.1–4.2、4.4–4.7 的委派、迁移、安全与案例保留在托管稿。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/07_compliance-checklist.md",
+      "action": "supplement",
+      "unique": "7.2 的 DNS 定位转到 DNS 主稿；7.3–7.4 提炼为上线清单，7.1 合规入口链接备案稿。"
+    }
+  ],
+  "conflicts": "旧稿把公共递归器视为必然更新、部分等待时间写成固定值。用已审阅稿的委派/权威/递归顺序和旧 TTL 口径。涉 DNSSEC 的平台迁移仍待实际环境验证。",
+  "risks": [
+    "版本或参数差异待核实：60 秒、77%、V2、v2、v4、v6",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "outputs": [
+    {
+      "path": "merge_draft.md",
+      "sha256": "11920e959a84fe2eee898e5f6ceed5ec4684c54f2fd0143d099b6f0b3bc86464"
+    },
+    {
+      "path": "DNS 托管、委派与域名安全.md",
+      "sha256": "0a978b0d1fb748d1a39e927ca920a4a4e2a968a175ce21605e572c4acfd07d6d"
+    },
+    {
+      "path": "域名上线检查清单.md",
+      "sha256": "52b679577b85704e9504f2b2a23ce4298e49f8c00144ef00577a21e6f20793f6"
+    }
+  ]
+}

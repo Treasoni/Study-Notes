@@ -1,7 +1,7 @@
 ---
 title: Claude Code 使用指南
 tags: [ai, 工具使用, claude-code, 入门]
-updated: 2026-09-04
+updated: 2026-12-24
 status: updated
 source_project: claude-code-tutorial
 ---
@@ -14,6 +14,14 @@ source_project: claude-code-tutorial
 > 功能速查 → [[Claude Code 常用功能]] · CLI 命令参考 → [[Claude Code CLI 完整参考]]
 
 ---
+
+## 先跑通第一个任务
+
+第一次用，先按 [官方快速入门](https://code.claude.com/docs/en/quickstart) 选择与你的系统及终端匹配的安装方式。安装后新开终端运行 `claude --version`；看到版本号只说明 CLI 能运行，不等于已完成身份验证。首次启动按 [官方认证说明](https://code.claude.com/docs/en/authentication) 或团队管理员提供的方式登录。
+
+在一个可信、改动容易核对的练习项目里，用 `claude --permission-mode default` 显式选 Manual 模式。先请 Claude **只读 README 和目录结构**，说清项目做什么、启动说明在哪里；找不到就标明。再请它只改一处 README 的项目简介，自己用 `git status --short` 和 `git diff -- README.md` 看改动。Manual 不是每次读取都弹窗，也不表示裸启动默认一定是手动。完整模式见[官方文档](https://code.claude.com/docs/en/permission-modes)。
+
+原文下面的镜像、端点、代理和首启历史方案是环境参考，不能代替受支持的认证。
 
 ## 一、快速安装
 
@@ -123,7 +131,7 @@ curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del in
 
 > [!tip] 原生安装器优势
 > - 自动更新 · 无需 Node.js · 体积约 60-80MB
-> - 安装后执行 `claude --version` 验证，当前 latest 为 **v2.1.260**（2026-09-04），stable 通常滞后约一周
+> - 安装后执行 `claude --version` 验证。v2.1.260 是 2026-09-04 的记录，不是当前最新版本；以所用渠道为准。
 
 ### 2️⃣ 其他安装方式（备选）
 
@@ -235,6 +243,8 @@ npm -v
 ---
 
 ## 二、跳过登录（免认证启动）
+
+> [!warning] 历史标题保留，部分方案仅绕过首启引导，并不是免认证。实际使用请按 [官方认证说明](https://code.claude.com/docs/en/authentication) 或团队规定执行，不复制旧的凭据或登录状态。
 
 Claude Code **没有** `--no-auth` 参数，但有 6 种方式跳过 OAuth 登录。所有 API Key 类方式按**官方认证优先级**从上到下解析，同时配置多个时取最上面的一个生效。
 
@@ -1033,6 +1043,8 @@ CLAUDE_CODE_DISABLE_AUTO_MEMORY=0 claude
 ---
 
 ## 更新记录
+
+> [!note] 2026-12-24｜更新官方安装、认证及首次使用路线，保留历史安装与排错案例。
 
 | 日期 | 变更 |
 |------|------|

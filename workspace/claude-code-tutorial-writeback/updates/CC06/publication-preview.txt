@@ -1,0 +1,46 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/02-\345\237\272\347\241\200\345\212\237\350\203\275/settings.json \351\205\215\347\275\256\350\257\246\350\247\243.md" b/-
+index d3d41b5a..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/02-\345\237\272\347\241\200\345\212\237\350\203\275/settings.json \351\205\215\347\275\256\350\257\246\350\247\243.md"	
++++ b/-
+@@ -2,7 +2,7 @@
+ title: settings.json 配置详解
+ tags: [claude, ai, 工具使用, claude-code, 配置]
+ created: 2026-07-27
+-updated: 2026-12-21
++updated: 2026-12-24
+ status: updated
+ source_project: claude-code-tutorial
+ ---
+@@ -14,6 +14,12 @@ source_project: claude-code-tutorial
+ 
+ ---
+ 
++## 先查作用范围与实际生效值
++
++个人单项目覆盖写在 `.claude/settings.local.json`，团队共享约定写在 `.claude/settings.json`，跨项目偏好放用户设置。只想试一次模型可用 `--model`，在会话里用 `/status` 确认实际选择；不用同时修改项目文件、环境变量和 VS Code 偏好。
++
++按 [设置优先级](https://code.claude.com/docs/en/settings#settings-precedence) 核对普通键，再查列表合并、托管限制及模型变量例外。**模型、努力级别和权限是不同控制项**；`/model` 和 `/effort` 不替代权限。别名与可用项受账号、服务商和组织策略影响，编辑器起始模式按 [VS Code](https://code.claude.com/docs/en/vs-code) 与 [权限模式](https://code.claude.com/docs/en/permission-modes) 核对。
++
+ ## 配置文件层级
+ 
+ Claude Code 按优先级从低到高合并多个位置的 settings.json。CLI 内置说明给出的优先级链是：user < project < local < flag < policy。
+@@ -34,7 +40,7 @@ Claude Code 按优先级从低到高合并多个位置的 settings.json。CLI 
+ | Linux / WSL | `/etc/claude-code` |
+ | Windows | `C:\Program Files\ClaudeCode` |
+ 
+-**合并规则**：低优先级字段与高优先级字段合并，同名键高优先级覆盖低优先级。
++**合并规则**：对普通同名键，优先级高的值优先；部分列表合并，受限制的安全键有例外。环境变量是否高于对应键需单独查，不当作一个统一层级。
+ 
+ ```bash
+ # 打开设置面板，查看/修改当前配置（别名 /settings）
+@@ -656,6 +662,8 @@ settings.json 是 Claude Code 的"总控面板"：模型、推理级别、权限
+ 
+ ## 更新记录
+ 
++> [!note] 2026-12-24｜补充配置诊断、合并例外与终端/编辑器差异，保留原字段表。
++
+ - 2026-12-21：按本机 Claude Code 2.1.330 内置 schema 纠错：托管设置路径改为按系统固定目录（macOS `/Library/Application Support/ClaudeCode`、Linux `/etc/claude-code`、Windows `C:\Program Files\ClaudeCode`）；`/checkup` 更正为 `/doctor` 的别名（查看/修改配置用 `/config`）；`fallbackModel` 去掉「最多 3 个」；`effortLevel` 去掉 `max` 与固定默认档位并新增 `maxEffortLevel`、`modelSettings`；`defaultMode` 规范值改为 `default`（`manual` 为别名），补 `ask`、`blockReadsOutsideWorkingDirectories`、`disableBypassPermissionsMode`；`precomputeCompactionEnabled` 默认值改为 `true`，`autoCompactWindow` 下限 100000、无上限证据，新增 `idleCompaction`，`/autocompact` 写入位置更正为 `modelSettings.<模型名>.autoCompactWindow`，删去无来源的 80% 窗口建议表；Hooks 示例与 matcher / timeout（秒）/ stdin JSON / exit 2 语义更正，补 `mcp_tool` 与完整事件列表；MCP 配置改为 `.mcp.json` / `~/.claude.json`，`plugins` 改为 `enabledPlugins`；`disableAutoMode` 改为字符串 `"disable"`；补 `sandbox` 与 `axScreenReader` 的作用范围；`vimInsertModeRemaps` 目标值改为 `"<Esc>"`；`workflowSizeGuideline` 补 `unrestricted` 与 agent 数量阈值；`crossSessionInbound`、`dialogExpiry` 改为合法枚举。
+ - 2026-08-12：澄清 `/autocompact`、`--autocompact`、`CLAUDE_CODE_AUTO_COMPACT_WINDOW` 三种设置方式的作用域与优先级：`/autocompact` 会写入用户设置 `~/.claude/settings.json`，且被项目/托管配置拦截时当前会话不生效；临时放大窗口应使用 `--autocompact` 或环境变量。
+ - 2026-08-07：同步官方 schema 与文档。`autoCompactThreshold` 废弃 → `autoCompactEnabled` + `/autocompact`；`fallbackModels` → `fallbackModel`；移除 `maxTokens`、`systemPrompt`。
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 9883f07ca00cb13ce24d975a5ebec843ce62d7e2c0b9f00c2e8c0ec80c232c51
+另行确认覆盖原文后追加 --replace a0f8b331589e46a38773c4606d5cb646b1c77499cd2e64cdfdf763e9c0b25213

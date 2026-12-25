@@ -2,7 +2,7 @@
 title: LLM Prompt Caching 提示缓存
 tags: [claude, ai, 进阶应用, 性能优化, 提示工程]
 created: 2026-07-31
-updated: 2026-08-10
+updated: 2026-12-24
 status: updated
 source_project: claude-code-tutorial
 ---
@@ -70,7 +70,7 @@ Claude API 会对以下内容自动缓存：
 
 > [!warning] 关键约束
 > - **最小缓存块 1024 tokens** — 小于 1024 的不缓存
-> - **5 分钟 TTL** — 两次请求间隔超过 5 分钟，缓存自动失效
+> - **有效期（TTL）**取决于接口、账户与请求类型。5 分钟是部分条件下的设置，不是所有 Claude Code 会话的统一限制。
 > - **必须精确匹配** — 哪怕改一个空格，缓存也作废，需要重新写入
 
 > [!tip] 大白话
@@ -121,7 +121,7 @@ Claude API 会对以下内容自动缓存：
 
 ### 项目中的缓存优化实践
 
-你的项目 `.claude/rules/common/prompt-cache.md` 已经定义了完整的缓存策略：
+以下为旧笔记记录的项目规则示例，历史路径为 `.claude/rules/common/prompt-cache.md`；不代表当前项目一定有此文件或采用同一策略：
 
 > **核心原则**：稳定内容在前，动态内容在后。
 
@@ -176,6 +176,12 @@ Claude Code 中有一个重要的缓存优化机制——**JSON Schema 缓存断
 如果最终输出始终包含相同的 JSON Schema 定义，应放在系统提示的稳定区域，使其可被缓存。这对 `/review-pr`、`/commit` 等固定输出格式的命令尤其有效。
 
 ---
+
+## 先看读写指标，再判断是否命中
+
+提示缓存复用稳定输入前缀的处理结果，不是缓存答案。Claude Code 先用 `/usage` 查看当前版本是否显示主会话的 `Prompt cache (main)`；Messages API 则区分 `cache_read_input_tokens`、`cache_creation_input_tokens` 和其余输入的 `input_tokens`。
+
+做对比时固定模型、目录、工具和稳定说明，只改放在末尾的提问，再观察读写量和两次请求间隔。第一次写入不是命中；耗时下降也不能单独证明命中。实际寿命、写入与读取费率因请求类型、模型及渠道而异，见 [Claude Code 缓存文档](https://code.claude.com/docs/en/prompt-caching) 与 [Messages API 统计](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#tracking-cache-performance)。
 
 ## 四、影响缓存命中的因素
 
@@ -276,7 +282,7 @@ agent B: uses template "reviewer" + query "style"
 
 ### 5. 长上下文分段缓存（1M 时代）
 
-1M 上下文下缓存窗口更大，但 5 分钟 TTL 和「精确匹配」约束不变。对长任务，把提示拆成稳定分段，让每段尽量复用：
+上下文窗口与缓存有效期是两个概念，前缀匹配仍是判断缓存复用的重要条件；TTL 按服务与请求类型核对。对长任务，把提示拆成稳定分段，让每段尽量复用：
 
 ```
 [ SYSTEM PROMPT ]        ← 稳定段 1：角色 + 安全规则（长期缓存）
@@ -349,7 +355,7 @@ claude --debug
 
 ## 小结
 
-- **Prompt Caching 是透明的底层优化**：稳定前缀被服务端缓存，命中后读取成本降低约 90%，写入成本仅 +10%。
+- **Prompt Caching 复用稳定输入前缀**。读写费率按模型、请求类型、TTL 和渠道核对，不套用历史折扣比例。
 - **三个硬约束**：最小缓存块 1024 tokens、5 分钟 TTL、逐字节精确匹配。
 - **Claude Code 缓存分层**：System Prompt → CLAUDE.md → Tools → 历史消息前缀 → 当前输入，稳定在前、动态在后。
 - **1M 上下文放大缓存收益**：Sonnet 5 / Opus 5 原生 1M 上下文，缓存窗口更大；`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` 可强制回 200K 自动压缩。
@@ -390,12 +396,14 @@ Sonnet 5 促销期 $2/$10 每 Mtok（截至 2026-08-31）。1M 上下文 + 缓�
 
 - [Anthropic Prompt Caching 官方文档](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)
 - [Claude Code Changelog（2026-07/08，含 1M 上下文变更）](https://code.claude.com/docs/en/changelog)
-- [Claude Code 项目 prompt-cache.md 规则](.claude/rules/common/prompt-cache.md)
+- 历史项目规则路径：`.claude/rules/common/prompt-cache.md`（仅保留原路径线索，未读取或验证该私有配置。）
 - [Prompt Caching 技术博客](https://www.anthropic.com/news/prompt-caching)
 
 ---
 
 ## 更新记录
+
+> [!note] 2026-12-24｜补 CLI/API 诊断与单变量复验，旧费率及统一 TTL 说法不再作为默认。
 
 - **2026-08-10**：同步 2026-08 现状（基于共享资料库 SB-01 / SB-20）。
   - 新增「1M 上下文与更大的缓存窗口」小节：Sonnet 5 / Opus 5 原生 1M 上下文、缓存窗口对比、`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` 强制回 200K 自动压缩。

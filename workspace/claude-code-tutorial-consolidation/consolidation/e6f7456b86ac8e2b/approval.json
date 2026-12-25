@@ -1,0 +1,27 @@
+{
+  "review": "395279c824de560a7129c51fdbe08b5306879c4d3da0f5ce2173880b553143ad",
+  "reason": "用户在末三篇审阅包已提供逐篇草稿、实际差异、来源映射和风险后回复“确认”；第 10 篇索引内容与已审版本一致，原先待落地的 09 链接已通过静态校验，不写原索引",
+  "warnings": [
+    "链接或附件未核实：settings.json 配置详解",
+    "链接或附件未核实：CLAUDE.md 使用指南",
+    "链接或附件未核实：Skills 是什么",
+    "链接或附件未核实：SubAgent子代理",
+    "链接或附件未核实：Hook钩子",
+    "链接或附件未核实：MCP协议",
+    "链接或附件未核实：Agent Teams智能体团队",
+    "链接或附件未核实：Agent智能体",
+    "链接或附件未核实：人工智能重要的六大概念体系",
+    "链接或附件未核实：Prompt提示词",
+    "链接或附件未核实：AI学习 MOC",
+    "链接或附件未核实：../../consolidation/cf4215c1adf902ee/merge_draft.md",
+    "链接或附件未核实：../../consolidation/e00afd48f59c9a64/merge_draft.md",
+    "链接或附件未核实：../../consolidation/de6fe3f759c36a38/merge_draft.md",
+    "链接或附件未核实：../../consolidation/5c923c803931aa4e/merge_draft.md",
+    "链接或附件未核实：../../consolidation/3bc7f3f46646c0ee/merge_draft.md",
+    "链接或附件未核实：../../consolidation/9ee5ba1ee77b2ec0/merge_draft.md",
+    "链接或附件未核实：../../consolidation/ca6bbf42b11f0595/merge_draft.md",
+    "链接或附件未核实：../../consolidation/239ebd2e8beec038/merge_draft.md",
+    "链接或附件未核实：../../consolidation/6ccd0308e12fbc1b/merge_draft.md",
+    "链接或附件未核实：../../output/pre-review/整合对照与核验记录.md"
+  ]
+}

@@ -1,0 +1,9 @@
+已发布 /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/如何编写Skills.md
+
+warning 28 代码块未指定语言 补充语言或 text
+warning 81 代码块未指定语言 补充语言或 text
+warning 196 代码块未指定语言 补充语言或 text
+warning 206 代码块未指定语言 补充语言或 text
+warning 257 代码块未指定语言 补充语言或 text
+引用警告 L12 未找到本地引用 Skills 是什么
+引用警告 L306 未找到本地引用 Skills 是什么

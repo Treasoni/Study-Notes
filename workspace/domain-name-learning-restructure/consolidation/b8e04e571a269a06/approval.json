@@ -1,0 +1,9 @@
+{
+  "review": "c580ed84f42fd1809d329cdc4443be275499a396c5bbf5c80cabefcee9e764f5",
+  "reason": "用户回复整套通过，批准已一并展示的五组稿件和来源、差异及未实测边界",
+  "warnings": [
+    "含否定或限制条件，核对是否存在冲突",
+    "链接或附件未核实：workspace/domain-name-learning-restructure/consolidation/399e468ae00e9a5d/merge_draft",
+    "链接或附件未核实：workspace/domain-name-learning-restructure/consolidation/a6adb3e09a3a5581/merge_draft\\"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/Git/Git 命令速查.md",
+      "action": "merge",
+      "unique": "常用状态、差异与历史查询，以及漏文件、切分支、撤销等场景，重组为按问题检索；通用命令全集和标签参数仍在原篇。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/Git/分支管理最佳实践.md",
+      "action": "supplement",
+      "unique": "取 L341–362 的继续／中止分流，区分 merge 与 rebase，链接现有章节而非已删除材料；分支模型、PR 模板和团队流程留在原篇。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/Git/Git 高级技巧.md",
+      "action": "supplement",
+      "unique": "取 L131–170 的新增反转提交、L172–232 的暂存工作与 L470–492 的历史线索；只读 reflog，不复制硬重置。交互式变基、Bisect、子模块等进阶内容留在原篇。"
+    }
+  ],
+  "conflicts": "原速查 L176–182 将 amend 和强推放在同一场景，草稿区分未共享和已共享；后者漏文件另做提交。L194–200 的 hard reset 不进入默认路径；soft reset 写明条件与改动去向。原高级稿将 revert --no-commit 说成自动解决冲突，本稿只用普通 revert，不保留该说法。原速查默认 pull --rebase，草稿仅用 fetch 获取信息，整合由团队约定。变基与合并各保留本身的继续和中止命令，不引用已删除文章。",
+  "risks": [
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

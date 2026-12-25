@@ -2,13 +2,13 @@
 title: Claude Code 定时任务自动化指南
 tags: [claude-code, 自动化, 定时任务, launchd, hooks, 调度, macos, loop]
 created: 2026-03-07
-updated: 2026-08-10
+updated: 2026-12-24
 status: updated
 source_project: claude-code-tutorial
 ---
 
 > [!tip] 更新说明
-> **🚀 重大更新（2026年3月）**：Claude Code 现已内置 **`/loop` 命令**，支持官方定时任务功能！任务最长运行 **7 天**，支持固定间隔或让 Claude 自定节奏（self-paced）。详见 [[#9-官方方案-loop-命令推荐]]
+> **🚀 重大更新（2026年3月）**：Claude Code 现已内置 **`/loop` 命令**，支持官方定时任务功能！新建会话内重复任务在 v2.1.330 起为 **30 天**（此前创建仍为 7 天），支持固定间隔或让 Claude 自定节奏（self-paced）。详见 [[#9-官方方案-loop-命令推荐]]
 >
 > **macOS 用户注意**：对于需要长期运行或系统级的定时任务，仍推荐使用 **launchd**（详见 [[#6-macos-定时任务使用-launchd-替代-cron]]）
 
@@ -19,6 +19,16 @@ source_project: claude-code-tutorial
 >
 > **通俗比喻**：就像给 Claude Code 配了一个"智能闹钟"，每天固定时间自动醒来干活——晚上帮你检查代码、周末生成报告、周一早上推送分析结果。
 
+## 先决定任务能不能依赖本地会话
+
+| 要求 | 选项 |
+| --- | --- |
+| 当前会话运行时，临时轮询或提醒 | [会话内调度与 `/loop`](https://code.claude.com/docs/en/scheduled-tasks)，要考虑进程状态及重复任务过期。 |
+| 关掉本机仍需按时运行 | [Claude 云端定时任务](https://code.claude.com/docs/en/routines)，先核对账号、组织策略、可访问数据及 UTC 或本地时区。 |
+| 必须读本机目录或写本机日志 | 系统 `cron` / macOS `launchd`，先排查睡眠、PATH、工作目录和授权。 |
+
+官方 [2.1.330 变更记录](https://code.claude.com/docs/en/changelog)将**新建会话内重复任务**的期限由 7 天改为 30 天；老版本创建的任务仍按 7 天结束。此期限不是云端或系统调度的上限。先用一次性只读检查验证时间、权限与日志；发生认证或权限问题时停下报告，不默认取消权限检查。
+
 ## 核心概念
 
 ### 是什么
@@ -27,7 +37,7 @@ source_project: claude-code-tutorial
 
 | 方案 | 适用场景 | 特点 |
 |------|----------|------|
-| **`/loop` 命令**（官方推荐） | 会话内短期任务、代码监控、状态轮询 | 内置功能、最长运行 7 天、固定间隔或自定节奏 |
+| **`/loop` 命令**（官方推荐） | 会话内短期任务、代码监控、状态轮询 | 内置功能、新建任务期限按版本（30 天或此前的 7 天）、固定间隔或自定节奏 |
 | **launchd/cron**（系统级） | 长期运行、跨会话、夜间批处理 | 系统原生、无时间限制、需手动配置 |
 
 > [!tip] 大白话
@@ -290,7 +300,7 @@ launchctl unload ~/Library/LaunchAgents/com.user.claude-daily-review.plist
 | `launchctl start <label>` | 立即执行一次 |
 | `launchctl stop <label>` | 停止运行中的任务 |
 | `launchctl list` | 列出所有已加载任务 |
-| `launchctl list | grep <label>` | 查找特定任务 |
+| `launchctl list \| grep <label>` | 查找特定任务 |
 | `launchctl print gui/$(id -u)/<label>` | 查看任务详情（macOS 10.10+） |
 
 #### Linux 用户：使用 Cron
@@ -724,7 +734,7 @@ Claude Code 的 Hooks 功能可以在特定生命周期事件触发时执行自�
 
 | 特性 | 说明 |
 |------|------|
-| **最长运行时间** | 7 天（任务到期前触发最后一次执行后自动删除） |
+| **过期期限** | v2.1.330 起新建会话内重复任务为 30 天；旧版本创建的任务仍为 7 天 |
 | **调度方式** | 间隔 token（`5m`/`2h`，支持 s/m/h/d）或让 Claude 自定节奏 |
 | **运行范围** | 会话级（但后台化会话可延续；`--resume`/`--continue` 可恢复未过期任务） |
 | **后台执行** | 支持，可最小化窗口 |
@@ -803,7 +813,7 @@ Claude 会在构建进行中时等得短一些，PR 安静下来后等得长一�
 | 维度 | `/loop` 命令 | launchd/cron |
 |------|-------------|--------------|
 | **配置复杂度** | 简单，自然语言 | 需编写配置文件 |
-| **最长运行** | 7 天（自动过期） | 无限制 |
+| **最长运行** | 新建会话内重复任务 30 天（v2.1.330 起；旧任务保留 7 天） | 由系统、主机状态及配置决定 |
 | **会话依赖** | 会话级；后台化可延续、`--resume` 可恢复 | 独立运行 |
 | **调度方式** | 固定间隔或自定节奏（self-paced） | 固定 cron 表达式 |
 | **适用场景** | 开发时辅助、短期监控 | 生产环境、长期任务 |
@@ -833,7 +843,7 @@ Claude 会在构建进行中时等得短一些，PR 安静下来后等得长一�
 > - 用 `--resume` / `--continue` 恢复会话时，未过期的循环任务会自动带回来（过期后不再恢复）
 > - 需要独立于任何会话、长期稳定的调度，应使用系统级调度（launchd/cron）、Routines 或 Desktop 定时任务
 
-> [!tip] 7 天限制的意义
+> [!tip] 会话内任务为什么设过期时间
 > 这个限制是为了防止"遗忘的循环"无限运行。任务到期前会触发最后一次执行，然后自动删除。`CLAUDE_CODE_DISABLE_CRON=1` 可完全关闭调度器（`/loop` 与 cron 工具都会失效）。
 
 ## 与其他概念的关系
@@ -1270,7 +1280,7 @@ chmod 644 ~/Library/LaunchAgents/com.user.claude.plist
 
 **Q: Claude Code 有原生定时任务支持吗？**
 
-A: **有了！** 2026 年 Claude Code 新增了 **`/loop` 命令**（别名 `/proactive`），支持固定间隔或自定节奏调度，任务最长运行 7 天。详见 [[#9-官方方案-loop-命令推荐]]
+A: **有了！** 2026 年 Claude Code 新增了 **`/loop` 命令**（别名 `/proactive`），支持固定间隔或自定节奏调度，新建会话内重复任务从 v2.1.330 起为 30 天；旧版本创建的任务仍为 7 天。详见 [[#9-官方方案-loop-命令推荐]]
 
 ---
 
@@ -1326,6 +1336,8 @@ A: **默认不会**。`/loop` 是会话级的，关闭 Claude Code 后任务停�
 - [Claude Code Commands & Cron Jobs Tutorial](https://www.youtube.com/watch?v=l6V0u3ZIgDI) - YouTube
 
 ## 更新记录
+
+> [!note] 2026-12-24｜更新会话调度期限与三种场景对照，保留 cron、launchd 及原排障案例。
 
 - **2026-08-10**：同步到 2026-08 现状。
   - `/loop` 更新：改为捆绑 Skill（`/loop [间隔] [提示词]`，别名 `/proactive`），最长运行 **3 天 → 7 天**；新增自定节奏（self-paced）模式与内置维护 prompt；调度语法从 cron 表达式改为间隔 token（s/m/h/d）。

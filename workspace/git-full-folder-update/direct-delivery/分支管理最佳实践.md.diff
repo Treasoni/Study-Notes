@@ -1,0 +1,282 @@
+--- 原文/Git/分支管理最佳实践.md
++++ 整理后/Git/分支管理最佳实践.md
+@@ -6,28 +6,18 @@
+   - 工作流
+ cssclass: branch-practices
+ created: 2026-02-25
+-updated: 2026-04-05
++updated: 2026-12-24
+ ---
+ 
+ # 分支管理最佳实践
+ 
+-> 👥 团队协作中的 Git 分支策略和工作流程
+-
+----
++先问一个问题：**团队更需要简化日常合并，还是需要独立的发布准备分支？** 前者可以先看 [[#GitHub Flow]]；确实要维护发布和开发两条线，再看 [[#Git Flow]]。能频繁集成、自动测试也跟得上时，比较 [[#Trunk-Based Development|主干开发]]。不要只按团队人数选。
+ 
+ ## 📑 目录
+ 
+-| 主题 | 内容 | 韥看 |
+-|------|------|------|
+-| [[#常见分支模型]] | GitHub Flow / Git Flow / Trunk-Based | ⭐⭐ |
+-| [[#分支命名规范]] | 匉类型命名 | ⭐ |
+-| [[#分支生命周期管理]] | 创建、开发、完成、 ⭐⭐ |
+-| [[#团队协作工作流]] | 日常开发、 Code review | ⭐⭐ |
+-| [[#避免冲突的技巧]] | 预防和解决冲突 | ⭐⭐ |
+-| [[#常见问题]] | Q&A | ⭐⭐⭐ |
+-| [[#相关文档]] | 扩展阅读 | ⭐ |
+-
+-| [[#外部资源]] | 官方文档和教程 | ⭐⭐⭐ |
++- **选一套分支流程**：从 [[#模型对比]] 开始，再按需读 [[#常见分支模型|三个模型的流程和代价]]。
++- **今天就要开分支或提 PR**：[[#团队协作工作流|日常步骤和评审模板]] · [[#分支命名规范]] · [[#分支生命周期管理]]。
++- **已经遇到冲突**：只想知道下一条命令，去 [[Git/Git 命令速查#合并或变基冲突了怎么办？|冲突速查]]；需要团队处理流程，读 [[#解决冲突]] 和 [[#常见问题 Q&A]]。
+ 
+ ---
+ 
+@@ -37,7 +27,6 @@
+ 
+ > 🎯 **最适合场景**： 持续部署的 SaaS 产品、 小型团队、快速迭代
+ 
+- Web 应用
+ 
+ ### 流程图
+ 
+@@ -165,7 +154,7 @@
+ | 优点 | 缺点 |
+ |------|------|
+ | 最简化的分支策略 | 需要完善的 CI/CD |
+-| 避免合并冲突 | 需要频繁集成 |
++| 减少长时间分叉带来的冲突 | 需要频繁集成 |
+ | 快速迭代 | 对团队纪律要求高 |
+ 
+ ### 工作流程
+@@ -223,78 +212,35 @@
+ # 分支生命周期管理
+ 
+ ## 创建分支
+-```bash
+-# 1. 确保从最新的起点创建
+-git checkout main      # 或 develop
+-git pull
+-# 2. 创建并切换到新分支
+-git checkout -b feature/new-feature
+-# 3. 或使用新命令（Git 2.23+）
++
++先确认团队以 `main` 还是 `develop` 为起点。切换到正确的基线，按团队方式同步到最新，再选下面**一种**命令创建功能分支：
++
++```bash
+ git switch -c feature/new-feature
+-# 4. 推送远程分支
+-git push -u origin feature/new-feature
+-```
++# 旧版 Git 可以改用：git checkout -b feature/new-feature
++```
++
++需要共享时用 `git push -u origin feature/new-feature`。
++
+ ## 开发过程中的最佳实践
+-```bash
+-# 频繁提交,保持提交原子性
+-git add .
+-git commit -m "feat: add basic structure"
+-# 定期同步上游更改
+-git fetch origin main
+-git rebase origin/main
+-# 保持分支整洁
+-git log --oneline   # 检查提交历史
+-```
++
++小步提交，每次用 `git diff --staged` 检查准备提交的内容。同步基线前先用 `git fetch`；共享分支不要自行变基，应按团队约定合并。只有个人分支且团队允许时，才用变基整理自己的提交。
++
+ ## 完成分支
+-```bash
+-# 1. 确保分支是最新的
+-git checkout feature/new-feature
+-git fetch
+-git rebase origin/main
+-# 2. 合并到 main（或创建 PR）
+-git checkout main
+-git pull
+-git merge feature/new-feature
+-# 3. 推送
+-git push
+-# 4. 删除本地分支
+-git branch -d feature/new-feature
+-# 5. 删除远程分支
+-git push origin --delete feature/new-feature
+-# 或使用（Git 1.7.0+）
+-git branch -d -r origin/feature/new-feature
+-```
++
++先通过团队规定的 PR 或合并流程入库，确认远程已经接收改动后再考虑清理分支。删除本地分支用 `git branch -d <分支>`，它会检查分支是否已合并；遇到拒绝时先核对，不改用强制删除。远程源分支通常由平台或团队规则清理；`git fetch --prune` 只清理本地过期的远程跟踪引用，不会删除服务器上的分支。
++
+ ---
+ 
+ # 团队协作工作流
+ 
+ ## 日常开发流程
+-```bash
+-# ========== 每日开始 ==========
+-# 1. 切换到主分支并更新
+-git checkout main
+-git pull
+-# 2. 创建今日任务分支
+-git checkout -b feature/task-123
+-# ========== 开发过程 ==========
+-# 3. 频繁提交
+-git add .
+-git commit -m "feat: implement core logic"
+-# 4. 定期同步主分支
+-git fetch origin main
+-git rebase origin/main
+-# ========== 任务完成 ==========
+-# 5. 最后一次同步
+-git fetch origin main
+-git rebase origin/main
+-# 6. 推送并创建 PR/MR
+-git push -u origin feature/task-123
+-# 在 GitHub/GitLab 上创建 Pull Request
+-# 7. 审核通过后合并，删除分支
+-git checkout main
+-git pull
+-git branch -d feature/task-123
+-```
++
++1. **开始前**：`git status -sb` 看当前分支和改动，`git fetch` 获取远端信息。确认任务应从哪个基线派生。
++2. **开发时**：在任务分支小步提交；要同步基线时按共享状态和团队约定选择合并或变基，别照抄同一种命令。
++3. **交付前**：跑测试，检查改动和提交，提交 PR/MR（合并请求），按下方清单写清楚变更和验证方法。
++4. **合并后**：确认变更已入库，再按团队规则清理分支。
++
+ ## code review 流程
+ ### PR/MR 创建清单
+ - [ ] 代码已通过本地测试
+@@ -320,81 +266,44 @@
+ - [ ] 手动测试场景
+ ## 相关 Issue
+ Closes #123
+-## 戕图（如适用)
++## 截图（如适用）
+ 添加截图或录屏
+ ```
+ ---
+ 
+ # 避免冲突的技巧
+ ## 预防冲突
+-```bash
+-# 1. 小而频繁的提交
+-# 不要把所有改动堆在一起提交
+-# 2. 定期同步主分支
+-git fetch origin main
+-git rebase origin/main
+-# 3. 明确的模块分工
+-# 避免多人同时修改同一文件
+-# 4. 及时沟通
+-# 计划修改核心文件时,先在团队内同步
+-```
++
++- 缩小每次提交和 PR 的范围；要改多人共用的文件，先约定顺序和负责人。
++- 频繁同步基线可以缩短分叉时间，但不能保证没有冲突。共享分支的同步策略应由团队统一。
++
+ ## 解决冲突
+-```bash
+-# 1. 同步时遇到冲突
+-git rebase origin/main
+-# 或
+-git merge origin/main
+-# 2. 查看冲突文件
+-git status
+-# 3. 手动解决冲突
+-vim <conflict-file>
+-# 删除 <<<<<<< ======= >>>>>>> 标记
+-# 保留需要的内容
+-# 4. 标记为已解决
+-git add <conflict-file>
+-# 5. 继续 rebase/merge
+-git rebase --continue
+-# 或
+-git commit
+-# 6. 如需放弃
+-git rebase --abort
+-# 或
+-git merge --abort
+-```
+-> [!tip] 冲突解决策略
+-> 详细步骤见 ~~Git 常见错误解决方案~~ *(已删除)*
+-
+----
+-
+-# 娡型对比
+-
+-| 特性 | GitHub Flow | Git Flow | Trunk-Based |
+-|------|------------|---------|---------------|
+-| 复杂度 | ⭐ 筐⭐ | ⭐⭐⭐ | ⭐⭐ |
+-| 发布管理 | ❌ | ✅ | ❌ |
+-| 学习曲线 | 低 | 中 | 高 |
+-| 适合团队 | 小型 | 中大型 | 大型互联网公司 |
+-| CI/CD 要求 | 子⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+-
+-| 分支数量 | 尯 | 多 | 少 |
++
++先用 `git status` 看正在执行的是合并还是变基，不要另发起第二个操作。碰到同一段代码双方都改过时，找相关人确认最终行为，解决后测试，再使用 [[Git/Git 命令速查#合并或变基冲突了怎么办？|对应的继续或中止命令]]。
++
++---
++
++# 模型对比
++
++| 你的团队更看重什么 | 可考虑的模型 | 采用前先确认 |
++| --- | --- | --- |
++| 短分支、PR 审查、合并后持续交付 | GitHub Flow | 主分支的测试、保护规则和发布流程能否跟上 |
++| 开发和发布准备需要并行，有单独的发布或修复分支 | Git Flow | 团队是否愿意管理更多长短分支和回合并成本 |
++| 极短分支或直接集成到主干 | Trunk-Based | CI 是否足够快而可靠，是否能隔离未完成功能 |
+ 
+ ---
+ 
+ # 常见问题 Q&A
+ 
+ ## Q1: 应该使用 merge 还是 rebase？
+-| 场景 | 推荐 |
+-|------|------|
+-| 个人整理提交记录 | `rebase` |
+-| 拉取远程代码 | `rebase` |
+-| 功能分支合并到 main | `merge` |
+-| 保持历史线性 | `rebase` |
+-| 保留完整历史 | `merge` |
++
++需要保留已有提交历史，或有人已经基于当前分支开发时，优先遵循团队的合并策略。个人尚未共享的提交，才考虑按约定用变基整理。拉取远端信息本身只需要 `git fetch`；整合方式不是由 `fetch` 决定的。
++
+ ## Q2: 什么时候删除分支？
+ ```bash
+ # 本地分支：合并后即可删除
+ git branch -d feature-name
+-# 远程分支：合并后删除
++# 远程分支：先确认无人依赖并符合团队清理规则，再删除
+ git push origin --delete feature-name
+ # 定期清理已删除的远程分支跟踪
+ git remote prune origin
+@@ -424,17 +333,11 @@
+ ---
+ 
+ # 📎 相关文档
+-| 想要... | 查看文档                     |                                                       |
+-| ----- | ------------------------ | ----------------------------------------------------- |
+-|       | Git 知识体系索引               | [[Git MOC]]                                           |
+-|       | 分支操作基础                   | [[Git 入门教程#6-分支管理]]                                   |
+-|       | 冲突解决详细步骤                 | ~~Git 常见错误解决方案~~ *(已删除)*                              |
+-|       | Rebase 使用技巧              | [[Git 高级技巧#1-rebase-变基]]                              |
+-|       | 咽速查找命令                   | [[Git 命令速查]]                                          |
+-|       | Pro Git 电子书              | https://git-scm.com/book/zh/v2                        |
+-|       | Atlassian Git 教程         | https://www.atlassian.com/git/tutorials               |
+-|       | Atlassian Git Cheatsheet | https://www.atlassian.com/dam/jch/blog/git-cheatsheet |
+-```
+----
+-
+-**最后更新**: 2026-04-05
++
++- [[Git/Git MOC]]：回到整个 Git 目录的阅读入口。
++- [[Git/Git 入门教程#6. 分支管理|分支操作基础]] · [[Git/Git 命令速查#合并或变基冲突了怎么办？|冲突速查]] · [[Git/Git 高级技巧#1. Rebase 变基|变基细节]]。
++- 延伸阅读：[Pro Git 中文版](https://git-scm.com/book/zh/v2)、[Atlassian Git 教程](https://www.atlassian.com/git/tutorials)、[Atlassian Git Cheatsheet](https://www.atlassian.com/dam/jch/blog/git-cheatsheet)。
++
++## 更新记录
++
++- 2026-12-24：把选型和日常协作放到前面，修复目录、表格和冲突指引。

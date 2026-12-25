@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/Claude Code MOC.md",
+      "action": "link",
+      "unique": "L17–25 的学习路线与 L90 起的推荐顺序改写为按问题选稿的三条路线；保留原 MOC、跨库链接和原索引定位，不复制正文。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/sortspec.md",
+      "action": "keep",
+      "unique": "L3 起的排序设置只帮助理解旧目录，维持原状；新阅读索引只是工作区的普通 Markdown，不安装排序插件、不替换 sortspec。"
+    }
+  ],
+  "conflicts": "原 MOC 指向原笔记及若干跨库资料，新索引只指向本次工作区的主题稿，位置不同，不覆盖现有路径。第 09 篇预审稿与正式分组路径不同，完成正式审阅时核对指向后者的索引链接。",
+  "risks": [
+    "不改原笔记，未实机运行或发布；草稿与差异仅供当前工作区审阅。",
+    "正式索引链接位于本项目工作区，不在原教程目录范围；静态验证时逐个核对实际路径。预审阶段的第 09 篇链接以预审稿提供可阅读替代。"
+  ]
+}

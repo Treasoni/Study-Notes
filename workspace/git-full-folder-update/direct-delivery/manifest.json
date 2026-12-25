@@ -1,0 +1,38 @@
+[
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/direct-delivery/Git 安装配置教程.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 安装配置教程.md",
+    "before": "629f808ec37abbe9d1bde0438a8242ce7eacea141f3ce5d7a32e2bc5dd348689",
+    "after": "a6e61c09e8ec3797d7baf6072405af8a40a2c377fb938bcd7e17f12de4cde131"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/direct-delivery/Git 高级技巧.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 高级技巧.md",
+    "before": "8da5fb06429996832b9f546d4aff4f06b63e0ce5daa62b03fa6e742384fe9703",
+    "after": "649862dfe8649893d512c15c294fd0fab0fba4789b91adfafe94c15fc9456285"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/direct-delivery/分支管理最佳实践.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/分支管理最佳实践.md",
+    "before": "48366f8869c9e32f99d3e9bf0dc9242c56399d3ab9417fe6733b52a684b8e944",
+    "after": "97ce22a55cfee1971459e6c4a595b8aa3fd8c5a7f43ccbc2b4a0f3aa4359cb95"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/direct-delivery/Git 入门教程.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 入门教程.md",
+    "before": "567d73a561ee81675d557ecc06dfb9b41aaf847108cf7476f7d5305f2de34def",
+    "after": "d81d37baa8a6af22e5adbd6a667ae0666423ccd3b502171628b6ea553096829c"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/direct-delivery/Git 命令速查.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 命令速查.md",
+    "before": "e58753449996b1010eaa2eb2563428e1d998e8ef780d11a637986de186c2e53c",
+    "after": "848314d653a52ebda9441d0d72c5e912bb4adaf3660402ba5fe2f163a1078194"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/direct-delivery/Git MOC.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git MOC.md",
+    "before": "e12b04c610ced8e40eb3f96ab054ccf24f2615e6e95e07c20e58bad6dbd98689",
+    "after": "9f5293ff150872b78ffb5e16421f012d2c9320ce8ce7faafd184427cac83b339"
+  }
+]

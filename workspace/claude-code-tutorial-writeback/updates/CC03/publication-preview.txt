@@ -1,0 +1,84 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/02-\345\237\272\347\241\200\345\212\237\350\203\275/Claude Code \344\274\232\350\257\235\347\256\241\347\220\206.md" b/-
+index 47d96999..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/02-\345\237\272\347\241\200\345\212\237\350\203\275/Claude Code \344\274\232\350\257\235\347\256\241\347\220\206.md"	
++++ b/-
+@@ -2,7 +2,7 @@
+ title: Claude Code 会话管理
+ tags: [claude, ai, 工具使用, 会话管理]
+ created: 2026-04-05
+-updated: 2026-08-10
++updated: 2026-12-24
+ status: updated
+ source_project: claude-code-tutorial
+ ---
+@@ -251,7 +251,7 @@ CLAUDE.md > .claude/rules/ (路径匹配) > 内置规则
+ | `/bug` | 报告 Bug |
+ | `/cd` | 切换工作目录 |
+ | `/checkup` | `/doctor` 的别名（全量环境体检） |
+-| `/clear` | 清理会话历史 |
++| `/clear` | 开新对话；不是删除历史记录或撤销文件 |
+ | `/code-review` | 代码正确性审查 |
+ | `/compact` | 压缩会话内容 |
+ | `/config` | 编辑配置文件 |
+@@ -271,7 +271,7 @@ CLAUDE.md > .claude/rules/ (路径匹配) > 内置规则
+ | `/permissions` | 权限管理 |
+ | `/plan` | 进入规划模式 |
+ | `/pr_comments` | PR 评论 |
+-| `/rewind` | 回退到 `/clear` 之前的对话（不再通过符号链接/硬链接恢复或删除文件） |
++| `/rewind` | 按恢复点选择对话、受跟踪的文件，或两者；找回上一会话优先用 `/resume` |
+ | `/status` | 会话状态（含会话类型 interactive / attached / unattended） |
+ | `/subtask` | 在当前会话中创建子代理（取代旧 in-session 子代理） |
+ | `/tasks` | 查看/管理后台代理，已完成的保留在此直到清理 |
+@@ -413,6 +413,17 @@ claude --verbose
+ > [!note] Agent 视图会话恢复
+ > 在 agent 视图（Agent view）中，`/resume` 打开历史会话选择器，选择后将历史会话**以后台会话恢复**。它与终端 CLI 的 `claude --resume`（在终端中恢复历史会话）是两种不同的恢复入口。
+ 
++## 先区分续聊、分支与回退
++
++| 目标 | 推荐做法 |
++| --- | --- |
++| 接着做这个目录的上一次任务 | 终端 `claude --continue`；想选特定历史会话用 `claude --resume`，会话内用 `/resume`。 |
++| 保留对话并试另一个方案 | 用 `/branch`，或在终端恢复时加 `--fork-session`；只复制会话历史，不隔离工作目录。 |
++| 对话太长或切到另一项任务 | 分别用 `/compact` 压缩摘要、用 `/clear` 开新对话。两者都不回退磁盘文件。 |
++| 撤对话或还原编辑 | 用 `/rewind` 选恢复范围。确认被跟踪的文件，并先备份需要保留的手改。 |
++
++参见 [会话管理](https://code.claude.com/docs/en/sessions) 与 [检查点追踪限制](https://code.claude.com/docs/en/checkpointing#limitations)。只有 Bash 改过而未被 Claude 编辑工具跟踪的文件不会因此被回退；已受跟踪文件的后续修改却可能一并撤销。
++
+ ## 会话操作流程
+ 
+ ### 开始新项目工作流
+@@ -456,7 +467,7 @@ claude
+ | 从历史选择恢复 | `claude --resume` | 终端中从历史列表选择 |
+ | Agent 视图恢复 | `/resume` | agent 视图历史会话选择器，以后台会话恢复 |
+ | 复制当前会话 | `/fork` | 把当前对话复制到新的后台会话 |
+-| 回退对话 | `/rewind` | 恢复到 `/clear` 之前的对话，不受符号链接/硬链接影响 |
++| 回退对话 | `/rewind` | 按轮次恢复对话；若要恢复文件须单独选择并核对受跟踪范围 |
+ 
+ > [!tip] 大白话
+ > `/fork` 就像给当前对话“复制一份存档”到后台继续；`/rewind` 则是把对话“回退”到 `/clear` 之前的某个点，但不会再去动符号链接/硬链接这类文件。
+@@ -501,7 +512,7 @@ tags: [project, type]
+ | 启动新会话 | ~100-500 tokens | 系统提示 + 配置读取 |
+ | 读取 CLAUDE.md | ~50-200 tokens | 取决于文件大小 |
+ | 读取代码文件 | ~1-10 tokens/KB | 取决于文件大小 |
+-| /clear 清理 | ~100 tokens | 重置为初始状态 |
++| /clear 开新对话 | 随会话预载内容变化 | 不保证固定消耗；用 /context 核对 |
+ | /compact 压缩 | 变量 | 保留摘要，大幅减少 |
+ 
+ ### 优化建议
+@@ -909,6 +920,8 @@ A: Subagents 默认在后台运行，主会话不阻塞。用 `/subtask` 在当
+ 
+ ## 更新记录
+ 
++> [!note] 2026-12-24｜区分恢复、会话分支、压缩与文件回退，保留历史操作案例。
++
+ | 日期 | 变更摘要 |
+ |------|----------|
+ | 2026-08-10 | 同步 2026-08 会话管理行为：新增 `/fork`、`/rewind`、`/subtask`、`/tasks`；`/status` 显示会话类型；Subagents 默认后台运行；AskUserQuestion 默认不再自动继续；transcript 写入失败与登录过期警告；更新 Opus 模型示例；补充配置优先级说明。 |
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 21fc17ea870dc27aaa8e8e3954eecff966e71ca904c76555c35066a6c7534b43
+另行确认覆盖原文后追加 --replace 61e5f390c9738d030106280426c28b030eed26851d14a07c7798f8f00bfed954
+
+warning 21 代码块未指定语言 补充语言或 text
+warning 47 代码块未指定语言 补充语言或 text
+warning 144 代码块未指定语言 补充语言或 text
+warning 296 代码块未指定语言 补充语言或 text
+warning 555 代码块未指定语言 补充语言或 text

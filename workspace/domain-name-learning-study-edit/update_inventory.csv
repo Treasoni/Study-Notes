@@ -1,0 +1,9 @@
+id,relative_path,title,updated,status,reason,priority,size_bytes
+index,网络与部署/域名完全上手/域名完全上手.md,域名完全上手：DNS 原理、注册备案与 HTTPS 实战接入,2026-09-04,ready,把默认阅读顺序转成可按场景选择的入口,high,4045
+01,网络与部署/域名完全上手/01_dns-principles.md,第1章 域名与 DNS 原理——从「电话簿」到一次完整解析,2026-09-04,ready,缩减重复基础并保留 dig 和排障,high,25712
+02,网络与部署/域名完全上手/02_domain-registration.md,第2章 域名选购与注册——后缀怎么选、钱花在哪,2026-09-04,candidate,梳理注册决策并标明需查证的时效信息,medium,7324
+03,网络与部署/域名完全上手/03_icp-filing.md,第3章 实名与 ICP 备案——大陆上线的硬门槛,2026-09-04,needs-review,具体规则变更需要一手来源,medium,12970
+04,网络与部署/域名完全上手/04_dns-hosting-security.md,第4章 解析托管、NS 委派与域名安全,2026-09-04,ready,区分改记录与换托管并突出验证标准,high,17894
+05,网络与部署/域名完全上手/05_https-reverse-proxy.md,第5章 把域名接上 HTTPS——Caddy 与 Nginx+certbot 反向代理实战,2026-09-04,candidate,分离首次跑通与签发续期进阶,medium,12416
+06,网络与部署/域名完全上手/06_no-public-ip.md,第6章 没有公网 IP 也能用域名——Cloudflare Tunnel / frp+Caddy / Tailscale Funnel,2026-09-04,candidate,先选路线再操作并复核产品边界,medium,21980
+07,网络与部署/域名完全上手/07_compliance-checklist.md,第7章 大陆合规速查与 0→1 上线串联,2026-09-04,needs-review,突出上线验收并分开合规与访问故障,medium,8913

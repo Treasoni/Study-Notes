@@ -1,0 +1,63 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/Claude Code MOC.md" b/-
+index 96ea292c..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/Claude Code MOC.md"	
++++ b/-
+@@ -2,7 +2,7 @@
+ title: Claude Code 教程 MOC
+ tags: [claude-code, ai, MOC, 索引]
+ created: 2026-07-31
+-updated: 2026-08-10
++updated: 2026-12-24
+ status: updated
+ source_project: claude-code-tutorial
+ ---
+@@ -16,6 +16,18 @@ source_project: claude-code-tutorial
+ 
+ ## 📖 学习路径
+ 
++| 现在需要做什么 | 对应原笔记 |
++| --- | --- |
++| 首次安装并完成一个小任务 | [[如何使用Claude code]] |
++| 恢复会话、试不同方案或回退修改 | [[Claude Code 会话管理]] |
++| 核对设置层级和模型选择 | [[settings.json 配置详解]] |
++| 写项目规则或整理自动记忆 | [[Claude Code Memory 完整指南]] |
++| 复用命令和任务说明 | [[如何编写Skills]] |
++| 选择 Hooks、插件还是 MCP | [[Claude Code 插件系统使用指南]] |
++| 在子代理、后台会话和工作流之间选型 | [[Claude Code 高级功能]] |
++| 选择会话内、云端或本机调度 | [[Claude Code 定时任务自动化指南]] |
++| 判断提示缓存有没有命中 | [[LLM-Prompt-Caching-提示缓存]] |
++
+ ```
+ 01 入门 → 02 基础功能 → 03 进阶应用 → 04 高级功能
+                 ↘ 概念基础（AI学习/01-基础概念/）
+@@ -29,7 +41,7 @@ source_project: claude-code-tutorial
+ 
+ | 笔记 | 说明 |
+ |------|------|
+-| [[如何使用Claude code]] | 安装、免登录、配置、日常速查、记忆系统 |
++| [[如何使用Claude code]] | 安装、认证、首次任务与环境排错 |
+ 
+ ## 02 基础功能
+ 
+@@ -121,3 +133,7 @@ source_project: claude-code-tutorial
+ ## 相关索引
+ 
+ - [[AI学习 MOC]] — 整个 AI 学习目录的总入口
++
++## 更新记录
++
++> [!note] 2026-12-24｜原路径更新导读，保留原有分类和相关索引。
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 621399ccefd60bc91a014ddbeed706726d47b30194e1de3afe5859a523bb702e
+另行确认覆盖原文后追加 --replace 5bbf7f70dcfade12697b666d12b64d22a65f845a8cc8d3212e447935b46348cd
+
+warning 31 代码块未指定语言 补充语言或 text
+warning 104 代码块未指定语言 补充语言或 text
+引用警告 L91 未找到本地引用 Skills 是什么
+引用警告 L92 未找到本地引用 SubAgent子代理
+引用警告 L93 未找到本地引用 Hook钩子
+引用警告 L94 未找到本地引用 MCP协议
+引用警告 L95 未找到本地引用 Agent Teams智能体团队
+引用警告 L96 未找到本地引用 Agent智能体
+引用警告 L97 未找到本地引用 人工智能重要的六大概念体系
+引用警告 L98 未找到本地引用 Prompt提示词
+引用警告 L135 未找到本地引用 AI学习 MOC

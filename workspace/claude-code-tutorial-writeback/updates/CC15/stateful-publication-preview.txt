@@ -1,0 +1,49 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/04-\351\253\230\347\272\247\345\212\237\350\203\275/Claude Code \351\253\230\347\272\247\345\212\237\350\203\275.md" b/-
+index 1b1cf7b2..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/AI\345\255\246\344\271\240/Claude Code \346\225\231\347\250\213/04-\351\253\230\347\272\247\345\212\237\350\203\275/Claude Code \351\253\230\347\272\247\345\212\237\350\203\275.md"	
++++ b/-
+@@ -2,7 +2,7 @@
+ title: Claude Code 高级功能
+ tags: [claude, ai, 进阶应用, 高级功能]
+ created: 2026-04-05
+-updated: 2026-08-10
++updated: 2026-12-24
+ status: updated
+ source_project: claude-code-tutorial
+ ---
+@@ -12,6 +12,17 @@ source_project: claude-code-tutorial
+ > [!info] 概述
+ > **Claude Code 高级功能扩展核心能力** - 包括规划模式、扩展思考、Ultraplan、自动模式、Dynamic Workflows、后台任务、远程控制、沙盒隔离、Computer Use 等，用于复杂开发任务和自动化工作流。
+ 
++## 委派、后台与多步骤编排怎么选
++
++| 任务 | 建议起点 |
++| --- | --- |
++| 需要单独研究一个子问题并返回证据 | [子代理](https://code.claude.com/docs/en/sub-agents)；明确可读文件、问题与交付格式。 |
++| 让一条完整任务会话继续运行 | [后台会话](https://code.claude.com/docs/en/sessions)，不是把一段子任务交给当前会话。 |
++| 明确需要多路结果、交叉验证和汇总 | [动态工作流](https://code.claude.com/docs/en/workflows)；先审阅输入范围、阶段、终止条件。 |
++| 多条会话需直接协调 | [Agent Teams](https://code.claude.com/docs/en/agent-teams)，按当前实验功能限制评估。 |
++
++可以先用两个只读任务核对「教程里写的启动方式」和「仓库实际脚本」，各自返回原文位置、结论及缺口。当此流程需重复才编排。隔离上下文不隔离文件；两个任务要并行写时划分文件归属，必要时用独立 Git worktree，不放宽整个会话的权限。
++
+ ## 核心功能概览
+ 
+ ```mermaid
+@@ -1363,6 +1374,8 @@ project/
+ 
+ ## 更新记录
+ 
++> [!note] 2026-12-24｜新增子代理、后台会话和工作流选型，保留各高级功能原章节。
++
+ | 日期 | 变更摘要 |
+ |------|----------|
+ | 2026-08-10 | 模型默认值更新（Sonnet 5 默认、Opus 5 默认 Opus、Bedrock/Vertex/AWS 默认 Opus 4.8）；Auto Mode 第三方平台免 opt-in + transcript/灾难性删除保护 + AskUserQuestion 行为；新增 Subagents、Accessibility、/fork（Session Management）章节；沙盒新增 `filesystem.disabled` 与凭据 `mode: "mask"`；桌面端内置浏览器；权限模式 `default`→`manual`；Mermaid 图补 Accessibility 节点。 |
+仅预览，尚未发布。确认草稿与目标后使用 --confirm cd5f0b996f71ae7d94c8eb54dd90c18f18fdf084f6d6426a2348abc24cf83467
+另行确认覆盖原文后追加 --replace c516456761c324e211c189d823bd6088954363d608d219669b549a3c14eebdbf
+
+warning 104 代码块未指定语言 补充语言或 text
+warning 359 代码块未指定语言 补充语言或 text
+warning 1035 代码块未指定语言 补充语言或 text
+warning 1114 代码块未指定语言 补充语言或 text
+warning 1315 代码块未指定语言 补充语言或 text
+warning 1331 代码块未指定语言 补充语言或 text

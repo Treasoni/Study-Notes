@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"id":"index","action":"update","drafts":["updates/index/updated_note.md"]},
+    {"id":"01","action":"update","drafts":["updates/01/updated_note.md"]},
+    {"id":"04","action":"update","drafts":["updates/04/updated_note.md"]},
+    {"id":"02","action":"update","drafts":["updates/02/updated_note.md"]},
+    {"id":"03","action":"update","drafts":["updates/03/updated_note.md"]},
+    {"id":"07","action":"update","drafts":["updates/07/updated_note.md"]},
+    {"id":"05","action":"update","drafts":["updates/05/updated_note.md"]},
+    {"id":"06","action":"update","drafts":["updates/06/updated_note.md"]}
+  ]
+}

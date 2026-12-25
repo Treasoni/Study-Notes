@@ -1,0 +1,38 @@
+[
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/learning-edition/Git 安装配置教程.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 安装配置教程.md",
+    "before": "a6e61c09e8ec3797d7baf6072405af8a40a2c377fb938bcd7e17f12de4cde131",
+    "after": "b8331c0467569477c54ae3874e87645e425dc8ca71c61cc222b30f2f615d518b"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/learning-edition/Git 入门教程.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 入门教程.md",
+    "before": "d81d37baa8a6af22e5adbd6a667ae0666423ccd3b502171628b6ea553096829c",
+    "after": "8ab5060abaed6a59b14246705f3a0a537f5be8613cea6e86a05e63a1ed7f6735"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/learning-edition/Git 命令速查.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 命令速查.md",
+    "before": "848314d653a52ebda9441d0d72c5e912bb4adaf3660402ba5fe2f163a1078194",
+    "after": "614bdc2b77393a790d992dfe8d0d866ac296565f7ed8f00027b7635bff476f0f"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/learning-edition/分支管理最佳实践.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/分支管理最佳实践.md",
+    "before": "97ce22a55cfee1971459e6c4a595b8aa3fd8c5a7f43ccbc2b4a0f3aa4359cb95",
+    "after": "dcf6c38bdb582e4e89cc92bdbdaf2055bbfbcf2f0c922d2c5e2501a38b80020f"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/learning-edition/Git 高级技巧.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git 高级技巧.md",
+    "before": "649862dfe8649893d512c15c294fd0fab0fba4789b91adfafe94c15fc9456285",
+    "after": "f8b51f2b958191f28defd069863856134c7a71912abf04f28a03cfc9784e5d1e"
+  },
+  {
+    "draft": "/Users/zhqznc/Documents/项目/workspace/git-full-folder-update/learning-edition/Git MOC.md",
+    "target": "/Users/zhqznc/Documents/项目/Git/Git MOC.md",
+    "before": "9f5293ff150872b78ffb5e16421f012d2c9320ce8ce7faafd184427cac83b339",
+    "after": "c029e70b10caa9e727565672eddf16a02cacf91bed61431c33aa2e187bb496bb"
+  }
+]

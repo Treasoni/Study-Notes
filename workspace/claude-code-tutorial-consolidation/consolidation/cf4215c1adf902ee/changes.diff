@@ -1,0 +1,2698 @@
+--- /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/01-入门/如何使用Claude code.md
++++ merge_draft.md
+@@ -1,1045 +1,86 @@
+ ---
+-title: Claude Code 使用指南
+-tags: [ai, 工具使用, claude-code, 入门]
+-updated: 2026-09-04
+-status: updated
+-source_project: claude-code-tutorial
++title: Claude Code 从安装到完成第一个任务
++tags: [claude-code, cli, 入门]
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: claude-code-tutorial-consolidation
+ ---
+ 
+-# Claude Code 使用指南
++# Claude Code：从安装到完成第一个任务
+ 
+-> [!info] 文档定位
+-> **日常操作速查手册** - 装好就能用，用的时候查。更适合中国宝宝体质的配置方案。
+->
+-> 功能速查 → [[Claude Code 常用功能]] · CLI 命令参考 → [[Claude Code CLI 完整参考]]
++第一次用 Claude Code，不用先配置模型、插件或自动化。选一个自己熟悉的小项目，让它先读懂项目，再只改一行 README；最后你能说清改了什么、凭什么这样改，就算跑通了。
+ 
+----
++> [!tip] 把它当成坐在旁边的新同事
++> 你让新同事看哪个文件、要改到什么程度，越明确越好。CLI 是用终端文字命令操作 Claude Code 的界面；从项目目录启动，比在主目录里随口让它“看看我的项目”更容易控制范围。
+ 
+-## 一、快速安装
++## 先分清两种输入
+ 
+-### 0️⃣ 国内网络安装（重点）
++| 输入位置 | 例子 | 用途 |
++| --- | --- | --- |
++| 系统终端，还没进入 Claude Code | `claude --version`、`claude --permission-mode default` | 查看版本、启动一次会话 |
++| 已进入 Claude Code 的对话框 | 普通中文请求、`/help` | 描述任务、查看当前会话可用命令 |
+ 
+-> [!tip] 先判断你有没有代理
+-> - **有代理** → 直接走第 1️⃣ 节的官方原生安装器，保持自动更新，最省心。
+-> - **没有代理** → 用方案 B（npm + 国内镜像），全程不走外网即可装完，但需手动升级。
++第一次先用**交互模式**：你能逐轮提问，并在需要时处理权限提示。`claude -p` 是执行一次请求后退出的非交互方式，适合之后写脚本，不是本次练习入口。参见 [CLI 参考](https://code.claude.com/docs/en/cli-reference)。
+ 
+-#### 需要放行的域名
++## 动手实践：装好、读懂、改一处
+ 
+-| 域名 | 用途 | 国内直连 |
+-|------|------|---------|
+-| `claude.ai` | 官方安装脚本（install.sh / .ps1 / .cmd） | ❌ 需代理 |
+-| `downloads.claude.ai` | 原生二进制、apt/dnf/apk 仓库、版本清单 | ❌ 需代理 |
+-| `code.claude.com` | 官方文档 | ❌ 需代理 |
+-| `registry.npmjs.org` | npm 官方源 | ⚠️ 慢/不稳 |
+-| `registry.npmmirror.com` | npm 国内镜像 | ✅ 直连 |
+-| `github.com` | GitHub Releases（社区分发、桌面端） | ⚠️ 不稳定，可用加速 |
++### 1. 安装并验证
+ 
+-> [!note] 「安装」和「运行」放行的域名不同
+-> 上表只管**安装/更新**阶段。装完后首次登录 / 每次运行还会连 `api.anthropic.com`（API 请求）与 `platform.claude.com`（Console / 订阅授权）；不想走官方网络，直接用 [[#二、跳过登录（免认证启动）]] 配置第三方中转，只连中转服务域名即可。
+-
+-#### 方案 A：终端代理 + 官方原生安装器（推荐）
+-
+-先给终端设置代理（见 [[#四、代理配置]]），再运行第 1️⃣ 节的一行命令。PowerShell 示例：
+-
+-```powershell
+-$env:HTTP_PROXY="http://127.0.0.1:7890"
+-$env:HTTPS_PROXY="http://127.0.0.1:7890"
+-irm https://claude.ai/install.ps1 | iex
+-```
+-
+-> [!warning] 国内直连 `downloads.claude.ai` 失败时
+-> 原生安装器会报 `Failed to fetch version from https://downloads.claude.ai/...`，按 [[#七、常见问题与坑]] 的「ECONNREFUSED」条目处理（设代理或开全局模式）。
+-
+-#### 方案 B：npm + 国内镜像（无代理首选）
+-
+-**原理**：`@anthropic-ai/claude-code` 是分发壳包，真实二进制在平台子包里（如 `@anthropic-ai/claude-code-win32-x64`）。npmmirror 已同步这些平台包，因此全程走国内镜像即可装完。
+-
+-> [!tip] npm 渠道 2026-09 状态：仍在维护、同步发布
+-> 官方文档现在把原生安装器列为首选、npm 列为高级/备选方式，但 npm 包仍与原生**同步发布**（截至 2026-09-04 两边同为 v2.1.260），npmmirror 也已同步主包和全部平台子包。无代理用户可放心用本方案；担心以后被砍，可先用着，将来需要迁移原生时在有代理的环境跑 `claude install`。
+-
+-**前置**：Node.js **22+**（官方下载：[nodejs.org](https://nodejs.org)，国内镜像：[npmmirror node](https://npmmirror.com/mirrors/node/)）
++从 [Anthropic 官方快速入门](https://code.claude.com/docs/en/quickstart#step-1-install-claude-code) 复制**与你的系统和终端匹配**的安装命令。Windows 的 PowerShell 和 CMD 是不同终端，不要把两套命令混用。安装结束后开一个新终端窗口：
+ 
+ ```bash
+-# ① 切换 npm 到国内镜像
+-npm config set registry https://registry.npmmirror.com
+-
+-# ② 全局安装
+-npm install -g @anthropic-ai/claude-code
+-# 安装时显式放行 claude-code 的 postinstall
+-npm install -g @anthropic-ai/claude-code --allow-scripts=@anthropic-ai/claude-code
+-# ③ 验证
+ claude --version
+ ```
+ 
+-> [!warning] 报 `claude native binary not installed` 时
+-> 通常是镜像未同步平台子包、或 postinstall 未执行。任选其一修复：
+->
+-> ```bash
+-> # ① 显式安装平台子包（Windows x64 示例；macOS 换 -darwin-arm64/-darwin-x64）
+-> npm install -g @anthropic-ai/claude-code @anthropic-ai/claude-code-win32-x64
+->
+-> # ② 从官方源重装（需代理，强制 optional 依赖 + 前台日志）
+-> npm install -g @anthropic-ai/claude-code --include=optional --foreground-scripts --registry=https://registry.npmjs.org/
+-> ```
+->
+-> 安装过程被 `npm warn allow-scripts` 拦截、postinstall 未执行时，按 [[#npm 安装被 allow-scripts 拦截（postinstall 未执行）]] 处理。
++看到版本号才算通过安装检查；这一步不能证明已经登录。首次进入 Claude Code 后按提示登录；团队统一管理的账号或云服务接入按管理员提供的方式配置。**跳过首启引导不等于完成身份验证**，遇到登录问题优先查 [官方认证说明](https://code.claude.com/docs/en/authentication)，不要从旧示例里复制令牌或登录状态配置。
+ 
+-**升级**：npm 方式**不自动更新**，手动执行：
++### 2. 先让它读，不让它改
++
++用一个可信、可检查改动的项目练习。进入目录后先用 `git status --short` 看工作区。如果 README 已有未提交的改动，不要清掉它们，换个干净的练习项目。把示例路径换成自己的项目目录：
+ 
+ ```bash
+-npm install -g @anthropic-ai/claude-code@latest
++cd "你的项目目录"
++claude --permission-mode default
+ ```
+ 
+-> [!tip] 不登录官方账号
+-> 配置了第三方 API（见 [[#二、跳过登录（免认证启动）]]）时，可在 `~/.claude/settings.json` 的 `env` 加 `"DISABLE_INSTALLATION_CHECKS": "1"` 关闭安装检查提示。
++这里显式选 **Manual（手动）** 模式；参数值里的 `default` 指该模式，不表示直接输入 `claude` 一定会进入手动模式，也不保证每次读取都会弹窗。启动后看一下界面显示的模式；碰到请求执行你没预料到的命令或访问其他目录时，先不批准。参见 [官方权限模式说明](https://code.claude.com/docs/en/permission-modes#which-mode-a-session-starts-in)。
+ 
+-#### 方案 C：macOS Homebrew
++输入一条可以验收的请求：
++
++> 先只读当前项目的 README 和目录结构，不修改文件、不安装依赖。请说明这个项目做什么，并给出项目文档里写的启动方式。找不到就说找不到，不要猜。
++
++用 README 核对它给的路径和命令，不需要实际运行项目。如果它没找到启动方式，不凭猜测继续，让它说明查过哪些文件。
++
++### 3. 让它只改一处，再看差异
++
++选一个自己能验证的文档问题，例如 README 的项目简介少了一句用途说明。在同一会话提出：
++
++> 把你刚才确认的项目用途浓缩成一句话，只修改 README 的开头简介。不要改其他文件，也不要提交。完成后告诉我改了哪一段。
++
++回到系统终端，或另开一个位于同一项目目录的终端，检查结果（示例文件名为 `README.md`）：
+ 
+ ```bash
+-brew install --cask claude-code          # 稳定版（滞后约一周）
+-brew install --cask claude-code@latest   # 最新版
++git status --short
++git diff -- README.md
+ ```
+ 
+-brew 本体可先用清华/阿里镜像加速，但 cask 下载的安装包仍可能走国外域名，慢的话直接改用方案 B。
++验收只问三件事：**是不是只改了允许的文件？内容有无事实错误？改动是否超出一处？** 对照第 2 步记下的文件状态；如果出现意外改动，先停下来确认，不急着提交。
+ 
+-#### 方案 D：GitHub 加速 / 社区一键脚本
++## 卡住了再看：排错与进阶（新手可跳过）
+ 
+-- **GitHub Releases**：`downloads.claude.ai` 不通时，可从 [anthropics/claude-code releases](https://github.com/anthropics/claude-code/releases) 下载对应平台二进制——每个版本已附带 `claude-darwin-arm64.tar.gz`、`claude-win32-x64.zip` 等包与 `SHASUMS256.txt`（含 `.sig` 签名）。可配合 `gh-proxy.com` 等加速前缀；第三方镜像不稳定，下载后用仓库自带的 `SHASUMS256.txt` 核对 SHA256。
+-- **cc-download**（[ipfred/cc-download](https://github.com/ipfred/cc-download)）：Windows 安装/更新工具，支持代理、下载进度、SHA256 校验、离线安装包。
+-- **claude-code-bootstrap**（[ErgeAIA/claude-code-bootstrap](https://github.com/ErgeAIA/claude-code-bootstrap)）：Windows PowerShell 一键安装，native → winget → npm 三级兜底，自动测速选择镜像。
++| 现象 | 下一步 |
++| --- | --- |
++| 提示找不到 `claude` | 开新终端再试；仍失败就按 [安装排错](https://code.claude.com/docs/en/troubleshoot-install) 查安装路径与 PATH。PATH 是终端查找命令时会检查的目录清单。 |
++| 能看到版本号，但登录失败或下载超时 | 先按错误区分账号授权和网络问题；企业代理、证书和放行要求看 [官方网络配置](https://code.claude.com/docs/en/network-config)。优先走受支持的方式，不把旧镜像或本机代理端口当默认配置。 |
++| 想用 npm 或其他包管理器 | 只在有需要时看 [官方安装选项](https://code.claude.com/docs/en/setup#advanced-installation-options)，按对应渠道查依赖和更新方式；旧文里的 Node.js 要求不要套到所有安装方式。 |
++| 不确定当前有哪些命令 | 在会话里输入 `/help`。本文没重排完整命令表，常用快捷键和进阶参数仍可查下方原笔记。 |
+ 
+-### 1️⃣ 一行命令安装（推荐）
++## 继续阅读
+ 
+-```bash
+-# macOS / Linux
+-curl -fsSL https://claude.ai/install.sh | bash
++- [原入门指南：平台与网络安装排错](../../../../AI学习/Claude%20Code%20教程/01-入门/如何使用Claude%20code.md#七、常见问题与坑)——收录原有环境经验，历史命令不等同于官方建议。
++- [原 CLI 参考：标志、输出格式与脚本示例](../../../../AI学习/Claude%20Code%20教程/02-基础功能/Claude%20Code%20CLI%20完整参考.md)——查具体参数，不用现在全学。
++- [原常用功能：快捷键与组合用法](../../../../AI学习/Claude%20Code%20教程/02-基础功能/Claude%20Code%20常用功能.md)——按需查找，版本敏感条目对照当前版本和官方文档。
+ 
+-# Windows PowerShell
+-irm https://claude.ai/install.ps1 | iex
+-
+-# Windows CMD
+-curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
+-```
+-
+-> [!tip] 原生安装器优势
+-> - 自动更新 · 无需 Node.js · 体积约 60-80MB
+-> - 安装后执行 `claude --version` 验证，当前 latest 为 **v2.1.260**（2026-09-04），stable 通常滞后约一周
+-
+-### 2️⃣ 其他安装方式（备选）
+-
+-| 平台 | 命令 | 更新方式 |
+-|------|------|---------|
+-| macOS Homebrew | `brew install --cask claude-code`（或 `claude-code@latest`） | 手动 `brew upgrade claude-code` |
+-| Windows WinGet | `winget install Anthropic.ClaudeCode` | 手动 |
+-| npm（国内无代理首选） | `npm install -g @anthropic-ai/claude-code`（先配镜像，见 [[#0️⃣ 国内网络安装（重点）\|国内网络安装]]） | 手动 `npm i -g @anthropic-ai/claude-code@latest` |
+-| Linux apt/dnf/apk | `apt install claude-code` 等（官方仓库） | 系统包管理器 |
+-
+-### 3️⃣ 前置依赖
+-
+-| 要求          | 说明                                                              |
+-| ----------- | --------------------------------------------------------------- |
+-| **Git**     | Claude Code 版本控制依赖，需安装并配置 `git config --global user.name/email` |
+-| **Node.js** | 仅 npm 方式需要 **22+**（v2.1.198 起），**原生安装器不需要**                     |
+-| **RAM**     | 最低 4GB，推荐 8GB                                                   |
+-
+-#### 安装 Git
+-
+-Git 是 Claude Code 做版本控制（`/commit`、`/diff`、回滚）和 Subagent worktree 的底层依赖，三种主流平台装法如下。
+-
+-**Windows**
+-
+-| 方式 | 操作 |
+-|------|------|
+-| WinGet（推荐） | `winget install Git.Git` |
+-| 官方安装包 | [git-scm.com](https://git-scm.com/download/win) 下载 `.exe`，一路 Next 即可 |
+-| 国内加速 | 官方下载慢时用 npmmirror / 清华 TUNA 的 `git-for-windows` 镜像，或开代理直连 |
+-
+-**macOS**
+-
+-```bash
+-xcode-select --install   # 安装 Xcode Command Line Tools，自带 Git（推荐）
+-# 已装 Homebrew 的话也可以：
+-brew install git
+-```
+-
+-**Linux**
+-
+-```bash
+-# Debian / Ubuntu
+-sudo apt update && sudo apt install -y git
+-# Fedora / RHEL
+-sudo dnf install -y git
+-```
+-
+-**装完验证 + 首次配置**
+-
+-```bash
+-git --version                                   # 验证安装
+-git config --global user.name "你的名字"         # Claude Code 提交署名
+-git config --global user.email "you@example.com"
+-```
+-
+-> [!warning] 不配 user.name / user.email 会报错
+-> Claude Code 的 git 操作依赖这两个全局配置；缺失时提交会提示 `Please tell me who you are`，配置完即可恢复。
+-
+-#### 安装 Node.js（仅 npm 方案需要）
+-
+-> **前置判断**：走**官方原生安装器**（方案 A / C / D）不需要 Node.js；只有 **npm 渠道（方案 B，国内无代理首选）** 要求 **Node 22+**。装 Claude Code 前先跑 `node -v`，低于 `v22` 再按下面装。
+-
+-**Windows**
+-
+-| 方式 | 操作 |
+-|------|------|
+-| 安装包（推荐新手） | 到 [nodejs.org](https://nodejs.org) 或 [npmmirror 镜像](https://npmmirror.com/mirrors/node/) 下载 **LTS 版 `.msi`**，一路 Next |
+-| WinGet | `winget install OpenJS.NodeJS.LTS` |
+-| 多版本管理 | `nvm-windows`（[coreybutler/nvm-windows](https://github.com/coreybutler/nvm-windows)），适合要切多个 Node 版本 |
+-
+-**macOS**
+-
+-```bash
+-brew install node        # Homebrew 默认装当前稳定版（≥22）
+-# 需要多版本可改用 fnm / nvm
+-```
+-
+-**Linux（注意：系统自带 nodejs 通常太旧）**
+-
+-Debian / Ubuntu 仓库里的 `nodejs` 常低于 22，达不到要求。推荐官方 LTS 二进制或 nvm：
+-
+-```bash
+-# ① 官方/镜像 LTS 二进制（以 linux-x64 为例，版本号替换为你要装的 LTS）
+-#    下载地址：https://nodejs.org 或 https://npmmirror.com/mirrors/node/
+-sudo tar -xJf node-v24.x.x-linux-x64.tar.xz -C /usr/local --strip-components=1
+-
+-# ② 或 nvm（无需 sudo、方便切版本）
+-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+-nvm install --lts
+-```
+-
+-**装完验证**
+-
+-```bash
+-node -v    # 输出 ≥ v22 即可
+-npm -v
+-```
+-
+-> [!tip] 装完先切 npm 国内镜像
+-> 无代理用户装完 Node 后，先执行 `npm config set registry https://registry.npmmirror.com` 再装 Claude Code，否则 npm 仍走官方源很慢。切换细节见 [[#方案 B：npm + 国内镜像（无代理首选）|方案 B：npm + 国内镜像]]。
+-
+-> [!tip] 企业代理注意
+-> v2.1.116+ 从 `https://downloads.claude.ai/claude-code-releases` 下载二进制文件，需将该域名加入代理白名单。
+-
+-> [!info] 📚 来源
+-> - [GitHub 官方仓库](https://github.com/anthropics/claude-code) · [GitHub Releases](https://github.com/anthropics/claude-code/releases)
+-> - [Homebrew Cask](https://github.com/Homebrew/homebrew-cask) · [全平台安装指南](https://www.morphllm.com/install-claude-code)
+-
+----
+-
+-## 二、跳过登录（免认证启动）
+-
+-Claude Code **没有** `--no-auth` 参数，但有 6 种方式跳过 OAuth 登录。所有 API Key 类方式按**官方认证优先级**从上到下解析，同时配置多个时取最上面的一个生效。
+-
+-> [!tip] 确认当前认证方式
+-> 在会话里运行 `/status`：`Login method` 行显示订阅账号，`API key` 行表示正在用 API Key，`Auth token` 行表示在用 `ANTHROPIC_AUTH_TOKEN` / `apiKeyHelper`。
+-
+-### 官方认证优先级（高 → 低）
+-
+-| 优先级 | 认证方式 | 说明 |
+-|--------|----------|------|
+-| 1 | 云厂商凭证（Bedrock / Vertex / Foundry） | 设 `CLAUDE_CODE_USE_BEDROCK` 等变量 |
+-| 2 | `ANTHROPIC_AUTH_TOKEN` | 环境变量，发 `Authorization: Bearer` 头 |
+-| 3 | `ANTHROPIC_API_KEY` | 环境变量，发 `X-Api-Key` 头 |
+-| 4 | `apiKeyHelper` 脚本输出 | settings.json 配置 |
+-| 5 | `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token` 生成的长期 token |
+-| 6 | 订阅 OAuth 登录 | `/login` 登录的 Pro / Max / Team 等账号 |
+-
+-> [!warning] 订阅 vs API Key
+-> 已登录订阅且设置了 `ANTHROPIC_API_KEY` 时，**Key 优先**（交互式会先弹一次确认）。想切回订阅：`unset ANTHROPIC_API_KEY`，再用 `/status` 复查。
+-
+-### 方式一：apiKeyHelper ⭐ 官方推荐
+-
+-在 `~/.claude/settings.json` 中配置 API Key 辅助脚本路径：
+-
+-```json
+-{
+-  "apiKeyHelper": "/Users/你的用户名/.claude/api-key-helper.sh"
+-}
+-```
+-
+-该脚本内容只需输出你的 API Key：
+-
+-```bash
+-#!/bin/bash
+-echo "sk-ant-你的API密钥"
+-```
+-
+-> [!tip] 2026 新增行为
+-> - 脚本通过系统 shell 运行：macOS/Linux 用 `/bin/sh`，Windows 用 `cmd`（如 `powershell -NoProfile -File C:\scripts\get-key.ps1`）
+-> - 输出**同时**作为 `X-Api-Key` 和 `Authorization: Bearer` 两个头发送，网关 / 代理都认
+-> - 默认 **5 分钟**缓存一次，或遇 HTTP 401 立即重取；可用 `CLAUDE_CODE_API_KEY_HELPER_TTL_MS` 自定义间隔（毫秒）
+-> - v2.1.208 起脚本失败会报 `Your apiKeyHelper script is failing`（3 次重试后）
+-> - 适用于 CLI、VS Code 扩展、Agent SDK、GitHub Actions；**不适用于** Claude Desktop 和云端会话
+-
+-> [!warning] 注意
+-> - **不要**同时设置 `ANTHROPIC_API_KEY` 环境变量（会冲突）
+-> - 删除 `~/.claude.json` 中的 `oauthAccount` 条目
+-> - 嫌写脚本麻烦，直接用下面的「方式二」env 字段，纯 JSON 一步到位
+-
+-se### 方式二：env 字段（走第三方 API，无需命令行）⭐ 最常用
+-
+-不用每次 export，直接在 `~/.claude/settings.json` 的 `env` 字段配好就行。settings 文件里的 `env` **会覆盖** shell 里 export 的同名变量。
+-
+-**使用 OpenRouter：**
+-
+-```json
+-{
+-  "env": {
+-    "ANTHROPIC_BASE_URL": "https://openrouter.ai/api",
+-    "ANTHROPIC_AUTH_TOKEN": "sk-or-v1-你的密钥",
+-    "ANTHROPIC_MODEL": "anthropic/claude-sonnet-4-6",
+-    "ANTHROPIC_API_KEY": ""
+-  }
+-}
+-```
+-
+-**使用本地模型（LiteLLM + Ollama）：**
+-
+-```json
+-{
+-  "env": {
+-    "ANTHROPIC_BASE_URL": "http://localhost:8000/v1",
+-    "ANTHROPIC_AUTH_TOKEN": "sk-123",
+-    "ANTHROPIC_API_KEY": ""
+-  }
+-}
+-```
+-
+-先启动桥接：`ollama pull qwen2.5-coder:7b && litellm --model ollama/qwen2.5-coder:7b --port 8000`
+-
+-> [!warning] 协议与副作用
+-> - Claude Code 使用 **Anthropic `/v1/messages`** 协议：OpenRouter ✅ · LiteLLM ✅（自动转换） · **Ollama 直连 ❌**（必须通过 LiteLLM）
+-> - 模型**必须支持 Tool Use / Function Calling**；`ANTHROPIC_MODEL` 示例按你当前可用的模型名填写
+-> - `ANTHROPIC_BASE_URL` 指向非官方域名时：**Remote Control 不可用**（v2.1.196 起）；MCP 工具搜索默认关闭，需要时设 `ENABLE_TOOL_SEARCH=true`
+-
+-### 方式三：hasCompletedOnboarding（跳过首启登录引导）
+-
+-不想看到首次启动的「选主题 → 登录」引导，直接改 `~/.claude.json`（Windows：`C:\Users\<用户名>\.claude.json`）：
+-
+-```json
+-{
+-  "hasCompletedOnboarding": true,
+-  "theme": "dark"
+-}
+-```
+-
+-> [!tip] 说明
+-> 部分版本只设 `hasCompletedOnboarding` 仍会弹引导，**同时给 `theme` 一个值**更保险。适合配合上面的 API 方式免登录启动，ccgo 等启动器也是这么做的（`ccgo init`）。
+-
+-### 方式四：primaryApiKey（旧方案，已不可靠）⚠️
+-
+-```json
+-{
+-  "primaryApiKey": "sk-ant-你的API密钥",
+-  "permissions": {
+-    "defaultMode": "acceptEdits"
+-  }
+-}
+-```
+-
+-> **permissions 可选值**：
+-> - `"bypassPermissions"` — 自动批准所有操作（YOLO 模式）
+-> - `"acceptEdits"` — 仅自动批准文件编辑
+-> - `"manual"` — 每次操作都询问（原 Default 权限模式已改名 Manual）
+-
+-> [!warning] 2026 状态：不推荐
+-> `primaryApiKey` **不在官方认证优先级里**，官方文档已不列该字段。v2.0.37 起多个版本不再读取它（[GitHub issue #11631](https://github.com/anthropics/claude-code/issues/11631)），仍会弹 API Key 确认框；Docker 沙箱还会因 `.claude.json` 里存在该字段而报「凭据冲突」警告。新配置请改用**方式一**（脚本）或**方式二**（env 字段）。
+-
+-### 方式五：claude setup-token（CI 长期 token）
+-
+-官方提供的一次性生成长期 token，适合 CI/CD、脚本等无法弹浏览器登录的场景：
+-
+-```bash
+-claude setup-token        # 浏览器授权后，终端打印 token（不会自动保存）
+-export CLAUDE_CODE_OAUTH_TOKEN=your-token
+-```
+-
+-> [!tip] 说明
+-> - token 有效期 **1 年**，需要 Pro / Max / Team / Enterprise 订阅
+-> - 只能发模型请求，不能用于 Remote Control 或 claude.ai 连接器
+-> - `--bare` 模式不读该 token，请改用 `ANTHROPIC_API_KEY` 或 `apiKeyHelper`
+-
+-### 方式六：CC-Switch ⭐ 可视化方案
+-
+-> 跨平台桌面应用，**131K+ Star**，支持 Claude Code / Codex / Gemini CLI / OpenCode / Grok Build / OpenClaw / Hermes Agent 共 8 种工具的供应商切换，内置 50+ 平台预设。
+-
+-**开发者**：[farion1231](https://github.com/farion1231/cc-switch) · **开源协议**：MIT · **最新版**：v3.20.1
+-
+-#### 安装
+-
+-| 平台 | 命令 / 方式 |
+-|------|-------------|
+-| macOS | `brew tap farion1231/ccswitch && brew install --cask cc-switch` |
+-| Windows | GitHub Releases 下载 `.msi` 安装包（或 `-Portable.zip` 免安装版） |
+-| Linux | DEB / RPM / AppImage 任选 |
+-
+-#### 配置步骤
+-
+-1. 打开 CC-Switch，选中 **Claude Code**
+-2. 点击右上角 **+** 号，在预设中选择你的平台（如 SiliconFlow、DeepSeek、智谱等）
+-3. 自动填入端点地址和模型映射，只需填写 **API Key**
+-4. 在首页点击「启用」即可生效
+-
+-> [!tip] CC-Switch 优势
+-> - **热切换**：切换供应商**无需重启终端**，即时生效
+-> - **故障转移**：本地代理自动故障转移 + 熔断，某家宕机自动切到下一家
+-> - **用量统计**：Token 消耗追踪、成本监控、趋势图表
+-> - **MCP / Skills 统一管理**：一处编辑，双向同步到所有工具
+-> - **云同步**：支持 WebDAV / Dropbox / OneDrive / iCloud 多设备同步
+-> - **其他**：Session 管理器、Deep Link（`ccswitch://`）一键导入配置
+-
+-> [!warning] 注意
+-> 如果同时配置了环境变量或 `settings.json`，可能会产生冲突。建议使用 CC-Switch 后，清空其他配置项，避免互相覆盖。
+-
+-> [!tip] Claude Code Desktop 免登录接第三方模型
+-> 桌面版不走 `settings.json` 的 `env`，需单独配置：Help → **Troubleshooting** → **Enable Developer Mode**，重启后到 **Developer** → **Configure Third-Party Inference** 填 Gateway Base URL + API Key 即可免登录使用。
+-
+----
+-
+-## 三、配置文件（最常用配置合集）
+-
+-配置文件位置：**`~/.claude/settings.json`**
+-
+-### 完整配置模板（官方 env 写法，复制粘贴即可用）
+-
+-> [!warning] 先别用网上流传的 `providers` / `defaultProvider`
+-> `"providers"` + `"defaultProvider"` **不是官方配置**。Claude Code 原生不支持多 provider 路由（[官方 issue #74073](https://github.com/anthropics/claude-code/issues/74073)），这两个 key 写在 settings.json 里会被**静默忽略**。官方方式只有一个上游：在 `env` 里设 `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN`。
+-
+-```json
+-{
+-  "env": {
+-    "ANTHROPIC_BASE_URL": "https://api.deepseek.com",
+-    "ANTHROPIC_AUTH_TOKEN": "sk-xxx",
+-    "ANTHROPIC_MODEL": "deepseek-chat",
+-    "HTTP_PROXY": "http://127.0.0.1:7890",
+-    "HTTPS_PROXY": "http://127.0.0.1:7890"
+-  }
+-}
+-```
+-
+-### 支持的第三方平台（填进 env）
+-
+-| 平台 | ANTHROPIC_BASE_URL | ANTHROPIC_MODEL |
+-|------|---------|--------------|
+-| 火山引擎 | `https://ark.cn-beijing.volces.com/v1` | `ep-xxxxx` |
+-| 通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-max` |
+-| DeepSeek | `https://api.deepseek.com` | `deepseek-chat` |
+-| 智谱 AI | `https://open.bigmodel.cn/api/paas/v4` | `glm-4-plus` |
+-| Ollama | `http://localhost:11434/v1` | `llama3.2` |
+-
+-> **配置优先级**：环境变量 > settings.json > 默认值
+-
+-### 多平台一键切换（官方不原生支持）
+-
+-原生没有「配多个 provider、改一个开关切换」的机制。可行的替代方案：
+-
+-1. **按平台存多份 settings 文件，用 `--settings` 启动**（推荐）
+-   ```bash
+-   claude --settings ~/.claude/settings.deepseek.json
+-   claude --settings ~/.claude/settings.volc.json
+-   ```
+-   每份文件只含对应的 `env`（`ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_MODEL`）。
+-
+-2. **第三方切换工具**：CC-Switch（见 [[#方式六：CC-Switch ⭐ 可视化方案]]）等，本质也是改写 `env` 或替换配置文件。
+-
+-3. **本地代理桥接**：用 LiteLLM 把多个上游合并成一个 Anthropic 兼容端点（见 [[#方式二：env 字段（走第三方 API，无需命令行）⭐ 最常用]]）。
+-
+-### 取消代理
+-
+-```json
+-{ "env": { "HTTP_PROXY": "", "HTTPS_PROXY": "" } }
+-```
+-
+-> [!tip] 配置常见坑
+-> - JSON 格式错误、路径不对、环境变量覆盖 → 重启 Claude Code 生效
+-> - 切换第三方平台时，**同时**改 `ANTHROPIC_BASE_URL`、`ANTHROPIC_AUTH_TOKEN`、`ANTHROPIC_MODEL` 三个 env
+-
+----
+-
+-## 四、代理配置
+-
+-### 推荐：settings.json 配置（永久）
+-
+-在 `~/.claude/settings.json` 的 `env` 字段中配置：
+-
+-```json
+-{
+-  "env": {
+-    "HTTP_PROXY": "http://127.0.0.1:7890",
+-    "HTTPS_PROXY": "http://127.0.0.1:7890"
+-  }
+-}
+-```
+-
+-### 取消代理
+-
+-```json
+-{ "env": { "HTTP_PROXY": "", "HTTPS_PROXY": "" } }
+-```
+-
+-### 常用代理端口
+-
+-| 软件 | 默认端口 |
+-|------|---------|
+-| Clash | 7890 |
+-| V2Ray | 10808 |
+-| Shadowsocks | 1080 |
+-
+----
+-
+-## 五、日常使用速查
+-
+-### 启动命令
+-
+-| 命令 | 作用 |
+-|------|------|
+-| `claude` | 启动交互会话 |
+-| `claude --model claude-sonnet-5` | 指定模型启动（默认 Sonnet 5） |
+-| `claude -m deepseek-chat` | 使用第三方模型 |
+-| `claude -p "query"` | 打印模式，执行后退出（自动化/CI） |
+-| `claude -c` | 继续最近会话 |
+-| `claude --resume <name>` | 恢复命名会话 |
+-| `claude agents` | 统一代理视图（运行/阻塞/完成的会话） |
+-| `claude --safe-mode` | 安全模式，禁用所有自定义项（排障用） |
+-| `claude --worktree` | Subagent 使用隔离 git worktree |
+-| `claude --permission-mode manual` | 手动权限模式启动（原 Default 已改名 Manual，每次操作询问） |
+-| `claude --version` | 查看版本 |
+-| `claude --debug` | 调试模式 |
+-
+-> [!tip] 2026-08 模型现状
+-> - **默认模型 = Claude Sonnet 5**：原生 1M token 上下文；促销价 **$2 / $10 每 Mtok**（至 2026-08-31）。
+-> - **默认 Opus = Claude Opus 5**：同为原生 1M 上下文。
+-> - 指定模型：`claude --model claude-sonnet-5` 或 `/model claude-opus-5`。
+-
+-### 会话中常用 `/` 命令
+-
+-> [!tip] 2026 年新增命令
+-> `/cd` `/code-review` `/usage` `/effort` `/doctor` `/fast` `/plan` `/todos` `/goal` `/subtask` 等均为 2026 年新引入，旧版参考中可能未收录。其中 `/checkup` 是 `/doctor` 的别名，`/review` 是 `/code-review` 的别名。
+-
+-| 命令 | 作用 |
+-|------|------|
+-| `/model` | 切换模型（列出可选） |
+-| `/model claude-opus-5` | 直接切换到指定模型（默认 Opus 5） |
+-| `/plan` | 强制规划/只读模式 |
+-| `/effort` | 设置努力级别（standard/high/xhigh） |
+-| `/fast` | 切换速度优化 API 设置 |
+-| `/cd <path>` | 切换工作目录（不重建缓存） |
+-| `/todos` | 跨会话持久化任务列表 |
+-| `/goal` | 保持工作直到完成条件满足 |
+-| `/code-review` | 代码审查（`/review` 是别名；不再自动运行，需手动调用；`--fix` 直接修复） |
+-| `/memory` | 编辑 CLAUDE.md（不离开会话） |
+-| `/doctor` | 全量环境体检（诊断/修复安装健康、未用 skills/MCP/插件、CLAUDE.md 裁剪与去重建议、慢 hooks 标记；`/checkup` 是别名） |
+-| `/usage` | 查看配额使用明细（按 skill/agent/插件） |
+-| `/compact` | 压缩会话上下文释放空间 |
+-| `/context` | 显示 token 消耗 |
+-| `/cost` | 查看 Token 消耗与费用 |
+-| `/rewind` | 回滚到检查点 |
+-| `/fork` | 复制当前对话到新后台会话 |
+-| `/subtask` | 会话内子代理（取代旧 in-session 子代理） |
+-| `/diff` | 查看会话的 git diff |
+-| `/init` | 创建 CLAUDE.md |
+-| `/clear` | 清除当前会话 |
+-| `/help` | 帮助 |
+-| `/mcp` | 查看 MCP 列表 |
+-
+-### MCP 管理
+-
+-```bash
+-claude mcp add filesystem npx -y @modelcontextprotocol/server-filesystem /path
+-claude mcp list         # 查看所有
+-claude mcp remove fs    # 删除
+-claude mcp enable fs    # 启用
+-claude mcp disable fs   # 禁用
+-```
+-
+-> 详细 MCP 教程 → [[Claude MCP 使用指南]]
+-
+-### Skills 使用
+-
+-```bash
+-/help              # 查看可用技能
+-/commit            # 提交代码
+-/review-pr 123     # 审查 PR
+-"帮我画一个流程图"   # 自然语言触发
+-```
+-
+-> 了解 Skills → [[Skills 是什么]] · 自定义技能 → [[如何编写Skills]]
+-
+----
+-
+-## 六、CLAUDE.md
+-
+-> **项目级记忆文件**，Claude Code 启动时自动读取，定义项目规范、工作流、禁止事项。
+-> 详细的**三层记忆体系**（CLAUDE.md + Auto Memory + 自建参考文档）见 → [[#八、记忆系统]]
+-
+-```bash
+-# 自动生成（推荐）
+-claude
+-/init
+-```
+-
+-| 文件 | 位置 | 作用域 | 提交到 Git |
+-|------|------|--------|------------|
+-| `CLAUDE.md` | 项目根目录 | 项目级 | ✅ |
+-| `CLAUDE.local.md` | 项目根目录 | 项目级 | ❌ |
+-| `~/.claude/CLAUDE.md` | 用户目录 | 全局级 | ❌ |
+-
+-> 完整指南 → [[CLAUDE.md 使用指南]]
+-
+----
+-
+-## 七、常见问题与坑
+-
+-### 安装问题
+-
+-#### Windows 原生安装后找不到命令
+-
+-> [!warning] 问题现象
+-> 安装成功但运行 `claude --help` 报错"无法识别为 cmdlet"
+-
+-> [!tip] 原因
+-> 原生安装器安装到了 `C:\Users\你的用户名\.local\bin`，但该路径未加入 PATH 环境变量
+-
+-**解决方法**：
+-
+-1. **复制路径**：`C:\Users\你的用户名\.local\bin`
+-
+-2. **打开环境变量设置**：
+-   - 按 `Win` 键，搜索"环境变量"
+-   - 点击"编辑系统环境变量"
+-
+-3. **添加 PATH**：
+-   - 点击"环境变量..."
+-   - 在"用户变量"中选中 `Path`，点击"编辑"
+-   - 点击"新建"，粘贴上述路径
+-   - 确认保存
+-
+-4. **重启 PowerShell**：关闭当前窗口，重新打开后即可使用
+-
+----
+-
+-#### Windows 安装时报 ECONNREFUSED
+-
+-> [!warning] 问题现象
+-> 安装失败，提示 `ECONNREFUSED`
+-> ```
+-> × Installation failed
+-> Failed to fetch version from https://downloads.claude.ai/claude-code-releases/latest
+-> ```
+-
+-> [!tip] 原因
+-> 网络连接被拒绝，通常是代理软件未接管命令行流量
+-
+-**解决方法**：为 PowerShell 设置临时代理
+-
+-```powershell
+-# 设置代理（将 7890 替换为你的代理端口）
+-$env:HTTP_PROXY="http://127.0.0.1:7890"
+-$env:HTTPS_PROXY="http://127.0.0.1:7890"
+-
+-# 重新运行安装
+-irm https://claude.ai/install.ps1 | iex
+-```
+-
+-> [!tip] 备选方案
+-> 把代理软件切换为全局模式
+-
+-> [!info] 常用代理端口
+-> - Clash：7890
+-> - V2Ray：10809
+-> - Shadowsocks：1080
+-
+-#### npm 安装后报 claude native binary not installed
+-
+-> [!warning] 问题现象
+-> `npm install -g @anthropic-ai/claude-code` 装完，运行 `claude` 报 `Error: claude native binary not installed`
+-
+-> [!tip] 原因
+-> 主包只是壳包，真实二进制在平台子包（如 `@anthropic-ai/claude-code-win32-x64`）里，靠 postinstall 替换。镜像未同步平台包、或脚本被 `--ignore-scripts` / `--omit=optional` 跳过时，stub 未被替换。
+-
+-**解决方法**（任选其一）：
+-
+-```bash
+-# ① 显式安装平台子包（Windows x64 示例；macOS 换 -darwin-arm64/-darwin-x64）
+-npm install -g @anthropic-ai/claude-code @anthropic-ai/claude-code-win32-x64
+-
+-# ② 从官方源重装（需代理，强制 optional 依赖 + 前台日志）
+-npm install -g @anthropic-ai/claude-code --include=optional --foreground-scripts --registry=https://registry.npmjs.org/
+-```
+-
+-> 安装成功后 `claude.exe` 约 200MB+，可据此判断 stub 是否被替换；仍不行则改用官方原生安装器。
+-
+-#### npm 安装被 allow-scripts 拦截（postinstall 未执行）
+-
+-> [!warning] 问题现象
+-> 全局安装时输出：
+-> ```text
+-> npm warn allow-scripts 1 package has install scripts not yet covered by allowScripts:
+-> npm warn allow-scripts   @anthropic-ai/claude-code@2.1.260 (postinstall: node install.cjs)
+-> npm warn allow-scripts
+-> npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+-> ```
+-
+-> [!tip] 原因
+-> npm 11.16+ 引入 `allowScripts` 安装脚本策略，对**未审阅**的 postinstall 脚本输出警告（11.x 仅警告、脚本仍执行；**npm v12 起默认真正拦截**）。`@anthropic-ai/claude-code` 的 postinstall（`node install.cjs`）负责下载配置原生二进制，脚本被跳过时只装上壳包，运行报 `claude native binary not installed`。
+->
+-> `npm approve-scripts <pkg>` 只对**本地项目**（有 `package.json`）生效；全局安装（`-g`）没有可写 `allowScripts` 字段的 `package.json`，会报错（官方错误码 `EGLOBAL`，也可能显示 `ENOMATCH`）。
+-
+-**解决方法**（全局安装场景，任选其一）：
+-
+-```bash
+-# ① 安装时显式放行 claude-code 的 postinstall
+-npm install -g @anthropic-ai/claude-code --allow-scripts=@anthropic-ai/claude-code
+-
+-# ② 写入 npm 用户配置持久化（--location=user），之后安装不用再带参数
+-npm config set allow-scripts=@anthropic-ai/claude-code --location=user
+-npm install -g @anthropic-ai/claude-code
+-
+-# ③ 想看 postinstall 实时日志（可选）
+-npm config set foreground-scripts true
+-```
+-
+-> [!warning] 别用 `npm config set allow-scripts true`
+-> `allow-scripts` 是**包名列表**（逗号分隔字符串），不是布尔开关；写 `true` 只是加了一条名为 `true` 的包名，不会放行 claude-code。真要全放行用 `--dangerously-allow-all-scripts`，全禁止用 `--ignore-scripts`。
+-
+-> [!tip] 成功判定
+-> 日志中出现 `> @anthropic-ai/claude-code@2.1.260 postinstall` / `> node install.cjs` 即代表脚本已执行；末尾的 `npm warn allow-scripts` 只是例行提示，不影响结果。最终以 `claude --version` 输出版本号为准；若提示 `'claude' 不是内部或外部命令`，把 `C:\Users\<用户名>\AppData\Roaming\npm` 加入系统 Path 并重启终端。
+-
+-### 代理问题
+-
+-| 问题 | 解决 |
+-|------|------|
+-| 设置了系统代理但终端连不上 | 终端需单独设 `HTTP_PROXY`/`HTTPS_PROXY` 环境变量 |
+-| settings.json 的代理不生效 | 环境变量优先级更高，先 `echo $HTTP_PROXY` 检查 |
+-| 代理速度慢 | 切换节点或检查网络质量 |
+-| 临时取消代理 | `unset HTTP_PROXY HTTPS_PROXY` |
+-
+-### MCP 问题
+-
+-| 问题 | 解决 |
+-|------|------|
+-| MCP 连接失败 | 确认 `npx` 已安装、命令正确、环境变量已设置 |
+-| 手动测试 | `npx -y @modelcontextprotocol/server-filesystem /test/path` |
+-
+-### 其他
+-
+-| 问题 | 解决 |
+-|------|------|
+-| 配置不生效 | 路径？JSON 格式？环境变量覆盖？重启 Claude Code？ |
+-| 模型切换失败 | 模型名称不正确？平台不支持？API Key 无效？ |
+-
+-### 安全建议
+-
+-```bash
+-# 把敏感文件加入 .gitignore
+-.env
+-.mcp.json
+-settings.json
+-```
+-
+-> MCP vs Skills 区别 → [[Claude MCP 使用指南]] 提供工具，[[Skills 是什么]] 提供任务模板
+-
+----
+-
+-## 八、记忆系统
+-
+-> Claude Code 的记忆体系由三层构成：**CLAUDE.md（明规则）→ Auto Memory（隐规则）→ 自建参考文档（专项知识）**。三者配合，cc 越用越懂你。
+-
+-### 8.1 三层记忆总览
+-
+-| 层 | 位置 | 优先级 | 加载方式 | 谁在维护 |
+-|----|------|--------|----------|----------|
+-| 1 | CLAUDE.md（三级） | 高 | 会话启动全量加载 | 你手动维护 |
+-| 2 | Auto Memory | 中 | 先读索引、按需读子文件 | cc 自己写、你校对修改 |
+-| 3 | 参考文档 | 按需 | cc 遇到对应任务才读 | 你手动维护 |
+-
+-> **本质认知**：agent 的所有"记忆"，本质上都是在合适的时候向大模型注入压缩过的上下文。这些机制本质上还是提示词工程，只不过由 cc 帮你组织了层次。
+-
+-**选层决策树：**
+-
+-```
+-这条信息是...
+-├── 团队所有人都要遵守的硬性规矩？
+-│   └── → 第一层 CLAUDE.md（提交到 git）
+-├── 你个人的开发偏好？
+-│   └── → 第一层 ~/.claude/CLAUDE.md（用户级）
+-├── 项目积累的经验教训、踩坑记录？
+-│   └── → 第二层 Auto Memory（让 cc 自己记）
+-├── 太长太专门、不需要每次都读的内容？
+-│   └── → 第三层 参考文档（按需加载）
+-└── 只在某些文件/目录下才适用的规则？
+-    └── → .claude/rules/ + paths: 元数据（路径范围规则）
+-```
+-
+----
+-
+-### 8.2 第一层：CLAUDE.md
+-
+-> **你主动立下的规矩**，会话启动时全量加载，第一优先级。
+-
+-**三级 CLAUDE.md：**
+-
+-| 级别 | 文件位置 | 作用域 | 共享 | 最佳用途 |
+-|------|---------|--------|------|----------|
+-| 项目级 | `./CLAUDE.md` 或 `./.claude/CLAUDE.md` | 项目 | 团队（提交 git） | 编码规范、架构决策、常用命令 |
+-| 用户级 | `~/.claude/CLAUDE.md` | 全局 | 个人 | 开发偏好、编辑器快捷键、沟通风格 |
+-| 本地级 | `./CLAUDE.local.md` | 项目 | 个人（不提交 git） | 个人项目特定设置 |
+-
+-> [!tip] 官方建议
+-> - 限制 **200 行以内**，超长降低依从性
+-> - 子目录 `CLAUDE.md` 仅当读取目录内文件时加载，适合 monorepo
+-> - `.claude/rules/` + `paths:` 元数据：路径范围规则，触及时才加载，节省上下文预算
+-
+-**快速更新 Memory：**
+-
+-```
+-# 这个项目始终使用 TypeScript 严格模式
+-
+-# new rule into memory
+-始终使用 Zod schemas 验证用户输入
+-
+-# remember this
+-所有版本发布使用语义化版本号
+-```
+-
+----
+-
+-### 8.3 第二层：Auto Memory（cc 自己的笔记本）
+-
+-如果说 CLAUDE.md 是**你主动立下的规矩**，那 Auto Memory 就是 **cc 在干活过程中默默记下的设计笔记**。你没显式写进 CLAUDE.md 的习惯、反馈、项目踩坑，会被一个后台 agent 静静记录。
+-
+-**如何启用：**
+-
+-```bash
+-# 在 cc 会话中输入
+-/memory
+-
+-# 在弹出的菜单里选第一个选项"启用 Auto Memory"
+-# 启用后菜单里会多出"打开自动记忆文件夹"选项
+-```
+-
+-**Auto Memory 在磁盘上的样子：**
+-
+-```
+-~/.claude/projects/<项目标识>/memory/
+-├── MEMORY.md          # 索引文件，启动时加载前 200 行
+-├── user/              # 关于你的信息
+-│   └── preferences.md
+-├── feedback/          # 你给过的反馈
+-│   └── 2026-07-28_dont-override-config.md
+-└── project/           # 项目进度与决策
+-    └── architecture-decisions.md
+-```
+-
+-**Auto Memory 会记哪几类东西：**
+-
+-| 类型 | 含义 | 举例 |
+-|------|------|------|
+-| `user` | 关于你 | 你的角色、偏好（如"不喜欢深色 UI"） |
+-| `feedback` | 你给过的反馈 | "不要这样做"、"对，就这样" |
+-| `project` | 项目相关 | 进度、决策、技术选型 |
+-| `reference` | 外部资源索引 | "某份设计文档在 docs/design.md" |
+-
+-**使用手感（重要）：**
+-
+-- 它只在当前项目生效（文件存在项目目录下），换项目需重新积累
+-- 启用后 cc 不会每次都把所有记忆全部加载进上下文，只会读一份 `MEMORY.md` 索引——**遇到具体问题才去读对应的子文件**，占 token 很少
+-- 随时可以用快捷键 `Ctrl+O` 在会话中查看实际被调用过的记忆内容
+-- 记错了就跟它说："忘掉刚刚说的不喜欢深色主题"，它会自己删掉
+-- 或者在 `/memory` 菜单里选"打开自动记忆文件夹"，直接编辑对应子文件
+-
+-**已知局限性：**
+-
+-- 记录频率有限——不会每句话都记，只在 cc 判断"值得记住"时才写
+-- 准确度取决于 cc 的判断，偶尔会记偏或漏记，建议定期校对
+-
+-> 提示：**一句话区分 CLAUDE.md vs Auto Memory**：CLAUDE.md 是**第一优先级、全量注入的明规则**；Auto Memory 是**第二优先级、按需注入的隐规则**。两者配合，cc 越用越懂你。
+-
+----
+-
+-### 8.4 第三层：自建参考文档（渐进式披露）
+-
+-除了上面两层，你还可以仿照 Skill 的"渐进式披露"机制为 cc 手动打造一套**专项参考文档**。
+-
+-**应用场景**：某些东西不适合全部塞进 CLAUDE.md（太长、太专门），但 cc 需要的时候必须能查到。比如：
+-
+-- **品牌视觉规范**：颜色、字体、间距 → `docs/brand-visual.md`
+-- **产品文本风格**：语调、术语表 → `docs/copywriting-style.md`
+-- **API 约定**：请求响应格式、错误码 → `docs/api-conventions.md`
+-
+-**两种实现模式：**
+-
+-| 方式 | 做法 | 适合场景 |
+-|------|------|---------|
+-| CLAUDE.md 指引 | 在 CLAUDE.md 里写"改视觉时必读 docs/brand-visual.md" | 文档 1-3 份，内容稳定 |
+-| `@` 导入 | 在 CLAUDE.md 里用 `@docs/api-conventions.md` 直接引入 | 文档 4+ 份，或内容经常变 |
+-
+-**CLAUDE.md 指引模式示例：**
+-
+-```markdown
+-## 外部参考文档
+-
+-- 修改前端视觉、调颜色、调间距时 → 必读 `docs/brand-visual.md`
+-- 写产品文案、按钮文字、提示语时 → 必读 `docs/copywriting-style.md`
+-- 写 API、定义返回格式时 → 必读 `docs/api-conventions.md`
+-```
+-
+-这样 cc 只在"需要的时候"才去读完整文档，既保证了准确性，又不占多余上下文。
+-
+----
+-
+-### 8.5 .claudeignore 文件
+-
+-类似于 `.gitignore`，用来告诉 Claude Code 哪些文件/目录不需要关注。
+-
+-**与 .gitignore 的核心区别：**
+-
+-| 特性   | .gitignore        | .claudeignore           |
+-| ---- | ----------------- | ----------------------- |
+-| 控制谁  | git add/commit    | Claude Code 文件读取        |
+-| 默认忽略 | 无                 | `node_modules/`、`.git/` |
+-| 语法   | gitignore 风格 glob | 相同语法                    |
+-| 互相影响 | 不                 | 不                       |
+-
+-**什么时候一定要配：**
+-
+-| 情况 | 不配的后果 | 推荐规则 |
+-|------|-----------|---------|
+-| 有 `node_modules/` | cc 遍历巨量依赖文件，token 暴涨 | `node_modules/` |
+-| 有 `dist/`、`build/`、`.next/` | 构建产物干扰 cc 理解源码 | `dist/` `.next/` `build/` |
+-| 有 `.env` 等敏感文件 | 可能被 cc 读取并意外展示 | `.env` `.env.*` |
+-| 有大文件（如 `.pkl`、`.onnx`） | 尝试读取时超时或浪费 token | `*.pkl` `*.onnx` |
+-
+-**实用模板：**
+-
+-```gitignore
+-# === 依赖 ===
+-node_modules/
+-.pnp/
+-.pnp.js
+-
+-# === 构建产物 ===
+-dist/
+-build/
+-.next/
+-out/
+-.cache/
+-.turbo/
+-
+-# === 环境与密钥 ===
+-.env
+-.env.*
+-*.pem
+-*.key
+-
+-# === 大文件 ===
+-*.onnx
+-*.pkl
+-*.bin
+-*.pt
+-
+-# === 自动生成 ===
+-generated/
+-coverage/
+-.nyc_output/
+-
+-# === 日志 ===
+-*.log
+-npm-debug.log*
+-```
+-
+-**最佳实践：**
+-
+-- 把 `.claudeignore` 提交到 Git，团队共享
+-- 只影响 cc 的**文件探索**，不影响你通过 `Read` 工具明确要求读取的文件
+-
+----
+-
+-### 8.6 settings.json 记忆相关配置
+-
+-```json
+-{
+-  // 排除某些 CLAUDE.md 不被加载（monorepo 场景）
+-  "claudeMdExcludes": [
+-    "packages/legacy-app/CLAUDE.md",
+-    "vendors/**/CLAUDE.md"
+-  ],
+-
+-  // 自定义 Auto Memory 目录
+-  "autoMemoryDirectory": "/path/to/custom/memory",
+-
+-  // 显式加载指定规则文件
+-  "rules": [
+-    "~/.claude/rules/security.md",
+-    ".claude/rules/api-design.md"
+-  ]
+-}
+-```
+-
+-**环境变量控制 Auto Memory：**
+-
+-| 变量 | 值 | 行为 |
+-|------|----|------|
+-| `CLAUDE_CODE_DISABLE_AUTO_MEMORY` | `0` | 强制开启 |
+-| `CLAUDE_CODE_DISABLE_AUTO_MEMORY` | `1` | 强制关闭 |
+-| （未设置） | — | 默认启用 |
+-
+-```bash
+-# 禁用 Auto Memory
+-CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude
+-
+-# 强制启用
+-CLAUDE_CODE_DISABLE_AUTO_MEMORY=0 claude
+-```
+-
+-> settings.json 完整配置详解 → [[settings.json 配置详解]]
+-
+----
+-
+-## 九、关联文档
+-
+-[[Agent智能体]] · [[Claude Code 常用功能]] · [[Claude Code CLI 完整参考]] · [[Claude Code 会话管理]] · [[Claude Code 模型与推理设置]] · [[Claude MCP 使用指南]] · [[CLAUDE.md 使用指南]] · [[Subagents 完整指南]] · [[如何编写Skills]] · [[Skills 是什么]] · [[人工智能重要的六大概念体系]] · [[Git 入门教程]] · [[Git 命令速查]]
+-
+----
+-
+-## 参考资料
+-
+-### 官方
+-- [Claude Code 文档](https://code.claude.com/docs/en/overview)
+-- [What's New - 官方更新日志](https://code.claude.com/docs/en/whats-new)
+-- [Changelog](https://code.claude.com/docs/en/changelog)
+-- [GitHub 仓库](https://github.com/anthropics/claude-code)
+-- [Auto Mode 官方博客](https://www.anthropic.com/engineering/claude-code-auto-mode)
+-- [Subagents 官方博客](https://claude.com/blog/subagents-in-claude-code)
+-- [定制 Claude Code 官方博客](https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more)
+-
+-### 社区
+-- [claude-howto 学习指南](https://github.com/luongnv89/claude-howto)（41,000+ ⭐）
+-- [安装指南](https://www.morphllm.com/install-claude-code)
+-- [第三方 API 免登录配置](https://www.xugj520.cn/archives/windows-claude-code-api-setup-no-login.html)
+-
+-### 跳过认证
+-- [CC-Switch（可视化供应商切换）](https://github.com/farion1231/cc-switch)
+-- [settings.json 详解](https://blog.csdn.net/tirestay/article/details/158808038)
+-
+----
+-
+-## 更新记录
+-
+-| 日期 | 变更 |
+-|------|------|
+-| 2026-07-31 | 新增「国内网络安装」专题（0️⃣）：代理+官方安装器 / npm+npmmirror 镜像 / Homebrew / GitHub 加速 + 需放行域名表；纠正 npm「已废弃」为「官方仍支持」；Node.js 要求 v18+ → v22+（v2.1.198 起）；版本号更新至 v2.1.220；新增 npm 安装「native binary not installed」FAQ |
+-| 2026-07-31 | 新增 FAQ「npm 安装被 allow-scripts 拦截（postinstall 未执行）」：npm 11.16+ allowScripts 策略、全局安装放行用 `--allow-scripts=<pkg>` / `allow-scripts=<pkg>`；方案 B 增加交叉引用 |
+-| 2026-08-03 | 更新「跳过登录（免认证启动）」章节：新增官方 6 层认证优先级表、`hasCompletedOnboarding` 免首启引导、`claude setup-token` CI 长期 token；primaryApiKey 标记为旧方案已不可靠（官方已不列，v2.0.37+ 失效）；apiKeyHelper 补充 TTL / 失败报错 / 适用面；env 字段补充 `ANTHROPIC_BASE_URL` 副作用；CC-Switch 更新至 124K+ Star / v3.16.1 / 8 工具 |
+-| 2026-08-07 | 修正「三、配置文件」：`providers` / `defaultProvider` 为非官方写法、会被静默忽略，改为官方 `env`（`ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_MODEL`）方案；多平台切换改为 `--settings` 多文件 / CC-Switch / LiteLLM；版本号更新至 latest v2.1.224 / stable v2.1.220 |
+-| 2026-08-10 | 同步 2026-08 现状：默认模型 Claude Sonnet 5（原生 1M 上下文，促销 $2/$10 每 Mtok 至 2026-08-31）、默认 Opus 5；权限模式 Default 改名 Manual（`--permission-mode manual` / `"defaultMode": "manual"`）；补充 `/doctor`（= `/checkup`）、`/fork`（复制到新后台会话）、`/subtask`；`/review` 改为 `/code-review` 别名且不再自动运行；版本号更新至 v2.1.226 |
+-| 2026-09-04 | 更新「国内网络安装（重点）」：核实 npm 渠道仍官方同步发布（latest v2.1.260）、npmmirror 同步主包与平台子包；GitHub Releases 已附二进制与 `SHASUMS256.txt`；补充「安装 vs 运行」放行域名说明；刷新版本号/star 数（claude-howto 41K、CC-Switch v3.20.1 / 131K） |
+-| 2026-09-04 | 扩充「3️⃣ 前置依赖」：新增 Git / Node.js 分步安装说明（Windows / macOS / Linux 命令、国内镜像、验证命令、git 全局配置、npm 镜像切换交叉引用） |
++> [!note] 核验范围
++> 2026-12-24 对照官方文档核验了安装入口、认证入口、启动方式、权限模式和内置帮助；未在本机安装、登录或运行示例。原笔记中的第三方镜像、端点与具体网络配置未实测，不作为本篇推荐。
+--- /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code CLI 完整参考.md
++++ merge_draft.md
+@@ -1,837 +1,86 @@
+ ---
+-title: Claude Code CLI 完整参考
+-tags: [ai, 工具使用, cli, claude-code]
+-created: 2026-04-05
+-updated: 2026-08-10
+-status: updated
+-source_project: claude-code-tutorial
++title: Claude Code 从安装到完成第一个任务
++tags: [claude-code, cli, 入门]
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: claude-code-tutorial-consolidation
+ ---
+ 
+-# Claude Code CLI 完整参考
++# Claude Code：从安装到完成第一个任务
+ 
+-> [!info] 概述
+-> **一句话定义**：Claude Code CLI 是在终端中与 Claude 交互的命令行工具，支持交互式会话和脚本化自动化两种模式。
+-> **🎯 比喻**：就像一个住在终端里的 AI 编程助手，既能和你聊天对话，也能像 Unix 管道一样处理自动化任务。
+-> **版本**：Claude Code v2.1.226（2026-08-10）
++第一次用 Claude Code，不用先配置模型、插件或自动化。选一个自己熟悉的小项目，让它先读懂项目，再只改一行 README；最后你能说清改了什么、凭什么这样改，就算跑通了。
+ 
+-## 核心概念
++> [!tip] 把它当成坐在旁边的新同事
++> 你让新同事看哪个文件、要改到什么程度，越明确越好。CLI 是用终端文字命令操作 Claude Code 的界面；从项目目录启动，比在主目录里随口让它“看看我的项目”更容易控制范围。
+ 
+-### 是什么
++## 先分清两种输入
+ 
+-Claude Code CLI（Command Line Interface）是与 Claude Code 交互的主要方式，提供强大的选项来运行查询、管理会话、配置模型，并将 Claude 集成到开发工作流中。
++| 输入位置 | 例子 | 用途 |
++| --- | --- | --- |
++| 系统终端，还没进入 Claude Code | `claude --version`、`claude --permission-mode default` | 查看版本、启动一次会话 |
++| 已进入 Claude Code 的对话框 | 普通中文请求、`/help` | 描述任务、查看当前会话可用命令 |
+ 
+-### 为什么需要
++第一次先用**交互模式**：你能逐轮提问，并在需要时处理权限提示。`claude -p` 是执行一次请求后退出的非交互方式，适合之后写脚本，不是本次练习入口。参见 [CLI 参考](https://code.claude.com/docs/en/cli-reference)。
+ 
+-- **终端原生**：无需离开命令行即可使用 AI
+-- **脚本化**：支持管道操作，可集成到 CI/CD
+-- **灵活模式**：交互式 REPL 和非交互式 Print 模式
+-- **完整控制**：精细的权限、工具、模型配置
++## 动手实践：装好、读懂、改一处
+ 
+-### 通俗理解
++### 1. 安装并验证
+ 
+-**🎯 比喻**：
+-- **交互模式**：像和一个坐在旁边的程序员对话，多轮交流
+-- **Print 模式**：像 Unix 管道命令，输入→处理→输出，一锤子买卖
++从 [Anthropic 官方快速入门](https://code.claude.com/docs/en/quickstart#step-1-install-claude-code) 复制**与你的系统和终端匹配**的安装命令。Windows 的 PowerShell 和 CMD 是不同终端，不要把两套命令混用。安装结束后开一个新终端窗口：
+ 
+-**📦 架构图**：
+-```
+-┌─────────────────┐     "claude [options] [query]"     ┌──────────────────┐
+-│  User Terminal  │ ─────────────────────────────────▶ │ Claude Code CLI  │
+-└─────────────────┘                                    └──────────────────┘
+-                                                              │
+-                           ┌──────────────────────────────────┼──────────────────────────────────┐
+-                           │                                  │                                  │
+-                           ▼                                  ▼                                  ▼
+-                    ┌─────────────┐                    ┌─────────────┐                    ┌─────────────┐
+-                    │ REPL Mode   │                    │ Print Mode  │                    │  Resume     │
+-                    │ (Interactive)│                   │ (SDK/Script)│                    │  Session    │
+-                    └─────────────┘                    └─────────────┘                    └─────────────┘
+-                           │                                  │                                  │
+-                           └──────────────────────────────────┼──────────────────────────────────┘
+-                                                              ▼
+-                                                      ┌───────────────┐
+-                                                      │  Claude API   │
+-                                                      └───────────────┘
+-                                                              │
+-                                                              ▼
+-                                                      ┌───────────────┐
+-                                                      │    Output     │
+-                                                      │ text/json/    │
+-                                                      │ stream-json   │
+-                                                      └───────────────┘
++```bash
++claude --version
+ ```
+ 
+----
++看到版本号才算通过安装检查；这一步不能证明已经登录。首次进入 Claude Code 后按提示登录；团队统一管理的账号或云服务接入按管理员提供的方式配置。**跳过首启引导不等于完成身份验证**，遇到登录问题优先查 [官方认证说明](https://code.claude.com/docs/en/authentication)，不要从旧示例里复制令牌或登录状态配置。
+ 
+-## 两种核心模式
++### 2. 先让它读，不让它改
+ 
+-### 交互模式（Interactive Mode）
+-
+-**默认模式**，启动多轮对话会话。
++用一个可信、可检查改动的项目练习。进入目录后先用 `git status --short` 看工作区。如果 README 已有未提交的改动，不要清掉它们，换个干净的练习项目。把示例路径换成自己的项目目录：
+ 
+ ```bash
+-# 启动交互会话
+-claude
+-
+-# 带初始提示启动
+-claude "解释这个项目的认证流程"
+-
+-# 带命名启动
+-claude -n "auth-refactor" "开始重构认证模块"
++cd "你的项目目录"
++claude --permission-mode default
+ ```
+ 
+-**特点**：
+-- ✅ 多轮对话
+-- ✅ Tab 补全
+-- ✅ 历史记录
+-- ✅ 斜杠命令
+-- ✅ 实时交互
++这里显式选 **Manual（手动）** 模式；参数值里的 `default` 指该模式，不表示直接输入 `claude` 一定会进入手动模式，也不保证每次读取都会弹窗。启动后看一下界面显示的模式；碰到请求执行你没预料到的命令或访问其他目录时，先不批准。参见 [官方权限模式说明](https://code.claude.com/docs/en/permission-modes#which-mode-a-session-starts-in)。
+ 
+-### Print 模式（非交互）
++输入一条可以验收的请求：
+ 
+-**脚本化模式**，单次查询后退出。
++> 先只读当前项目的 README 和目录结构，不修改文件、不安装依赖。请说明这个项目做什么，并给出项目文档里写的启动方式。找不到就说找不到，不要猜。
++
++用 README 核对它给的路径和命令，不需要实际运行项目。如果它没找到启动方式，不凭猜测继续，让它说明查过哪些文件。
++
++### 3. 让它只改一处，再看差异
++
++选一个自己能验证的文档问题，例如 README 的项目简介少了一句用途说明。在同一会话提出：
++
++> 把你刚才确认的项目用途浓缩成一句话，只修改 README 的开头简介。不要改其他文件，也不要提交。完成后告诉我改了哪一段。
++
++回到系统终端，或另开一个位于同一项目目录的终端，检查结果（示例文件名为 `README.md`）：
+ 
+ ```bash
+-# 单次查询
+-claude -p "这个函数做什么的？"
+-
+-# 处理管道内容
+-cat error.log | claude -p "解释这个错误"
+-
+-# 链式处理
+-claude -p "列出待办事项" | grep "紧急"
++git status --short
++git diff -- README.md
+ ```
+ 
+-**特点**：
+-- ✅ 单次查询
+-- ✅ 可脚本化
+-- ✅ 支持管道
+-- ✅ JSON 输出
+-- ✅ 适合 CI/CD
++验收只问三件事：**是不是只改了允许的文件？内容有无事实错误？改动是否超出一处？** 对照第 2 步记下的文件状态；如果出现意外改动，先停下来确认，不急着提交。
+ 
+-**模式对比图**：
+-```
+-                    claude
+-                      │
+-          ┌───────────┴───────────┐
+-          │                       │
+-          ▼                       ▼
+-    ┌───────────┐           ┌───────────┐
+-    │  默认     │           │  -p 标志  │
+-    │ 交互模式  │           │ Print模式 │
+-    └───────────┘           └───────────┘
+-          │                       │
+-          ▼                       ▼
+-    ┌───────────┐           ┌───────────┐
+-    │多轮对话   │           │单次查询   │
+-    │Tab补全    │           │可脚本化   │
+-    │历史记录   │           │支持管道   │
+-    │斜杠命令   │           │JSON输出   │
+-    └───────────┘           └───────────┘
+-```
++## 卡住了再看：排错与进阶（新手可跳过）
+ 
+----
++| 现象 | 下一步 |
++| --- | --- |
++| 提示找不到 `claude` | 开新终端再试；仍失败就按 [安装排错](https://code.claude.com/docs/en/troubleshoot-install) 查安装路径与 PATH。PATH 是终端查找命令时会检查的目录清单。 |
++| 能看到版本号，但登录失败或下载超时 | 先按错误区分账号授权和网络问题；企业代理、证书和放行要求看 [官方网络配置](https://code.claude.com/docs/en/network-config)。优先走受支持的方式，不把旧镜像或本机代理端口当默认配置。 |
++| 想用 npm 或其他包管理器 | 只在有需要时看 [官方安装选项](https://code.claude.com/docs/en/setup#advanced-installation-options)，按对应渠道查依赖和更新方式；旧文里的 Node.js 要求不要套到所有安装方式。 |
++| 不确定当前有哪些命令 | 在会话里输入 `/help`。本文没重排完整命令表，常用快捷键和进阶参数仍可查下方原笔记。 |
+ 
+-## CLI 命令速查
++## 继续阅读
+ 
+-### 基础命令
++- [原入门指南：平台与网络安装排错](../../../../AI学习/Claude%20Code%20教程/01-入门/如何使用Claude%20code.md#七、常见问题与坑)——收录原有环境经验，历史命令不等同于官方建议。
++- [原 CLI 参考：标志、输出格式与脚本示例](../../../../AI学习/Claude%20Code%20教程/02-基础功能/Claude%20Code%20CLI%20完整参考.md)——查具体参数，不用现在全学。
++- [原常用功能：快捷键与组合用法](../../../../AI学习/Claude%20Code%20教程/02-基础功能/Claude%20Code%20常用功能.md)——按需查找，版本敏感条目对照当前版本和官方文档。
+ 
+-| 命令 | 描述 | 示例 |
+-|------|------|------|
+-| `claude` | 启动交互式 REPL | `claude` |
+-| `claude "query"` | 带初始提示启动 | `claude "解释这个项目"` |
+-| `claude -p "query"` | Print 模式，查询后退出 | `claude -p "解释这个函数"` |
+-| `cat file \| claude -p "query"` | 处理管道内容 | `cat logs.txt \| claude -p "解释"` |
+-| `claude -c` | 继续最近的对话 | `claude -c` |
+-| `claude -c -p "query"` | Print 模式继续 | `claude -c -p "检查类型错误"` |
+-| `claude -r "<session>" "query"` | 按ID或名称恢复会话 | `claude -r "auth-refactor" "完成这个PR"` |
+-| `claude update` | 更新到最新版本 | `claude update` |
+-
+-### 管理命令
+-
+-| 命令 | 描述 | 示例 |
+-|------|------|------|
+-| `claude mcp` | 配置 MCP 服务器 | 详见 MCP 文档 |
+-| `claude mcp serve` | 将 Claude Code 作为 MCP 服务器运行 | `claude mcp serve` |
+-| `claude agents` | 列出所有配置的子代理；会话内 `/status` 可查看会话类型（interactive / attached / unattended） | `claude agents` |
+-| `claude auto-mode defaults` | 打印自动模式默认规则（JSON） | `claude auto-mode defaults` |
+-| `claude remote-control` | 启动远程控制服务器 | `claude remote-control` |
+-| `claude plugin` | 管理插件（安装、启用、禁用） | `claude plugin install my-plugin` |
+-
+-### 认证命令
+-
+-| 命令 | 描述 | 示例 |
+-|------|------|------|
+-| `claude auth login` | 登录（支持 `--email`、`--sso`） | `claude auth login --email user@example.com` |
+-| `claude auth logout` | 登出当前账户 | `claude auth logout` |
+-| `claude auth status` | 检查认证状态（已登录返回0，未登录返回1） | `claude auth status` |
+-
+-> [!info] 📚 来源
+-> - [Claude Code 官方文档 - Quickstart](https://code.claude.com/docs/en/quickstart)
+-> - [GitHub - claude-howto CLI Reference](https://github.com/luongnv89/claude-howto/tree/main/10-cli)
+-
+----
+-
+-## 核心标志（Flags）
+-
+-### 会话管理
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `-p, --print` | Print 模式，非交互输出 | `claude -p "query"` |
+-| `-c, --continue` | 加载最近的对话 | `claude --continue` |
+-| `-r, --resume` | 按ID或名称恢复特定会话 | `claude --resume auth-refactor` |
+-| `-n, --name` | 会话显示名称 | `claude -n "auth-refactor"` |
+-| `--session-id` | 使用特定会话ID（UUID） | `claude --session-id "550e8400-..."` |
+-| `--fork-session` | 恢复时创建新会话 | `claude --resume abc123 --fork-session` |
+-
+-### 项目与工作区
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `-w, --worktree` | 在隔离的 git worktree 中启动 | `claude -w` |
+-| `--add-dir` | 添加额外的工作目录 | `claude --add-dir ../apps ../lib` |
+-| `--from-pr <number>` | 恢复与 GitHub PR 关联的会话 | `claude --from-pr 42` |
+-
+-### 远程与协作
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `--remote "task"` | 在 claude.ai 创建 Web 会话 | `claude --remote "实现 API"` |
+-| `--remote-control, --rc` | 带远程控制的交互会话 | `claude --rc` |
+-| `--teleport` | 在本地恢复 Web 会话 | `claude --teleport` |
+-| `--teammate-mode` | 代理团队显示模式 | `claude --teammate-mode tmux` |
+-
+-### 模式控制
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `--bare` | 最小模式（跳过 hooks、skills、plugins、MCP、auto memory、CLAUDE.md） | `claude --bare` |
+-| `--safe-mode` | 安全模式，禁用所有自定义项（排障用） | `claude --safe-mode` |
+-| `--enable-auto-mode` | 解锁自动权限模式（Pro/Enterprise 已默认可用） | `claude --enable-auto-mode` |
+-| `--disable-slash-commands` | 禁用所有 skills 和斜杠命令 | `claude --disable-slash-commands` |
+-| `--no-session-persistence` | 禁用会话保存（Print 模式） | `claude -p --no-session-persistence "query"` |
+-
+----
+-
+-## 模型配置
+-
+-### 模型选择标志
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `--model` | 设置模型（sonnet、opus、haiku 或完整名称） | `claude --model opus` |
+-| `--fallback-model` | 过载时自动回退模型 | `claude -p --fallback-model sonnet "query"` |
+-| `--agent` | 指定会话使用的代理 | `claude --agent my-custom-agent` |
+-| `--agents` | 通过 JSON 定义自定义子代理 | 详见代理配置 |
+-| `--effort` | 设置思考努力级别（low、medium、high、max） | `claude --effort high` |
+-
+-### 可用模型
+-
+-| 模型         | ID                  | 上下文窗口     | 说明            |
+-| ---------- | ------------------- | --------- | ------------- |
+-| Opus 4.8   | `claude-opus-4-8`   | 1M tokens | 最新默认（Max/Team Premium），支持 xhigh 努力级别 |
+-| Opus 4.7   | `claude-opus-4-7`   | 1M tokens | 最强大之一，支持 xhigh/max 努力级别 |
+-| Opus 4.6   | `claude-opus-4-6`   | 1M tokens | 支持 max 努力级别 |
+-| Sonnet 5   | `claude-sonnet-5`   | 1M tokens | 当前默认模型，平衡速度和能力 |
+-| Sonnet 4.6 | `claude-sonnet-4-6` | 1M tokens | 平衡速度和能力，支持 max |
+-| Haiku 4.5  | `claude-haiku-4-5`  | 1M tokens | 最快，适合快速任务 |
+-
+-### 模型选择示例
+-
+-```bash
+-# 使用简短名称
+-claude --model opus "设计缓存策略"
+-claude --model sonnet "实现这个功能"
+-claude --model haiku -p "格式化这个 JSON"
+-
+-# 使用 opusplan 别名（Opus 规划，Sonnet 执行）
+-claude --model opusplan "设计并实现 API 缓存层"
+-
+-# 使用完整模型名称
+-claude --model claude-sonnet-4-6-20250929 "审查这段代码"
+-
+-# 带回退配置
+-claude -p --model opus --fallback-model sonnet "分析架构"
+-```
+-
+-### 努力级别
+-
+-```bash
+-# 通过 CLI 标志设置
+-claude --effort high "复杂审查"
+-
+-# 通过斜杠命令设置
+-/effort high
+-
+-# 通过环境变量设置
+-export CLAUDE_CODE_EFFORT_LEVEL=high   # low, medium, high, xhigh, max
+-```
+-
+-> [!tip] 努力级别支持矩阵
+-> - **Opus 4.8**：low, medium, high, **xhigh**, max
+-> - **Opus 4.7**：low, medium, high, **xhigh**, max
+-> - **Opus 4.6 / Sonnet 5 / Sonnet 4.6**：low, medium, high, max
+-> - 在提示词中使用 "ultrathink" 可激活 max 级别深度推理
+-
+-> [!info] 📚 来源
+-> - [Claude Code 官方文档](https://code.claude.com/docs/en/overview)
+-> - [GitHub - claude-howto Models](https://github.com/luongnv89/claude-howto/tree/main/10-cli#models)
+-
+----
+-
+-## 系统提示词定制
+-
+-### 标志对比
+-
+-| 标志 | 行为 | 交互模式 | Print 模式 |
+-|------|------|---------|-----------|
+-| `--system-prompt` | 替换整个默认系统提示 | ✅ | ✅ |
+-| `--system-prompt-file` | 从文件加载提示 | ❌ | ✅ |
+-| `--append-system-prompt` | 追加到默认系统提示 | ✅ | ✅ |
+-
+-### 使用示例
+-
+-```bash
+-# 完全自定义角色
+-claude --system-prompt "你是一名资深安全工程师。专注于漏洞分析。"
+-
+-# 追加特定指令
+-claude --append-system-prompt "代码示例始终包含单元测试"
+-
+-# 从文件加载复杂提示（仅 Print 模式）
+-claude -p --system-prompt-file ./prompts/code-reviewer.txt "审查 main.py"
+-```
+-
+-> [!warning] 注意
+-> `--system-prompt-file` 仅在 Print 模式下可用。交互模式请使用 `--system-prompt` 或 `--append-system-prompt`。
+-
+----
+-
+-## 工具与权限管理
+-
+-### 权限标志
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `--tools` | 限制可用的内置工具 | `claude -p --tools "Bash,Edit,Read" "query"` |
+-| `--allowedTools` | 无需提示即可执行的工具 | `"Bash(git log:*)" "Read"` |
+-| `--disallowedTools` | 从上下文中移除的工具 | `"Bash(rm:*)" "Edit"` |
+-| `--dangerously-skip-permissions` | 跳过所有权限提示 | `claude --dangerously-skip-permissions` |
+-| `--permission-mode` | 以指定权限模式开始（`manual`、`acceptEdits`、`plan`、`auto` 等） | `claude --permission-mode manual` |
+-| `--permission-prompt-tool` | 用于权限处理的 MCP 工具 | `claude -p --permission-prompt-tool mcp_auth "query"` |
+-| `--enable-auto-mode` | 解锁自动权限模式 | `claude --enable-auto-mode` |
+-
+-> [!tip] 大白话：权限模式改名
+-> 原来的 `default`（默认）权限模式已改名为 `manual`（手动）。含义没变：不自动批准工具调用，每次需要时都会询问你。CLI 用 `--permission-mode manual`，settings.json 里对应 `"defaultMode": "manual"`。
+-
+-### 权限配置示例
+-
+-```bash
+-# 只读模式代码审查
+-claude --permission-mode plan "审查这个代码库"
+-
+-# 仅限安全工具
+-claude --tools "Read,Grep,Glob" -p "查找所有 TODO 注释"
+-
+-# 允许特定 git 命令无需提示
+-claude --allowedTools "Bash(git status:*)" "Bash(git log:*)"
+-
+-# 阻止危险操作
+-claude --disallowedTools "Bash(rm -rf:*)" "Bash(git push --force:*)"
+-
+-# 安全意识开发
+-claude --permission-mode plan \
+-  --tools "Read,Grep,Glob" \
+-  "审计这个代码库的安全漏洞"
+-
+-# 受限自动化
+-claude -p --max-turns 2 \
+-  --allowedTools "Read" "Glob" \
+-  "查找所有硬编码的凭证"
+-```
+-
+----
+-
+-## 输出格式
+-
+-### 输出标志
+-
+-| 标志 | 描述 | 选项 | 示例 |
+-|------|------|------|------|
+-| `--output-format` | 指定输出格式（Print 模式） | `text`, `json`, `stream-json` | `claude -p --output-format json "query"` |
+-| `--input-format` | 指定输入格式（Print 模式） | `text`, `stream-json` | `claude -p --input-format stream-json` |
+-| `--verbose` | 启用详细日志 | | `claude --verbose` |
+-| `--include-partial-messages` | 包含流式事件 | 需要 `stream-json` | `claude -p --output-format stream-json --include-partial-messages "query"` |
+-| `--json-schema` | 获取匹配 schema 的验证 JSON | | `claude -p --json-schema '{"type":"object"}' "query"` |
+-| `--max-budget-usd` | 最大花费预算；达到上限时停止后台子代理 | | `claude -p --max-budget-usd 5.00 "query"` |
+-| `--forward-subagent-text` | stream-json 模式下透传子代理文本 | 需要 `stream-json` | `claude -p --output-format stream-json --forward-subagent-text "query"` |
+-
+-### 输出格式示例
+-
+-```bash
+-# 纯文本（默认）
+-claude -p "解释这段代码"
+-
+-# JSON 格式（程序化使用）
+-claude -p --output-format json "列出 main.py 中的所有函数"
+-
+-# 流式 JSON（实时处理）
+-claude -p --output-format stream-json "生成一份长报告"
+-
+-# 带 schema 验证的结构化输出
+-claude -p --json-schema '{"type":"object","properties":{"bugs":{"type":"array"}}}' \
+-  "找出这段代码的 bug 并以 JSON 返回"
+-```
+-
+-### jq 解析示例
+-
+-```bash
+-# 提取特定字段
+-claude -p --output-format json "分析这段代码" | jq '.result'
+-
+-# 过滤数组元素
+-claude -p --output-format json "列出问题" | jq -r '.issues[] | select(.severity=="high")'
+-
+-# 转换为 CSV
+-claude -p --output-format json "列出函数" | jq -r '.functions[] | [.name, .lineCount] | @csv'
+-
+-# 条件处理
+-claude -p --output-format json "检查安全" | jq 'if .vulnerabilities | length > 0 then "不安全" else "安全" end'
+-```
+-
+----
+-
+-## 会话管理
+-
+-### 会话示例
+-
+-```bash
+-# 继续上次对话
+-claude -c
+-
+-# 恢复命名会话
+-claude -r "feature-auth" "继续实现登录功能"
+-
+-# 分叉会话进行实验
+-claude --resume feature-auth --fork-session "尝试替代方案"
+-
+-# 使用特定会话 ID
+-claude --session-id "550e8400-e29b-41d4-a716-446655440000" "继续"
+-```
+-
+-### 会话分叉（Fork）
+-
+-**用途**：
+-- 尝试替代实现而不丢失原始会话
+-- 并行实验不同方法
+-- 从成功的工作创建变体分支
+-- 测试破坏性更改而不影响主会话
+-
+-```bash
+-# 分叉会话尝试不同方法
+-claude --resume abc123 --fork-session "尝试替代实现"
+-
+-# 带自定义消息分叉
+-claude -r "feature-auth" --fork-session "测试不同架构"
+-```
+-
+-> [!info] 📚 来源
+-> - [GitHub - claude-howto Session Management](https://github.com/luongnv89/claude-howto/tree/main/10-cli#session-management)
+-
+----
+-
+-## 代理配置（Agents）
+-
+-### 代理 JSON 格式
+-
+-```json
+-{
+-  "agent-name": {
+-    "description": "必需：何时调用此代理",
+-    "prompt": "必需：代理的系统提示",
+-    "tools": ["可选", "工具", "数组"],
+-    "model": "可选：sonnet|opus|haiku"
+-  }
+-}
+-```
+-
+-**必需字段**：
+-- `description` - 何时使用此代理的自然语言描述
+-- `prompt` - 定义代理角色和行为的系统提示
+-
+-**可选字段**：
+-- `tools` - 可用工具数组（省略则继承所有）
+-- `model` - 使用的模型：`sonnet`、`opus` 或 `haiku`
+-
+-### 完整代理示例
+-
+-```json
+-{
+-  "code-reviewer": {
+-    "description": "专家代码审查员。代码更改后主动使用。",
+-    "prompt": "你是资深代码审查员。专注于代码质量、安全和最佳实践。",
+-    "tools": ["Read", "Grep", "Glob", "Bash"],
+-    "model": "sonnet"
+-  },
+-  "debugger": {
+-    "description": "错误和测试失败的调试专家。",
+-    "prompt": "你是调试专家。分析错误、识别根因并提供修复。",
+-    "tools": ["Read", "Edit", "Bash", "Grep"],
+-    "model": "opus"
+-  },
+-  "documenter": {
+-    "description": "生成指南的文档专家。",
+-    "prompt": "你是技术写作人员。创建清晰、全面的文档。",
+-    "tools": ["Read", "Write"],
+-    "model": "haiku"
+-  }
+-}
+-```
+-
+-### 代理命令示例
+-
+-```bash
+-# 内联定义自定义代理
+-claude --agents '{
+-  "security-auditor": {
+-    "description": "漏洞分析安全专家",
+-    "prompt": "你是安全专家。发现漏洞并建议修复。",
+-    "tools": ["Read", "Grep", "Glob"],
+-    "model": "opus"
+-  }
+-}' "审计这个代码库的安全问题"
+-
+-# 从文件加载代理
+-claude --agents "$(cat ~/.claude/agents.json)" "审查认证模块"
+-
+-# 与其他标志组合
+-claude -p --agents "$(cat agents.json)" --model sonnet "分析性能"
+-```
+-
+-### 代理优先级
+-
+-1. **CLI 定义**（`--agents` 标志）- 会话特定
+-2. **用户级别**（`~/.claude/agents/`）- 所有项目
+-3. **项目级别**（`.claude/agents/`）- 当前项目
+-
+-> [!note] 会话类型
+-> 在 `claude agents` 会话内输入 `/status` 可查看当前会话类型：`interactive`（交互式）、`attached`（附加式）或 `unattended`（无人值守）。
+-
+-> [!info] 📚 来源
+-> - [GitHub - claude-howto Agents Configuration](https://github.com/luongnv89/claude-howto/tree/main/10-cli#agents-configuration)
+-
+----
+-
+-## MCP 配置
+-
+-### MCP 标志
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `--mcp-config` | 从 JSON 加载 MCP 服务器 | `claude --mcp-config ./mcp.json` |
+-| `--strict-mcp-config` | 仅使用指定的 MCP 配置 | `claude --strict-mcp-config --mcp-config ./mcp.json` |
+-| `--channels` | 订阅 MCP 频道插件 | `claude --channels discord,telegram` |
+-
+-### MCP 示例
+-
+-```bash
+-# 加载 GitHub MCP 服务器
+-claude --mcp-config ./github-mcp.json "列出开放的 PR"
+-
+-# 严格模式 - 仅使用指定服务器
+-claude --strict-mcp-config --mcp-config ./production-mcp.json "部署到预发布环境"
+-```
+-
+-> [!tip] 详细说明
+-> 完整的 MCP 配置教程请参阅 [[Claude MCP 使用指南]]
+-
+----
+-
+-## 高级功能
+-
+-### 高级标志
+-
+-| 标志 | 描述 | 示例 |
+-|------|------|------|
+-| `--chrome` | 启用 Chrome 浏览器集成 | `claude --chrome` |
+-| `--no-chrome` | 禁用 Chrome 浏览器集成 | `claude --no-chrome` |
+-| `--ide` | 如果可用，自动连接 IDE | `claude --ide` |
+-| `--max-turns` | 限制代理轮次（非交互） | `claude -p --max-turns 3 "query"` |
+-| `--debug` | 启用带过滤的调试模式 | `claude --debug "api,mcp"` |
+-| `--enable-lsp-logging` | 启用详细 LSP 日志 | `claude --enable-lsp-logging` |
+-| `--betas` | API 请求的 Beta 头 | `claude --betas interleaved-thinking` |
+-| `--ax-screen-reader` | 屏幕阅读器模式（终端转线性纯文本，供 VoiceOver/NVDA 使用） | `claude --ax-screen-reader` |
+-| `--init` / `--init-only` | 运行初始化 hooks | `claude --init` |
+-| `--maintenance` | 运行维护 hooks 并退出 | `claude --maintenance` |
+-
+-### 高级示例
+-
+-```bash
+-# 限制自主操作
+-claude -p --max-turns 5 "重构这个模块"
+-
+-# 调试 API 调用
+-claude --debug "api" "测试查询"
+-
+-# 启用 IDE 集成
+-claude --ide "帮我处理这个文件"
+-```
+-
+----
+-
+-## 关键环境变量
+-
+-| 变量 | 描述 |
+-|------|------|
+-| `ANTHROPIC_API_KEY` | 认证 API 密钥 |
+-| `ANTHROPIC_MODEL` | 覆盖默认模型 |
+-| `ANTHROPIC_BASE_URL` | API 基础 URL（第三方平台） |
+-| `MAX_THINKING_TOKENS` | 设置扩展思考 token 预算 |
+-| `CLAUDE_CODE_EFFORT_LEVEL` | 设置努力级别（`low`/`medium`/`high`/`xhigh`/`max`） |
+-| `CLAUDE_CODE_SIMPLE` | 最小模式，由 `--bare` 标志设置 |
+-| `CLAUDE_CODE_DISABLE_AUTO_MEMORY` | 禁用自动 CLAUDE.md 更新 |
+-| `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` | 禁用后台任务执行 |
+-| `CLAUDE_CODE_ENABLE_TASKS` | 启用任务列表功能 |
+-| `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | 启用实验性代理团队 |
+-| `CLAUDE_CODE_SUBAGENT_MODEL` | 子代理执行的模型 |
+-| `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` | 后台子代理最大并发数（默认 20） |
+-| `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` | 子代理嵌套深度上限（设为 `1` 禁用嵌套） |
+-| `CLAUDE_CODE_DISABLE_1M_CONTEXT` | 对原生 1M 上下文模型强制 200K 自动压缩 |
+-| `CLAUDE_AX_SCREEN_READER` | 设为 `1` 启用屏幕阅读器模式 |
+-| `CLAUDE_CODE_DISABLE_MOUSE_CLICKS` | 禁用鼠标点击，仅保留滚轮 |
+-
+----
+-
+-## 高价值用例
+-
+-### 1. CI/CD 集成
+-
+-**GitHub Actions 示例**：
+-
+-```yaml
+-name: AI Code Review
+-
+-on: [pull_request]
+-
+-jobs:
+-  review:
+-    runs-on: ubuntu-latest
+-    steps:
+-      - uses: actions/checkout@v4
+-
+-      - name: Install Claude Code
+-        run: curl -fsSL https://claude.ai/install.sh | bash
+-
+-      - name: Run Code Review
+-        env:
+-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+-        run: |
+-          claude -p --output-format json \
+-            --max-turns 1 \
+-            "审查此 PR 的更改：
+-            - 安全漏洞
+-            - 性能问题
+-            - 代码质量
+-            以 JSON 输出，包含 'issues' 数组" > review.json
+-```
+-
+-### 2. 脚本管道
+-
+-```bash
+-# 分析错误日志
+-tail -1000 /var/log/app/error.log | claude -p "总结这些错误并建议修复"
+-
+-# 分析 git 历史
+-git log --oneline -50 | claude -p "总结最近的开发活动"
+-
+-# 审查特定文件
+-cat src/auth.ts | claude -p "审查这段认证代码的安全问题"
+-
+-# 生成文档
+-cat src/api/*.ts | claude -p "以 markdown 生成 API 文档"
+-```
+-
+-### 3. 批量处理
+-
+-```bash
+-# 处理多个文件
+-for file in src/*.ts; do
+-  echo "处理 $file..."
+-  claude -p --model haiku "总结这个文件：$(cat $file)" >> summaries.md
+-done
+-
+-# 批量代码审查
+-find src -name "*.py" -exec sh -c '
+-  echo "## $1" >> review.md
+-  cat "$1" | claude -p "简要代码审查" >> review.md
+-' _ {} \;
+-```
+-
+-### 4. JSON API 集成
+-
+-```bash
+-# 获取结构化分析
+-claude -p --output-format json \
+-  --json-schema '{"type":"object","properties":{"functions":{"type":"array"},"complexity":{"type":"string"}}}' \
+-  "分析 main.py 并返回函数列表和复杂度评级"
+-
+-# 脚本中使用
+-RESULT=$(claude -p --output-format json "这段代码安全吗？回答 {secure: boolean, issues: []}" < code.py)
+-if echo "$RESULT" | jq -e '.secure == false' > /dev/null; then
+-  echo "发现安全问题！"
+-  echo "$RESULT" | jq '.issues[]'
+-fi
+-```
+-
+----
+-
+-## 常用命令组合
+-
+-### 快速参考表
+-
+-| 用途 | 命令 |
+-|------|------|
+-| 快速代码审查 | `cat file \| claude -p "审查这个"` |
+-| 结构化输出 | `claude -p --output-format json "query"` |
+-| 安全探索 | `claude --permission-mode plan` |
+-| 带安全的自主模式 | `claude --enable-auto-mode --permission-mode auto` |
+-| CI/CD 集成 | `claude -p --max-turns 3 --output-format json` |
+-| 恢复工作 | `claude -r "session-name"` |
+-| 自定义模型 | `claude --model opus "复杂任务"` |
+-| 最小模式 | `claude --bare "快速查询"` |
+-| 预算限制 | `claude -p --max-budget-usd 2.00 "分析代码"` |
+-
+----
+-
+-## 故障排除
+-
+-### 命令未找到
+-
+-**问题**：`claude: command not found`
+-
+-**解决方案**：
+-```bash
+-# 安装 Claude Code
+-npm install -g @anthropic-ai/claude-code
+-
+-# 检查 PATH 包含 npm 全局 bin 目录
+-npm config get prefix
+-
+-# 尝试使用完整路径
+-npx claude
+-```
+-
+-### API Key 问题
+-
+-**问题**：认证失败
+-
+-**解决方案**：
+-```bash
+-# 设置 API Key
+-export ANTHROPIC_API_KEY=your-key
+-
+-# 检查密钥有效且有足够余额
+-# 验证密钥对请求模型的权限
+-```
+-
+-### 会话未找到
+-
+-**问题**：无法恢复会话
+-
+-**解决方案**：
+-- 列出可用会话查找正确的名称/ID
+-- 会话可能在一段时间不活动后过期
+-- 使用 `-c` 继续最近的会话
+-
+-### 输出格式问题
+-
+-**问题**：JSON 输出格式错误
+-
+-**解决方案**：
+-- 使用 `--json-schema` 强制结构
+-- 在提示中添加明确的 JSON 指令
+-- 使用 `--output-format json`（而非仅在提示中要求 JSON）
+-
+-### 权限被拒绝
+-
+-**问题**：工具执行被阻止
+-
+-**解决方案**：
+-- 检查 `--permission-mode` 设置
+-- 审查 `--allowedTools` 和 `--disallowedTools` 标志
+-- 使用 `--dangerously-skip-permissions` 进行自动化（谨慎使用）
+-
+----
+-
+-## 与其他概念的关系
+-
+-| 概念 | 关系 |
+-|:-----|:-----|
+-| [[如何使用Claude code]] | CLI 的安装配置基础 |
+-| [[Claude Code 常用功能]] | 功能速查手册 |
+-| [[Claude Code 会话管理]] | 会话管理详解 |
+-| [[Claude MCP 使用指南]] | MCP 协议配置 |
+-| [[Skills 是什么]] | Skills 技能系统 |
+-| [[Claude Code Subagents 完整指南]] | 自定义代理创建 |
+-| [[CLAUDE.md 使用指南]] | 项目级配置 |
+-
+----
+-
+-## 个人笔记
+-
+-> [!personal] 💡 我的理解与感悟
+-> （此处记录个人学习心得，更新时会被保留）
+-
+----
+-
+-## 学习路线图
+-
+-### 10 模块完整学习路径
+-
+-| 顺序 | 模块 | 难度 | 时间 | 命令 |
+-|------|------|------|------|------|
+-| 1 | [Slash Commands](https://github.com/luongnv89/claude-howto/tree/main/01-slash-commands) | 初级 | 30 min | `cp 01-slash-commands/*.md .claude/commands/` |
+-| 2 | [Memory](https://github.com/luongnv89/claude-howto/tree/main/02-memory) | 初级+ | 45 min | `cp 02-memory/project-CLAUDE.md ./CLAUDE.md` |
+-| 3 | [Checkpoints](https://github.com/luongnv89/claude-howto/tree/main/08-checkpoints) | 中级 | 45 min | 自动启用 |
+-| 4 | [CLI Basics](https://github.com/luongnv89/claude-howto/tree/main/10-cli) | 初级+ | 30 min | 本文档 |
+-| 5 | [Skills](https://github.com/luongnv89/claude-howto/tree/main/03-skills) | 中级 | 1 hour | `cp -r 03-skills/code-review ~/.claude/skills/` |
+-| 6 | [Hooks](https://github.com/luongnv89/claude-howto/tree/main/06-hooks) | 中级 | 1 hour | `cp 06-hooks/*.sh ~/.claude/hooks/` |
+-| 7 | [MCP](https://github.com/luongnv89/claude-howto/tree/main/05-mcp) | 中级+ | 1 hour | `claude mcp add ...` |
+-| 8 | [Subagents](https://github.com/luongnv89/claude-howto/tree/main/04-subagents) | 中级+ | 1.5 hours | `cp 04-subagents/*.md .claude/agents/` |
+-| 9 | [Advanced Features](https://github.com/luongnv89/claude-howto/tree/main/09-advanced-features) | 高级 | 2-3 hours | 配置 `settings.json` |
+-| 10 | [Plugins](https://github.com/luongnv89/claude-howto/tree/main/07-plugins) | 高级 | 2 hours | `/plugin install ...` |
+-
+-**总学习时间**: 11-13 小时
+-
+-> [!info] 📚 完整路线图
+-> - [LEARNING-ROADMAP.md](https://github.com/luongnv89/claude-howto/blob/main/LEARNING-ROADMAP.md) - 详细学习路径
+-> - [CATALOG.md](https://github.com/luongnv89/claude-howto/blob/main/CATALOG.md) - 功能完整目录
+-
+-## 参考资料
+-
+-### 官方资源
+-- [Claude Code 官方文档](https://code.claude.com/docs/en/overview) - 完整技术文档
+-- [Claude Code Quickstart](https://code.claude.com/docs/en/quickstart) - 快速入门指南
+-- [anthropics/claude-code - GitHub](https://github.com/anthropics/claude-code) - 官方仓库
+-
+-### 社区资源
+-- [claude-howto GitHub](https://github.com/luongnv89/claude-howto) - 21,800+ stars 完整学习指南
+-  - [10-CLI](https://github.com/luongnv89/claude-howto/tree/main/10-cli) - CLI 参考指南
+-  - [LEARNING-ROADMAP.md](https://github.com/luongnv89/claude-howto/blob/main/LEARNING-ROADMAP.md) - 学习路线图
+-  - [CATALOG.md](https://github.com/luongnv89/claude-howto/blob/main/CATALOG.md) - 功能目录
+-- [Claude Code CLI: The Complete Guide](https://blakecrosley.com/guides/claude-code) - 社区完整指南
+-
+-### 相关文档
+-- [[如何使用Claude code]]
+-- [[Claude Code 常用功能]]
+-- [[Claude Code 会话管理]]
+-- [[Claude MCP 使用指南]]
+-
+----
+-
+-## 更新记录
+-
+-| 日期 | 变更摘要 |
+-|------|---------|
+-| 2026-08-10 | 同步 Claude Code v2.1.226：权限模式 `default` 改名 `manual`（`--permission-mode manual`）；新增 `--ax-screen-reader`、`--forward-subagent-text` 标志并更新 `--max-budget-usd`（达到上限停止后台子代理）；新增 5 个环境变量（`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` 默认 20、`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` 禁用嵌套、`CLAUDE_CODE_DISABLE_1M_CONTEXT`、`CLAUDE_AX_SCREEN_READER=1`、`CLAUDE_CODE_DISABLE_MOUSE_CLICKS`）；`claude agents` 会话内 `/status` 显示会话类型（interactive / attached / unattended）。 |
++> [!note] 核验范围
++> 2026-12-24 对照官方文档核验了安装入口、认证入口、启动方式、权限模式和内置帮助；未在本机安装、登录或运行示例。原笔记中的第三方镜像、端点与具体网络配置未实测，不作为本篇推荐。
+--- /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 常用功能.md
++++ merge_draft.md
+@@ -1,644 +1,86 @@
+ ---
+-title: Claude Code 常用功能
+-tags: ["claude", "ai", "工具使用", "claude-code"]
+-updated: 2026-08-10
+-status: updated
+-source_project: claude-code-tutorial
++title: Claude Code 从安装到完成第一个任务
++tags: [claude-code, cli, 入门]
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: claude-code-tutorial-consolidation
+ ---
+ 
+-# Claude Code 常用功能
++# Claude Code：从安装到完成第一个任务
+ 
+-> [!info] 文档定位
+-> **本文档是功能速查手册** - 快速查找常用命令和操作。完整安装配置指南请参阅 [[如何使用Claude code]]
++第一次用 Claude Code，不用先配置模型、插件或自动化。选一个自己熟悉的小项目，让它先读懂项目，再只改一行 README；最后你能说清改了什么、凭什么这样改，就算跑通了。
+ 
+-> [!info] 概述
+-> **Claude Code 是开发者的智能助手 CLI** - 集成了文件操作、代码编辑、Git 管理、任务追踪等功能，让你在终端中直接使用 Claude 进行软件工程任务。
++> [!tip] 把它当成坐在旁边的新同事
++> 你让新同事看哪个文件、要改到什么程度，越明确越好。CLI 是用终端文字命令操作 Claude Code 的界面；从项目目录启动，比在主目录里随口让它“看看我的项目”更容易控制范围。
+ 
+-## CLI 启动模式 🚀
++## 先分清两种输入
+ 
+-Claude Code 有三种使用模式，适用不同场景：
++| 输入位置 | 例子 | 用途 |
++| --- | --- | --- |
++| 系统终端，还没进入 Claude Code | `claude --version`、`claude --permission-mode default` | 查看版本、启动一次会话 |
++| 已进入 Claude Code 的对话框 | 普通中文请求、`/help` | 描述任务、查看当前会话可用命令 |
+ 
+-| 模式 | 命令 | 特点 | 适用场景 |
+-|------|------|------|----------|
+-| **交互模式** | `claude` | 保持对话，有上下文 | 日常开发、多轮对话 |
+-| **单次执行** | `claude "query"` | 执行完自动退出 | 快速查询、脚本调用 |
+-| **打印模式** | `claude -p "query"` | 输出纯文本，可管道 | CI/CD、数据处理 |
++第一次先用**交互模式**：你能逐轮提问，并在需要时处理权限提示。`claude -p` 是执行一次请求后退出的非交互方式，适合之后写脚本，不是本次练习入口。参见 [CLI 参考](https://code.claude.com/docs/en/cli-reference)。
++
++## 动手实践：装好、读懂、改一处
++
++### 1. 安装并验证
++
++从 [Anthropic 官方快速入门](https://code.claude.com/docs/en/quickstart#step-1-install-claude-code) 复制**与你的系统和终端匹配**的安装命令。Windows 的 PowerShell 和 CMD 是不同终端，不要把两套命令混用。安装结束后开一个新终端窗口：
+ 
+ ```bash
+-# 交互模式 - 最常用
+-claude
+-claude "解释这个项目"          # 带初始提示启动
+-
+-# 单次执行 - 执行完退出
+-claude "分析 auth.js 的安全问题" > review.txt
+-
+-# 打印模式 - 适合管道处理
+-claude -p "生成10条测试数据" | jq '.users'
+-cat logs.txt | claude -p "分析错误原因"
+-
+-# 常用启动参数
+-claude -c                      # 继续上次对话
+-claude -r "session-id"         # 恢复指定会话
+-claude --model opus            # 指定模型
+-claude --add-dir ../lib        # 添加额外目录
+-claude --permission-mode manual  # 权限模式：manual / acceptEdits / plan / bypassPermissions
++claude --version
+ ```
+ 
+-> [!tip] 权限模式（大白话）
+-> 权限模式决定 Claude 干活时「哪些操作直接做、哪些要问你」。2026-07 起，原来的 **Default** 模式改名为 **Manual**：
+-> - CLI：`claude --permission-mode manual`
+-> - settings.json：`"defaultMode": "manual"`
+-> - 常用模式：`manual`（逐次询问）、`acceptEdits`（自动接受文件编辑）、`plan`（只规划不执行）、`bypassPermissions`（跳过全部确认）
+-> - 会话中按 `Shift + Tab` 可快速切换权限模式
++看到版本号才算通过安装检查；这一步不能证明已经登录。首次进入 Claude Code 后按提示登录；团队统一管理的账号或云服务接入按管理员提供的方式配置。**跳过首启引导不等于完成身份验证**，遇到登录问题优先查 [官方认证说明](https://code.claude.com/docs/en/authentication)，不要从旧示例里复制令牌或登录状态配置。
+ 
+-### 安装快速参考
++### 2. 先让它读，不让它改
++
++用一个可信、可检查改动的项目练习。进入目录后先用 `git status --short` 看工作区。如果 README 已有未提交的改动，不要清掉它们，换个干净的练习项目。把示例路径换成自己的项目目录：
+ 
+ ```bash
+-# Slash Commands - 15 分钟
+-mkdir -p .claude/commands
+-cp 01-slash-commands/*.md .claude/commands/
+-
+-# Memory - 15 分钟
+-cp 02-memory/project-CLAUDE.md ./CLAUDE.md
+-
+-# Skills - 15 分钟
+-cp -r 03-skills/code-review ~/.claude/skills/
+-
+-# Subagents - 15 分钟
+-cp 04-subagents/*.md .claude/agents/
+-
+-# MCP - 需要配置环境变量
+-export GITHUB_TOKEN="your_token"
+-claude mcp add github -- npx -y @modelcontextprotocol/server-github
+-
+-# Hooks - 15 分钟
+-mkdir -p ~/.claude/hooks
+-cp 06-hooks/*.sh ~/.claude/hooks/
+-chmod +x ~/.claude/hooks/*.sh
+-
+-# Plugins
+-/plugin install pr-review
+-
+-# Checkpoints - 自动启用，配置见 08-checkpoints/
+-# Advanced Features - 配置 settings.json，见 09-advanced-features/
++cd "你的项目目录"
++claude --permission-mode default
+ ```
+ 
+-> [!info] 📚 来源
+-> - [claude-howto - Installation Quick Reference](https://github.com/luongnv89/claude-howto#installation-quick-reference)
++这里显式选 **Manual（手动）** 模式；参数值里的 `default` 指该模式，不表示直接输入 `claude` 一定会进入手动模式，也不保证每次读取都会弹窗。启动后看一下界面显示的模式；碰到请求执行你没预料到的命令或访问其他目录时，先不批准。参见 [官方权限模式说明](https://code.claude.com/docs/en/permission-modes#which-mode-a-session-starts-in)。
+ 
+-## 快捷键速查 ⌨️
++输入一条可以验收的请求：
+ 
+-| 快捷键 | 功能 |
+-|--------|------|
+-| `Tab` | 切换扩展思考模式 |
+-| `Shift + Tab` | 切换权限模式 |
+-| `Esc + Esc` | 打开 Rewind 回滚菜单 |
+-| `Ctrl + C` | 中断当前操作 |
+-| `Ctrl + D` | 退出会话 |
+-| `Ctrl + L` | 清屏（不清除对话） |
+-| `Ctrl + R` | 搜索历史输入 |
+-| `Ctrl + V` | 粘贴图片给 AI 分析 |
+-| `Ctrl + B` | 将任务移到后台 |
+-| `↑ / ↓` | 浏览历史命令 |
++> 先只读当前项目的 README 和目录结构，不修改文件、不安装依赖。请说明这个项目做什么，并给出项目文档里写的启动方式。找不到就说找不到，不要猜。
+ 
+-## 功能特性总览 📊
++用 README 核对它给的路径和命令，不需要实际运行项目。如果它没找到启动方式，不凭猜测继续，让它说明查过哪些文件。
+ 
+-### 功能对比表
++### 3. 让它只改一处，再看差异
+ 
+-| 功能 | 调用方式 | 持久化 | 最佳适用场景 | 学习难度 |
+-|------|----------|--------|--------------|----------|
+-| **Slash Commands** | 手动 (`/cmd`) | 仅会话 | 快速快捷操作 | ⭐ 简单 |
+-| **Memory** | 自动加载 | 跨会话 | 长期项目学习 | ⭐ 简单 |
+-| **Skills** | 自动触发 | 文件系统 | 自动化工作流 | ⭐⭐ 中等 |
+-| **Subagents** | 自动委托 | 独立上下文 | 任务分发 | ⭐⭐ 中等 |
+-| **MCP Protocol** | 自动查询 | 实时 | 外部数据访问 | ⭐⭐⭐ 进阶 |
+-| **Hooks** | 事件触发 | 配置 | 自动化与验证 | ⭐⭐⭐ 进阶 |
+-| **Plugins** | 单条命令 | 全部功能 | 完整解决方案 | ⭐⭐⭐⭐ 高级 |
+-| **Checkpoints** | 手动/自动 | 会话级 | 安全实验 | ⭐ 简单 |
+-| **Planning Mode** | 手动/自动 | 规划阶段 | 复杂实现 | ⭐⭐ 中等 |
+-| **Background Tasks** | 手动 | 任务期间 | 长时间操作 | ⭐⭐ 中等 |
++选一个自己能验证的文档问题，例如 README 的项目简介少了一句用途说明。在同一会话提出：
+ 
+-### 使用场景与功能组合
++> 把你刚才确认的项目用途浓缩成一句话，只修改 README 的开头简介。不要改其他文件，也不要提交。完成后告诉我改了哪一段。
+ 
+-| 使用场景 | 功能组合 | 说明 |
+-|----------|----------|------|
+-| **自动化代码审查** | Slash Commands + Subagents + Memory + MCP | `/review-pr` 触发代码审查工作流 |
+-| **团队入职培训** | Memory + Slash Commands + Plugins | 共享项目规范，快速上手 |
+-| **CI/CD 自动化** | CLI Reference + Hooks + Background Tasks | 集成到流水线自动执行 |
+-| **文档生成** | Skills + Subagents + Plugins | 自动创建 API 文档 |
+-| **安全审计** | Subagents + Skills + Hooks (只读模式) | 安全聚焦的代码审查 |
+-| **DevOps 流水线** | Plugins + MCP + Hooks + Background Tasks | 部署与监控自动化 |
+-| **复杂重构** | Checkpoints + Planning Mode + Hooks | 安全的多文件重构 |
++回到系统终端，或另开一个位于同一项目目录的终端，检查结果（示例文件名为 `README.md`）：
+ 
+-> [!info] 📚 来源
+-> - [claude-howto - 功能对比](https://github.com/luongnv89/claude-howto#quick-navigation--all-features)
+-
+-## 核心功能 💡
+-
+-### 文件操作
+-
+-**是什么**：直接读取、编辑、写入代码文件
+-
+-**为什么需要**：
+-- 无需手动编辑文件
+-- 精确修改代码片段
+-- 批量处理多个文件
+-
+-**常用工具**：
+-| 工具 | 功能 | 示例 |
+-|------|------|------|
+-| Read | 读取文件 | `读取 src/app.js` |
+-| Edit | 精确替换文本 | `将 console.log 替换为 logger.info` |
+-| Write | 创建/覆写文件 | `创建 config.yaml` |
+-
+-### 代码搜索
+-
+-**是什么**：快速定位代码和文件
+-
+-**为什么需要**：
+-- 高效查找相关代码
+-- 理解项目结构
+-- 定位问题所在
+-
+-**搜索方式**：
+-- **Glob** - 按模式匹配文件：`**/*.js`
+-- **Grep** - 搜索文件内容：`grep "TODO"`
+-
+-### Git 集成
+-
+-**是什么**：自动化代码提交流程
+-
+-**为什么需要**：
+-- 自动生成 commit 消息
+-- 智能添加相关文件
+-- 遵循仓库提交风格
+-
+-**常用操作**：
+ ```bash
+-/commit                    # 创建提交
+-/commit -m "修复bug"       # 指定消息
++git status --short
++git diff -- README.md
+ ```
+ 
+-### Checkpoint/Rewind 回滚机制 ⭐
++验收只问三件事：**是不是只改了允许的文件？内容有无事实错误？改动是否超出一处？** 对照第 2 步记下的文件状态；如果出现意外改动，先停下来确认，不急着提交。
+ 
+-**是什么**：Claude Code 的"时光机"功能，可以回退到之前的代码和对话状态
++## 卡住了再看：排错与进阶（新手可跳过）
+ 
+-**为什么需要**：
+-- AI 改坏了代码，想撤回
+-- 尝试不同方案，不满意就重来
+-- 对话跑偏了，想重置 AI 记忆
++| 现象 | 下一步 |
++| --- | --- |
++| 提示找不到 `claude` | 开新终端再试；仍失败就按 [安装排错](https://code.claude.com/docs/en/troubleshoot-install) 查安装路径与 PATH。PATH 是终端查找命令时会检查的目录清单。 |
++| 能看到版本号，但登录失败或下载超时 | 先按错误区分账号授权和网络问题；企业代理、证书和放行要求看 [官方网络配置](https://code.claude.com/docs/en/network-config)。优先走受支持的方式，不把旧镜像或本机代理端口当默认配置。 |
++| 想用 npm 或其他包管理器 | 只在有需要时看 [官方安装选项](https://code.claude.com/docs/en/setup#advanced-installation-options)，按对应渠道查依赖和更新方式；旧文里的 Node.js 要求不要套到所有安装方式。 |
++| 不确定当前有哪些命令 | 在会话里输入 `/help`。本文没重排完整命令表，常用快捷键和进阶参数仍可查下方原笔记。 |
+ 
+-**核心概念**：
+-> Checkpoint 就像游戏的"自动存档点" —— 每次你发送提示后，Claude 会自动创建一个快照，保存当前代码状态和对话记忆。
++## 继续阅读
+ 
+-#### 如何触发回滚
++- [原入门指南：平台与网络安装排错](../../../../AI学习/Claude%20Code%20教程/01-入门/如何使用Claude%20code.md#七、常见问题与坑)——收录原有环境经验，历史命令不等同于官方建议。
++- [原 CLI 参考：标志、输出格式与脚本示例](../../../../AI学习/Claude%20Code%20教程/02-基础功能/Claude%20Code%20CLI%20完整参考.md)——查具体参数，不用现在全学。
++- [原常用功能：快捷键与组合用法](../../../../AI学习/Claude%20Code%20教程/02-基础功能/Claude%20Code%20常用功能.md)——按需查找，版本敏感条目对照当前版本和官方文档。
+ 
+-```bash
+-# 方式一：命令
+-/rewind
+-
+-# 方式二：快捷键（推荐，更快）
+-Esc + Esc（连按两下 Esc）
+-```
+-
+-#### 三种回滚模式
+-
+-| 模式 | 效果 | 适用场景 |
+-|------|------|----------|
+-| **仅代码** | 代码回滚，AI 记忆保留 | 代码改坏了，但 AI 理解你的意图 |
+-| **仅对话** | 代码保留，AI 记忆重置 | 对话跑偏了，代码没问题 |
+-| **代码和对话** | 完全回到过去 | 彻底推倒重来 |
+-
+-#### 实战演示
+-
+-**场景一：代码改坏了，保留理解**
+-```bash
+-你: "把 AuthService 重构成依赖注入模式"
+-Claude: [修改了 4 个文件，报错了]
+-
+-# 回滚代码，保留对话
+-/rewind → 选择重构前 → 选择 "仅代码"
+-
+-# AI 还知道你想做依赖注入，换个方式实现
+-你: "这次一步一步来，先只改 AuthService.java"
+-```
+-
+-**场景二：对话跑偏，重置记忆**
+-```bash
+-# Claude 一直在提你拒绝的方案（比如 Redis）
+-你: "不用 Redis，就用 MySQL"
+-Claude: "好的，那我们加个 Redis 备用..."
+-
+-# 回滚对话，保留代码
+-/rewind → 选择跑偏前 → 选择 "仅对话"
+-
+-# AI "忘记" 之前的对话，不会再提 Redis
+-你: "继续优化，只用 MySQL"
+-```
+-
+-**场景三：探索式重构，无畏试错**
+-```bash
+-你: "把所有 Controller 改成 WebFlux 响应式"
+-Claude: [15分钟改完 8 个文件]
+-你: "太复杂了，不要这个方案"
+-
+-# 完全回滚
+-/rewind → 选择开始前 → 选择 "代码和对话"
+-
+-# 瞬间回到原点，换方案
+-你: "这次用装饰器模式实现..."
+-```
+-
+-#### 重要限制 ⚠️
+-
+-| 会跟踪 ✅ | 不会跟踪 ❌ |
+-|----------|------------|
+-| Claude 通过编辑工具修改的文件 | Bash 命令（`rm`、`mv`、`cp`） |
+-| 当前会话内的修改 | 外部工具（VS Code、终端）的修改 |
+-
+-```bash
+-# ❌ 无法通过 checkpoint 回滚
+-! rm -rf dist/           # Bash 删除
+-! mv old.js new.js       # Bash 移动
+-
+-# ✅ 可以回滚
+-"帮我修改 auth.js"       # Claude 编辑工具
+-```
+-
+-#### Checkpoint vs Git
+-
+-| 特性 | Checkpoint | Git |
+-|------|------------|-----|
+-| 创建方式 | 自动（每次对话） | 手动 commit |
+-| 回滚速度 | 秒级 | 需手动操作 |
+-| AI 记忆 | ✅ 同步回滚 | ❌ 只回滚代码 |
+-| 持久性 | 30 天后清理 | 永久保存 |
+-
+-**最佳实践**：两者配合使用
+-```bash
+-# 开始新功能 → Git 存档
+-git commit -m "开始做用户偏好设置"
+-
+-# Claude 干活（自动创建 checkpoints）
+-
+-# 中途改坏了 → Checkpoint 快速回滚
+-/rewind
+-
+-# 功能完成 → Git 存档
+-git commit -m "完成用户偏好设置"
+-```
+-
+-### Extended Thinking 扩展思考 ⭐
+-
+-**是什么**：让 Claude "想得更久"，展示完整推理过程，适合复杂任务
+-
+-**如何触发**：
+-```bash
+-# 方法一：按 Tab 键切换
+-
+-# 方法二：在提示词中使用关键词
+-think              # ~1,500 tokens，5-10秒
+-think hard         # ~3,000 tokens，10-20秒
+-think harder       # ~8,000 tokens，20-30秒
+-ultrathink         # ~16,000 tokens，30-60秒
+-```
+-
+-**使用场景**：
+-```bash
+-# 一般分析
+-"think about how to optimize this database query"
+-
+-# 复杂推理
+-"think hard about the authentication system architecture"
+-
+-# 架构决策
+-"ultrathink this microservice migration strategy"
+-```
+-
+-> [!tip] 建议
+-> 简单语法查询无需开启扩展思考，避免浪费 Token
+-
+-### CLAUDE.md 项目记忆文件
+-
+-**是什么**：项目级别的"说明书"，Claude 每次启动都会自动读取
+-
+-**如何创建**：
+-```bash
+-/init    # 自动分析项目并生成 CLAUDE.md
+-```
+-
+-**文件结构示例**：
+-```markdown
+-# 项目说明
+-- 技术栈：React + TypeScript
+-- 包管理器：pnpm
+-
+-## 代码规范
+-- 使用 ES modules
+-- 函数命名：camelCase
+-- 组件命名：PascalCase
+-
+-## 测试要求
+-- 单元测试：Jest
+-- 覆盖率 > 80%
+-
+-## Git 工作流
+-- 分支命名：feature/功能名
+-- 提交信息：中文描述
+-```
+-
+-**记忆文件层级**：
+-| 位置 | 作用范围 |
+-|------|----------|
+-| `~/.claude/CLAUDE.md` | 全局（所有项目） |
+-| `./CLAUDE.md` | 项目级 |
+-| `./CLAUDE.local.md` | 本地（不提交 Git） |
+-
+-## 操作步骤
+-
+-### 基本工作流
+-
+-#### 修复 Bug
+-```bash
+-# 1. 描述问题
+-"登录功能报错，错误信息是 'Invalid token'"
+-
+-# 2. Claude 会自动
+-# - 读取相关代码
+-# - 分析问题
+-# - 提出修复方案
+-# - 实施修复
+-
+-# 3. 验证
+-"运行测试确保修复有效"
+-```
+-
+-#### 添加新功能
+-```bash
+-# 1. 进入规划模式
+-/plan
+-
+-# 2. Claude 分析
+-# - 探索代码库
+-# - 设计方案
+-# - 提交计划
+-
+-# 3. 确认后执行
+-"按照计划实现"
+-
+-# 4. 提交更改
+-/commit
+-```
+-
+-#### 代码审查
+-```bash
+-# 方式一：使用命令
+-/review-pr 123
+-
+-# 方式二：直接贴代码
+-"帮我审查这段代码的质量"
+-```
+-
+-### Slash 命令速查
+-
+-> [!tip] 新交互细节
+-> - **Slash / Skill 叠加**：可连续加载最多 5 个前置，如 `/skill-a /skill-b do XYZ`
+-> - **emoji 短码补全**：输入 `:thumbsup:` 会自动补全成 👍
+-> - **会话类型**：`/status` 现在会显示会话类型（interactive / attached / unattended）
+-
+-**基础操作**：
+-| 命令 | 功能 | 使用场景 |
+-|------|------|----------|
+-| `/help` | 显示所有可用命令 | 查看帮助信息 |
+-| `/clear` | 清空对话历史 | 切换到全新任务 |
+-| `/compact` | 压缩对话，保留摘要 | 对话太长时节省 Token |
+-| `/exit` | 退出 Claude Code | 结束工作 |
+-
+-**项目与上下文**：
+-| 命令 | 功能 | 使用场景 |
+-|------|------|----------|
+-| `/init` | 生成 CLAUDE.md 项目文档 | 新项目首次接入 |
+-| `/memory` | 编辑项目记忆文件 | 修改项目规则 |
+-| `/context` | 可视化上下文占用 | 检查"脑容量"使用 |
+-| `/add-dir <路径>` | 添加额外工作目录 | 多模块项目 |
+-| `/resume` | 恢复之前的会话 | 继续中断的任务 |
+-
+-**代码与 Git**：
+-| 命令 | 功能 | 使用场景 |
+-|------|------|----------|
+-| `/commit` | 创建 git commit | 提交代码变更 |
+-| `/review` | 审查当前代码变更（`/code-review` 的别名，不会自动运行，需手动调用） | 代码审查 |
+-| `/review-pr` | 审查 Pull Request | PR 代码审查 |
+-| `/rewind` | 回滚到之前状态 | 撤销 AI 的错误修改 |
+-
+-**系统与监控**：
+-| 命令 | 功能 | 使用场景 |
+-|------|------|----------|
+-| `/cost` | 查看 Token 和费用 | 成本控制 |
+-| `/status` | 查看模型和账户状态 | 检查配置 |
+-| `/doctor` | 全量环境体检（`/checkup` 为别名） | 排查问题、清理配置 |
+-| `/model` | 切换 AI 模型 | 更换模型 |
+-| `/permissions` | 权限管理 | 控制操作需确认 |
+-
+-**高级功能**：
+-| 命令 | 功能 | 使用场景 |
+-|------|------|----------|
+-| `/plan` | 进入规划模式 | 复杂任务预先规划 |
+-| `/agents` | 管理后台子智能体 | 并行任务 |
+-| `/subtask` | 在会话内启动子代理 | 会话内任务拆分 |
+-| `/fork` | 把当前对话复制到新后台会话 | 并行分支任务 |
+-| `/mcp` | 管理 MCP 服务 | 扩展能力 |
+-| `/hooks` | 查看当前配置的 Hook | 查看自动化规则 |
+-| `/cd` | 切换工作目录（不重建缓存） | 多模块项目 |
+-| `/code-review` | 报告正确性错误（作为后台子代理运行，需手动触发），`--fix` 直接修复 | 代码审查 |
+-| `/usage` | 查看配额使用明细 | 成本追溯 |
+-| `/effort` | 设置努力级别 | 控制推理深度 |
+-| `/fast` | 切换速度优化模式 | 快速迭代 |
+-| `/goal` | 保持工作直到完成 | 长任务自动执行 |
+-| `/todos` | 跨会话任务列表 | 项目管理 |
+-
+-> [!tip] Hook 详解
+-> `/hooks` 命令显示当前会话中所有已配置的 Hook（事件钩子）。Hook 是事件驱动的自动化机制，可以在特定时间点（如工具执行前后、会话开始/结束时）自动执行自定义逻辑。
+->
+-> **常用场景**：
+-> - 自动格式化代码
+-> - 阻止危险命令
+-> - 保护敏感文件
+-> - 发送桌面通知
+->
+-> 详细配置请参阅 [[Claude Code Hooks 使用指南]]
+-
+-## 注意事项 ⚠️
+-
+-### 常见错误
+-
+-**文件操作失败**：
+-- ❌ 没有指定明确路径
+-- ❌ 文件权限不足
+-- ❌ 路径格式错误
+-
+-**搜索无结果**：
+-- ❌ 搜索模式不准确
+-- ❌ 文件扩展名不匹配
+-- ❌ 关键词拼写错误
+-
+-**Git 提交问题**：
+-- ❌ 没有未暂存的更改
+-- ❌ 提交信息格式不正确
+-- ❌ 忽略了敏感文件
+-
+-### 关键配置点
+-
+-**提供清晰上下文**：
+-```bash
+-# ❌ 不够清晰
+-"修复这个文件"
+-
+-# ✅ 清晰明确
+-"修复 auth.js 中的登录 bug，错误信息是 'Invalid token'"
+-```
+-
+-**使用 Plan Mode**：
+-- ✅ 添加新功能
+-- ✅ 重构现有代码
+-- ✅ 修改多个文件的架构
+-- ✅ 有多种实现方案的任务
+-
+-**充分利用 Git 集成**：
+-- 让 Claude 帮你管理提交
+-- 自动分析变更
+-- 生成合适的 commit 消息
+-
+-## 常见问题 ❓
+-
+-**Q: 如何查看当前使用的模型？**
+-
+-A: 在 Claude Code 会话中询问："我当前使用的是什么模型？"
+-
+-**Q: Plan Mode 什么时候用？**
+-
+-A: 复杂、多步骤的任务，比如：
+-- 添加新功能
+-- 重构代码
+-- 修改架构
+-- 有多种实现方案时
+-
+-**Q: 如何让 Claude 记住项目信息？**
+-
+-A: 编辑项目根目录的 `CLAUDE.md` 文件，或使用 `/init` 自动生成。Claude Code 每次启动会自动读取。也可以用 `/memory` 命令在会话中直接编辑。
+-
+-**Q: Claude 能同时处理多个任务吗？**
+-
+-A: 可以。Claude 可以并行执行独立任务，比如同时搜索多个不相关的话题。
+-
+-**Q: 如何中断当前操作？**
+-
+-A: 按 `Ctrl+C` 停止当前操作。
+-
+----
+-
+-## 概念辨析 📖
+-
+-### `/clear` vs `/compact` vs `/rewind`
+-
+-| 命令 | 效果 | 使用场景 |
+-|------|------|----------|
+-| `/clear` | **完全清空**对话历史 | 切换到完全不同的任务 |
+-| `/compact` | **压缩**对话，保留摘要 | 想继续当前任务但对话太长 |
+-| `/rewind` | **回滚**到历史状态 | 撤销代码修改或重置对话方向 |
+-
+-**通俗理解**：
+-- `/clear` = 换一个新牛马，没有任何记忆
+-- `/compact` = 让牛马"整理笔记"，删掉废话保留重点
+-- `/rewind` = 时光机，回到过去某个时间点
+-
+-### Checkpoint vs Git
+-
+-| 特性 | Checkpoint | Git |
+-|------|------------|-----|
+-| **用途** | 会话内实验 | 正式存档 |
+-| **创建** | 自动 | 手动 commit |
+-| **回滚** | 代码 + AI记忆 | 仅代码 |
+-| **持久性** | 30天清理 | 永久保存 |
+-
+-**最佳实践**：两者配合
+-- Checkpoint → 快速试错、临时回滚
+-- Git → 里程碑存档、长期历史
+-
+-### 什么是"上下文"？
+-
+-**通俗理解**：Claude 的"脑容量"是有限的（200K~1M tokens，取决于模型）
+-
+-- 对话历史、读取的文件、系统提示都占用"脑容量"
+-- 用 `/context` 可以查看占用情况
+-- 占用太多时 Claude 会"变笨"，需要 `/compact` 或 `/clear`
+-
+-```
+-┌─────────────────────────────────────────┐
+-│           Claude 脑容量 (200K)           │
+-├─────────────────────────────────────────┤
+-│ ████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+-│   已用 60K (30%)    剩余 140K (70%)      │
+-│                                         │
+-│   📄 对话历史: 40K                       │
+-│   📁 读取的文件: 15K                     │
+-│   ⚙️ 系统提示: 5K                        │
+-└─────────────────────────────────────────┘
+-```
+-
+-## 最佳实践
+-
+-### Do's（推荐做法）
+-
+-| 实践 | 说明 |
+-|------|------|
+-| 从简单开始 | 先用 Slash Commands，逐步添加其他功能 |
+-| 增量添加 | 一次添加一个功能，测试后再继续 |
+-| 团队共享 Memory | 使用 CLAUDE.md 存储团队编码标准 |
+-| 本地测试配置 | 先在本地测试配置，再推广到团队 |
+-| 文档化自定义实现 | 记录自定义配置和修改 |
+-| 版本控制配置 | 将项目级配置提交到 git |
+-| 共享 Plugins | 与团队分享有用的插件 |
+-
+-### Don'ts（避免做法）
+-
+-| 避免 | 原因 |
+-|------|------|
+-| 创建冗余功能 | 避免功能重复，保持简洁 |
+-| 硬编码凭证 | 使用环境变量存储敏感信息 |
+-| 跳过文档 | 文档帮助团队协作 |
+-| 过度复杂化 | 简单任务不需要复杂配置 |
+-| 忽视安全 | 遵循安全最佳实践 |
+-| 提交敏感数据 | 不要提交 API 密钥、密码等到 git |
+-
+-> [!info] 📚 来源
+-> - [claude-howto - Best Practices](https://github.com/luongnv89/claude-howto#best-practices)
+-
+-## 相关文档
+-[[如何使用Claude code]] | [[Skills 是什么]] | [[人工智能重要的六大概念体系]]
+-
+-## 参考资料
+-
+-### 官方资源
+-- [Claude Code Documentation](https://code.claude.com/docs/en/overview) - 官方文档
+-
+-### 社区资源
+-- [claude-howto GitHub](https://github.com/luongnv89/claude-howto) - 21,800+ stars 完整学习指南
+-  - [01-Slash Commands](https://github.com/luongnv89/claude-howto/tree/main/01-slash-commands)
+-  - [02-Memory](https://github.com/luongnv89/claude-howto/tree/main/02-memory)
+-  - [03-Skills](https://github.com/luongnv89/claude-howto/tree/main/03-skills)
+-  - [04-Subagents](https://github.com/luongnv89/claude-howto/tree/main/04-subagents)
+-  - [05-MCP](https://github.com/luongnv89/claude-howto/tree/main/05-mcp)
+-  - [06-Hooks](https://github.com/luongnv89/claude-howto/tree/main/06-hooks)
+-  - [07-Plugins](https://github.com/luongnv89/claude-howto/tree/main/07-plugins)
+-  - [08-Checkpoints](https://github.com/luongnv89/claude-howto/tree/main/08-checkpoints)
+-  - [09-Advanced Features](https://github.com/luongnv89/claude-howto/tree/main/09-advanced-features)
+-  - [10-CLI](https://github.com/luongnv89/claude-howto/tree/main/10-cli)
+-
+-## 更新记录
+-
+-### 2026-08-10
+-- 权限模式「Default」改名「Manual」：CLI `--permission-mode manual`、settings `"defaultMode": "manual"`，并新增权限模式大白话说明。
+-- 命令更新：`/doctor`（=`/checkup` 全量环境体检，原 `/checkup` 主名调整）；新增 `/fork`（复制到新后台会话）、`/subtask`（会话内子代理）；`/review` 为 `/code-review` 别名且不再自动运行。
+-- 交互细节：Slash/Skill 可叠加加载（最多 5 个前置）；emoji 短码自动补全（`:thumbsup:`）；`/status` 显示会话类型。
+-- 本次仅局部 patch 过时段落，未重写全文。
++> [!note] 核验范围
++> 2026-12-24 对照官方文档核验了安装入口、认证入口、启动方式、权限模式和内置帮助；未在本机安装、登录或运行示例。原笔记中的第三方镜像、端点与具体网络配置未实测，不作为本篇推荐。

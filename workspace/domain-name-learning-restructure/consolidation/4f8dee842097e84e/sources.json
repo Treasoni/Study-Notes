@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/02_domain-registration.md",
+      "action": "keep",
+      "unique": "2.1–2.3 保留购买、续费和账户职责；2.4 使用备案稿作为细节入口。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/03_icp-filing.md",
+      "action": "keep",
+      "unique": "3.1–3.6 保留实名、备案判断、接入与材料，归入独立的备案稿。"
+    }
+  ],
+  "conflicts": "旧稿把部分后缀状态、接入商有效期与源站条件说成统一规则；保留已审版本的供应商与地区边界。无实时报价或备案结果。",
+  "risks": [
+    "版本或参数差异待核实：V2、v2",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "outputs": [
+    {
+      "path": "merge_draft.md",
+      "sha256": "10b8b445112ef47852ca8041d5a24d14d24f3510a3cd2fee00eec29193faaa2e"
+    },
+    {
+      "path": "域名实名与 ICP 备案.md",
+      "sha256": "d176b294fb36376e5a625c0bd9dc85674b20c69eec1b4808c9ac904fe505798a"
+    }
+  ]
+}

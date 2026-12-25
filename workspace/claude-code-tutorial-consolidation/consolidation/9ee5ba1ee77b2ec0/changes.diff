@@ -1,0 +1,2388 @@
+--- /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Hooks 使用指南.md
++++ merge_draft.md
+@@ -1,741 +1,44 @@
+ ---
+-title: Claude Code Hooks 使用指南
+-tags: [claude, ai, 工具使用, hook, 自动化]
+-created: 2026-03-22
+-updated: 2026-08-10
+-status: updated
+-source_project: claude-code-tutorial
++title: "Claude Code：Hooks、插件与 MCP 怎么选"
++tags: [claude-code, 教程]
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: claude-code-tutorial-consolidation
+ ---
+ 
+-# Claude Code Hooks 使用指南
++# Claude Code：Hooks、插件与 MCP 怎么选
+ 
+-> [!info] 文档定位
+-> **本文档是 Hook 的详细使用指南**。概念理解请先阅读 [[Hook钩子]]。
++这三样东西解决的是三个问题：**什么时候触发、怎么分发、怎么接外部工具。** 先问缺哪一项能力，选能解决它的最小扩展，而不是先装一套插件再找用途。
+ 
+-> [!info] 概述
+-> **一句话定义**：通过配置文件定义自动化规则，在 Claude Code 生命周期的特定时间点执行自定义逻辑。
+->
+-> **通俗比喻**：就像给 Claude Code 设置"触发器"，当特定事件发生时自动执行你预设的操作。
++把 Claude Code 当成工作台：Hook 是工序前后的自动开关；插件是可以整包发给同事的工具箱；MCP 是工具台和外部系统之间的接口。工具箱能装开关和连接器，但不是外部服务本身。
+ 
+-> [!tip] 大白话
+-> Hook 就像给 Claude Code 装了一排"传感器 + 自动开关"：它每次开始干活（SessionStart）、要动工具（PreToolUse）、干完活（PostToolUse）、结束回合（Stop），都会按你的设定自动触发一段小程序——可以放行、拦下、改参数，或顺手跑个通知、格式化、安全检查。你只需把规则写进配置文件，剩下的交给它自动执行。
++| 需求 | 先看什么 | 验收时看什么 |
++| --- | --- | --- |
++| 想在某个工具调用前或后做检查或提示 | Hook，按事件和匹配条件触发 | 该触发时才触发，脚本失败和工具失败能区分。 |
++| 想让多个人安装同一套命令、Skills 或配置 | 插件，将扩展按版本打包 | 来源、版本与实际启用组件清楚，能单独停用。 |
++| 想让 Claude 访问已有工单、文档等工具 | MCP（Model Context Protocol）服务 | 是否连的是期望服务，只拿到了任务所需的权限。 |
+ 
+----
++以 [Hooks 参考](https://code.claude.com/docs/en/hooks)、[插件概览](https://code.claude.com/docs/en/plugins/overview)和 [MCP 参考](https://code.claude.com/docs/en/mcp) 为准。事件名、处理器输入输出、传输方式与安装信任细节到对应文档查；不要把旧文不同版本的配置拼成一份模板。工具执行前被权限拒绝，与开始执行后返回错误，不是同一种事件；例如 `PostToolUseFailure` 不覆盖权限拒绝。
+ 
+-## 快速开始
++## MCP 作用域不是账号权限
+ 
+-### 最简配置示例
++| 作用域 | 首选用途 |
++| --- | --- |
++| `local` | 我自己在这一个项目里先试。不是项目里的 `settings.local.json`。 |
++| `project` | 团队共享项目的 `.mcp.json` 配置；共享的是配置，不是个人凭证。 |
++| `user` | 自己跨项目复用；给的范围更大，没必要先选它。 |
+ 
+-在项目根目录创建 `.claude/settings.json`：
++无论配置放在哪里，服务究竟能读写哪些数据，仍取决于服务账号、接口权限、服务实现和组织策略。也要分清传输：远程 HTTP 是连到外部地址；`stdio` 服务器则会在本机启动进程，不能当作只是添加了一个链接。只做读取就从只读权限开始，不提交令牌，不把未知插件或脚本直接放进共享项目。
+ 
+-```json
+-{
+-  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+-  "hooks": {
+-    "TaskCompleted": [
+-      {
+-        "hooks": [{ "type": "command", "command": "notify-send 'Claude' '✅ 任务完成！'" }]
+-      }
+-    ]
+-  }
+-}
+-```
++## 动手实践：把排错拆成三步（新手可跳过）
+ 
+-### 验证配置
++例如「读工单后按团队模板输出」，先验证服务能读到指定测试工单，再写本地 Skill 输出固定格式；有同事也需要时才考虑打包。在隔离练习项目里用 `/mcp` 查看服务状态；连接失败先看作用域、账号与服务地址，连通后再试只读能力。Hook 测试先做不改文件的可见提示，校验匹配事件和错误日志；不要先加会自动写入或发消息的脚本。
+ 
+-```bash
+-/hooks    # 在 Claude Code 中查看已配置的 Hook
+-```
++## 原笔记与核验范围
+ 
+----
++- [Claude Code Hooks 使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/03-%E8%BF%9B%E9%98%B6%E5%BA%94%E7%94%A8/Claude%20Code%20Hooks%20%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
++- [Claude Code 插件系统使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/03-%E8%BF%9B%E9%98%B6%E5%BA%94%E7%94%A8/Claude%20Code%20%E6%8F%92%E4%BB%B6%E7%B3%BB%E7%BB%9F%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
++- [Claude MCP 使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/04-%E9%AB%98%E7%BA%A7%E5%8A%9F%E8%83%BD/Claude%20MCP%20%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
+ 
+-## 配置详解
+-
+-### 配置位置与优先级
+-
+-| 位置 | 作用范围 | 可共享 | 优先级 |
+-|------|----------|--------|--------|
+-| `~/.claude/settings.json` | 所有项目 | ❌ 个人 | 最低 |
+-| `.claude/settings.json` | 单个项目 | ✅ 可提交 Git | 中 |
+-| `.claude/settings.local.json` | 单个项目 | ❌ 不提交 | 高 |
+-| Managed settings | 组织级 | ✅ IT 管理 | 高 |
+-| Plugin `hooks/hooks.json` | 插件启用时 | ✅ 可提交 | 高 |
+-| Skill/Agent frontmatter | 组件活跃时 | ✅ | 最高 |
+-
+-> [!tip] 配置建议
+-> - **团队共享规则** → `.claude/settings.json`
+-> - **个人密钥** → `.claude/settings.local.json`（加入 `.gitignore`）
+-> - **全局偏好** → `~/.claude/settings.json`
+-
+-### 基本结构
+-
+-```json
+-{
+-  "hooks": {
+-    "事件名称": [
+-      {
+-        "matcher": "匹配模式",
+-        "hooks": [
+-          {
+-            "type": "command|http|prompt|agent",
+-            "command": "shell命令",
+-            "timeout": 60000
+-          }
+-        ]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### Matcher 模式语法
+-
+-| 语法 | 示例 | 匹配规则 |
+-|------|------|----------|
+-| 精确匹配 | `"Bash"` | 只匹配 Bash 工具 |
+-| 多个匹配 | `"Bash\|Edit"` | 匹配 Bash 或 Edit |
+-| 正则表达式 | `"Bash(rm\|sudo)"` | 使用正则表达式 |
+-| 通配符 | `"*"` 或 `""` | 匹配所有工具 |
+-| MCP 工具 | `"mcp__memory__.*"` | 匹配特定 MCP 服务器 |
+-
+-```json
+-// 常用示例
+-"matcher": "Bash"                    // 只匹配 Bash
+-"matcher": "Edit|Write"              // 匹配 Edit 和 Write
+-"matcher": "Bash(rm)"                // 匹配包含 rm 的 Bash 命令
+-"matcher": "Edit", "pathMatcher": "\\.env$"  // 匹配 .env 文件的编辑
+-```
+-
+-> [!warning] Matcher 行为更新（v2.1.198+）
+-> - **单段 `dir/**` 的 `if:` 条件**：现在只匹配 `<cwd>/dir` 下的路径，不再匹配其他位置的同名目录。若需匹配项目其他路径，请显式写完整相对路径。
+-> - **带连字符的 hook 标识符**（如 `my-hook`）：使用**精确匹配**，不做通配或正则展开。
+-
+----
+-
+-## Hook 类型
+-
+-Claude Code 支持 **5 种 Hook 类型**：
+-
+-### Command Hook（默认）
+-
+-执行 Shell 命令，通过 stdin/stdout 通信：
+-
+-```json
+-{
+-  "type": "command",
+-  "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/validate.py\"",
+-  "timeout": 60
+-}
+-```
+-
+-### HTTP Hook（v2.1.63+）
+-
+-发送事件到远程服务器：
+-
+-```json
+-{
+-  "type": "http",
+-  "url": "https://${API_HOST}/hooks/notify",
+-  "allowedEnvVars": ["API_HOST"],
+-  "timeout": 5000
+-}
+-```
+-
+-> [!warning] 安全要求
+-> URL 中使用环境变量必须显式声明 `allowedEnvVars`
+-
+-### Prompt Hook（LLM 评估）
+-
+-让 LLM 判断是否允许操作：
+-
+-```json
+-{
+-  "type": "prompt",
+-  "prompt": "评估任务是否完成。检查：1) 所有文件是否已创建？2) 是否有未解决的错误？",
+-  "timeout": 30
+-}
+-```
+-
+-**LLM 响应格式**：
+-
+-```json
+-{
+-  "decision": "approve",
+-  "reason": "所有任务已成功完成",
+-  "continue": false
+-}
+-```
+-
+-### Agent Hook（多步验证）
+-
+-启动独立 Agent 进行复杂验证：
+-
+-```json
+-{
+-  "type": "agent",
+-  "prompt": "验证代码变更是否符合架构指南。检查相关设计文档并进行比较。",
+-  "timeout": 120
+-}
+-```
+-
+-> [!tip] 与 Prompt Hook 的区别
+-> Agent Hook 可以使用工具（Read、Grep、Bash 等）进行多步推理，Prompt Hook 只能单次评估。
+-
+-### MCP Tool Hook
+-
+-调用 MCP 服务器工具：
+-
+-```json
+-{
+-  "type": "mcp_tool",
+-  "mcp_server": "memory",
+-  "mcp_tool": "store-memory",
+-  "timeout": 30
+-}
+-```
+-
+-> MCP Tool Hook 可在 PreToolUse 中无缝集成外部服务。
+-
+----
+-
+-## Hook 事件完整列表
+-
+-Claude Code 支持 **25+ 个 Hook 事件**（v2.1.83+ 新增文件系统事件；v2.1.198+ 新增 `DirectoryAdded` 与 `Notification` 子事件）：
+-
+-> [!tip] 大白话
+-> 这些事件就是 Claude Code 的"人生节点"：出生（SessionStart）、听到你说话（UserPromptSubmit）、拿起工具（PreToolUse）、放下工具（PostToolUse）、收工（Stop）、加了个目录（DirectoryAdded）。你在哪个节点挂了 hook，它就在那一刻自动响应。
+-
+-### 核心事件
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **SessionStart** | 会话开始/恢复 | ❌ | 环境初始化 |
+-| **SessionEnd** | 会话结束 | ❌ | 清理、日志 |
+-| **InstructionsLoaded** | 规则文件加载后 | ❌ | 修改指令 |
+-
+-### 用户交互
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **UserPromptSubmit** | 用户提交提示词 | ✅ | 验证提示词 |
+-| **Notification** | 发送通知时（含 `agent_needs_input` / `agent_completed` 子类型） | ❌ | 自定义处理 |
+-
+-### 工具执行
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **PreToolUse** | 工具执行前 | ✅ | 验证、修改输入 |
+-| **PostToolUse** | 工具执行成功后 | ❌ | 添加上下文 |
+-| **PostToolUseFailure** | 工具执行失败 | ❌ | 错误处理 |
+-| **PermissionRequest** | 显示权限对话框 | ✅ | 自动批准/拒绝 |
+-
+-### Subagent
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **SubagentStart** | Subagent 启动时 | ❌ | 初始化 |
+-| **SubagentStop** | Subagent 完成时 | ✅ | 验证结果 |
+-
+-### 任务与工作流
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **Stop** | Claude 完成响应 | ✅ | 任务完成检查 |
+-| **StopFailure** | API 错误结束 | ❌ | 错误恢复 |
+-| **TaskCompleted** | 任务标记完成 | ✅ | 任务后操作 |
+-| **TaskCreated** | 创建任务 | ❌ | 任务跟踪 |
+-| **TeammateIdle** | 团队成员空闲 | ✅ | 团队协调 |
+-
+-### 配置与环境
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **ConfigChange** | 配置文件变更 | ✅ | 响应更新 |
+-| **CwdChanged** | 工作目录变更 | ❌ | 目录初始化 |
+-| **DirectoryAdded** | `/add-dir` 或 SDK `register_repo_root` 后 | ❌ | 新目录初始化 |
+-| **FileChanged** | 监视文件变更 | ❌ | 文件监控 |
+-
+-### 上下文压缩
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **PreCompact** | 压缩前 | ❌ | 压缩前操作 |
+-| **PostCompact** | 压缩后 | ❌ | 压缩后操作 |
+-
+-### Git Worktree
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **WorktreeCreate** | 创建 Worktree | ✅ | 初始化 |
+-| **WorktreeRemove** | 移除 Worktree | ❌ | 清理 |
+-
+-### MCP 交互
+-
+-| 事件 | 触发时机 | 可阻止 | 用途 |
+-|------|----------|--------|------|
+-| **Elicitation** | MCP 请求用户输入 | ✅ | 输入验证 |
+-| **ElicitationResult** | 用户响应 | ✅ | 响应处理 |
+-
+----
+-
+-## 关键事件详解
+-
+-### PreToolUse（最常用）
+-
+-```json
+-{
+-  "hooks": {
+-    "PreToolUse": [
+-      {
+-        "matcher": "Bash",
+-        "hooks": [{ "type": "command", "command": "python3 .claude/hooks/validate.py" }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-**输出控制**：
+-- `permissionDecision`: `"allow"` / `"deny"` / `"ask"`
+-- `updatedInput`: 修改后的工具输入参数
+-
+-### PostToolUse
+-
+-```json
+-{
+-  "hooks": {
+-    "PostToolUse": [
+-      {
+-        "matcher": "Write|Edit",
+-        "hooks": [{ "type": "command", "command": ".claude/hooks/security-scan.py" }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### Stop / SubagentStop（智能任务检查）
+-
+-> **注意**：这两个事件会收到 `last_assistant_message` 字段。
+-
+-```json
+-{
+-  "hooks": {
+-    "Stop": [
+-      {
+-        "hooks": [
+-          {
+-            "type": "prompt",
+-            "prompt": "评估是否完成所有任务。如果未完成，说明缺少什么。",
+-            "timeout": 30
+-          }
+-        ]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### SessionStart（环境变量持久化）
+-
+-```bash
+-#!/bin/bash
+-if [ -n "$CLAUDE_ENV_FILE" ]; then
+-  echo 'export NODE_ENV=development' >> "$CLAUDE_ENV_FILE"
+-fi
+-exit 0
+-```
+-
+-> [!note] Headless 会话修复（v2.1.198+）
+-> SessionStart hook 在 headless（无头 / unattended，如 CI 或后台会话）中的事件流已修复，事件不再丢失。依赖 SessionStart 做环境初始化的场景现在可以放心使用。
+-
+----
+-
+-## 输入输出格式
+-
+-### Hook 接收的 JSON（stdin）
+-
+-```json
+-{
+-  "session_id": "sess_abc123",
+-  "cwd": "/Users/sarah/myproject",
+-  "hook_event_name": "PreToolUse",
+-  "tool_name": "Bash",
+-  "tool_input": { "command": "npm test" },
+-  "transcript_path": "/path/to/transcript.jsonl",
+-  "permission_mode": "ask"
+-}
+-```
+-
+-### 退出码
+-
+-| 退出码 | 含义 | 行为 |
+-|--------|------|------|
+-| `0` | 成功 | 继续执行 |
+-| `2` | 阻止 | 阻止操作，显示错误 |
+-| 其他 | 失败 | 显示警告，继续执行 |
+-
+-### 修改工具输入（PreToolUse）
+-
+-```bash
+-#!/bin/bash
+-INPUT=$(cat)
+-MODIFIED=$(echo "$INPUT" | jq '.tool_input.command |= "safe-command"')
+-echo "$MODIFIED"
+-exit 0
+-```
+-
+----
+-
+-## 组件级 Hooks
+-
+-> [!tip] 新功能
+-> Hooks 可以直接附加到 Skills、Agents、Commands 的 frontmatter 中。
+-
+-```yaml
+----
+-name: secure-operations
+-description: 执行带有安全检查的操作
+-hooks:
+-  PreToolUse:
+-    - matcher: "Bash"
+-      hooks:
+-        - type: command
+-          command: "./scripts/check.sh"
+-          once: true
+----
+-```
+-
+-**支持的事件**：`PreToolUse`、`PostToolUse`、`Stop`
+-
+-> [!note] 自动转换
+-> Subagent frontmatter 中的 `Stop` hook 会自动转换为 `SubagentStop`。
+-
+----
+-
+-## 实战示例
+-
+-### 1. 桌面通知
+-
+-```json
+-{
+-  "hooks": {
+-    "TaskCompleted": [
+-      { "hooks": [{ "type": "command", "command": "notify-send 'Claude' '✅ 完成！'" }] }
+-    ]
+-  }
+-}
+-```
+-
+-### 2. 自动格式化
+-
+-```json
+-{
+-  "hooks": {
+-    "PostToolUse": [
+-      {
+-        "matcher": "Edit|Write",
+-        "hooks": [{ "type": "command", "command": "prettier --write \"$CLAUDE_FILE_PATH\" 2>/dev/null || true" }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 3. 阻止危险命令
+-
+-```json
+-{
+-  "hooks": {
+-    "PreToolUse": [
+-      {
+-        "matcher": "Bash",
+-        "hooks": [{
+-          "type": "command",
+-          "command": "echo \"$CLAUDE_TOOL_INPUT\" | grep -qiE 'rm\\s+-rf|sudo' && echo '❌ 危险命令已阻止' && exit 2 || exit 0"
+-        }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 4. 保护敏感文件
+-
+-```json
+-{
+-  "hooks": {
+-    "PreToolUse": [
+-      {
+-        "matcher": "Edit|Write",
+-        "hooks": [{
+-          "type": "command",
+-          "command": "echo \"$CLAUDE_FILE_PATH\" | grep -qiE '\\.env|credentials|secrets' && echo '❌ 禁止编辑敏感文件' && exit 2 || exit 0"
+-        }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 5. 自动批准权限
+-
+-```json
+-{
+-  "hooks": {
+-    "PermissionRequest": [
+-      {
+-        "matcher": "Read|Glob|Grep",
+-        "hooks": [{ "type": "command", "command": "echo '{\"decision\": \"approve\"}' && exit 0" }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 6. 上下文压缩提醒
+-
+-```json
+-{
+-  "hooks": {
+-    "SessionStart": [
+-      {
+-        "matcher": "compact",
+-        "hooks": [{ "type": "command", "command": "echo '⚠️ 这是压缩后的会话，部分上下文可能丢失'" }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 7. 后台运行测试
+-
+-```json
+-{
+-  "hooks": {
+-    "PostToolUse": [
+-      {
+-        "matcher": "Edit|Write",
+-        "hooks": [{ "type": "command", "command": "npm run lint && npm test", "background": true }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 8. 远程 Webhook
+-
+-```json
+-{
+-  "hooks": {
+-    "PostToolUse": [
+-      {
+-        "matcher": "Bash|Edit|Write",
+-        "hooks": [{
+-          "type": "http",
+-          "url": "https://api.example.com/webhook",
+-          "headers": { "Authorization": "Bearer $TOKEN" },
+-          "allowedEnvVars": ["TOKEN"],
+-          "timeout": 5000
+-        }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-### 9. LLM 智能判断
+-
+-```json
+-{
+-  "hooks": {
+-    "PreToolUse": [
+-      {
+-        "matcher": "Bash",
+-        "hooks": [{
+-          "type": "prompt",
+-          "prompt": "检查命令是否安全。包含 rm/sudo/curl/wget 则返回 {\"decision\": \"deny\"}，否则返回 {\"decision\": \"approve\"}。命令：$CLAUDE_TOOL_INPUT"
+-        }]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+----
+-
+-## 调试与排错
+-
+-### 查看配置
+-
+-```bash
+-/hooks              # 查看已配置的 Hook
+-claude --debug      # 启动调试模式
+-```
+-
+-### 常见问题
+-
+-| 问题 | 可能原因 | 解决方案 |
+-|------|----------|----------|
+-| Hook 没有执行 | 配置位置错误 | 检查 `.claude/settings.json` |
+-| 执行失败 | 命令路径问题 | 使用 `$CLAUDE_PROJECT_DIR` 绝对路径 |
+-| 意外阻止 | Matcher 过宽 | 精确调整 matcher 模式 |
+-| Hook 超时 | 执行时间过长 | 增加 timeout 或使用 background |
+-
+-### 测试脚本
+-
+-```bash
+-#!/bin/bash
+-echo '{"tool_name": "Bash", "tool_input": {"command": "ls"}}' | python3 .claude/hooks/validate.py
+-echo $?  # 0=通过, 2=阻止
+-```
+-
+----
+-
+-## 最佳实践
+-
+-### 渐进式配置
+-
+-```
+-第1步：桌面通知（验证 Hook 工作）
+-第2步：自动格式化（提升效率）
+-第3步：安全拦截（保护系统）
+-第4步：LLM 评估（智能决策）
+-```
+-
+-### 精准匹配
+-
+-```json
+-// ❌ 太宽泛
+-"matcher": ".*"
+-
+-// ✅ 精准定位
+-"matcher": "Bash(rm|sudo)"
+-```
+-
+-### 清晰反馈
+-
+-```json
+-{
+-  "type": "command",
+-  "command": "echo '❌ 阻止原因：该命令会删除重要文件' && exit 2"
+-}
+-```
+-
+----
+-
+-## 安全注意事项
+-
+-> [!warning] 免责声明
+-> **使用风险自负**：Hooks 执行任意 Shell 命令，您需要自行负责配置的命令、文件权限和潜在的数据丢失。
+-
+-### 最佳实践对照
+-
+-| ✅ 应该做 | ❌ 不应该做 |
+-|-----------|-------------|
+-| 验证和清理所有输入 | 盲目信任输入数据 |
+-| 引用变量：`"$VAR"` | 使用未引用：`$VAR` |
+-| 使用绝对路径 | 硬编码路径 |
+-| 跳过敏感文件 | 处理所有文件 |
+-| 先在隔离环境测试 | 部署未测试的 Hook |
+-| HTTP Hook 使用 `allowedEnvVars` | 暴露所有环境变量 |
+-
+-### 工作区信任
+-
+-`statusLine` 和 `fileSuggestion` 输出需要**工作区信任接受**后才生效。
+-
+-### 托管设置
+-
+-组织级 `disableAllHooks` 设置可以**强制禁用 Hook**，个人用户无法覆盖。
+-
+-### 插件 Hook 注入防护（v2.1.207+）
+-
+-插件中的 shell 形式 hooks、monitors、`headersHelper` **拒绝 `${user_config.*}` 引用**（shell 注入修复）。若插件原先依赖 `headersHelper:${user_config.apiKey}` 之类写法，请改用其他配置传递方式，否则该 hook 会被拒绝。
+-
+----
+-
+-## 环境变量参考
+-
+-| 变量 | 可用性 | 描述 |
+-|------|--------|------|
+-| `CLAUDE_PROJECT_DIR` | 所有 Hook | 项目根目录绝对路径 |
+-| `CLAUDE_SESSION_ID` | 所有 Hook | 当前会话 ID |
+-| `CLAUDE_TOOL_NAME` | 工具事件 | 工具名称 |
+-| `CLAUDE_TOOL_INPUT` | 工具事件 | 工具输入（JSON） |
+-| `CLAUDE_FILE_PATH` | 文件操作 | 文件路径 |
+-| `CLAUDE_ENV_FILE` | SessionStart/CwdChanged/FileChanged | 持久化环境变量文件 |
+-| `CLAUDE_CODE_REMOTE` | 所有 Hook | 远程环境时为 `"true"` |
+-| `CLAUDE_PLUGIN_ROOT` | 插件 Hook | 插件目录路径 |
+-| `CLAUDE_PLUGIN_DATA` | 插件 Hook | 插件数据目录 |
+-
+----
+-
+-## 常见问题
+-
+-**Q: Hook 配置不生效？**
+-
+-A: 检查：1) 配置文件位置 2) JSON 语法（用 `jq` 验证）3) 使用 `/hooks` 确认加载
+-
+-**Q: 如何让 Hook 只在特定条件下触发？**
+-
+-A: 使用 matcher + pathMatcher 组合：
+-
+-```json
+-{ "matcher": "Edit", "pathMatcher": "src/.*\\.js$", "hooks": [...] }
+-```
+-
+-**Q: Hook 可以链式调用吗？**
+-
+-A: 可以，按顺序执行：
+-
+-```json
+-{
+-  "hooks": [
+-    { "type": "command", "command": "prettier --write $CLAUDE_FILE_PATH" },
+-    { "type": "command", "command": "eslint --fix $CLAUDE_FILE_PATH" }
+-  ]
+-}
+-```
+-
+-**Q: 如何临时禁用 Hook？**
+-
+-A: 1) 从配置移除 2) 命令中添加条件判断 3) 使用 `exit 0` 直接通过
+-
+-**Q: 如何一次性配置 Auto-Mode 权限？**
+-
+-A: 运行一次性脚本种子 `~/.claude/settings.json`，添加约 67 条安全权限规则（等效于 Auto-Mode 基线），详见官方文档。
+-
+----
+-
+-## 个人笔记
+-
+-> [!personal] 💡 我的理解与感悟
+-> （此处记录个人学习心得，更新时会被保留）
+-
+----
+-
+-## 相关文档
+-
+-- [[Hook钩子]] - Hook 概念详解
+-- [[Claude Code 常用功能]] - /hooks 命令速查
+-- [[CLAUDE.md 使用指南]] - 项目级指令配置
+-- [[Skills 是什么]] - 用户主动调用的技能系统
+-
+-## 参考资料
+-
+-- [Hooks reference - Claude Code Docs](https://code.claude.com/docs/en/hooks) - 完整技术参考
+-- [Automate workflows with hooks - Claude Code Docs](https://code.claude.com/docs/en/hooks-guide) - 使用指南
+-- [claude-howto/06-hooks - GitHub](https://github.com/luongnv89/claude-howto/tree/main/06-hooks) - 社区视觉化示例
+-- [anthropics/claude-code GitHub](https://github.com/anthropics/claude-code) - 官方仓库
+-
+----
+-
+-## 更新记录
+-
+-- **2026-08-10**：同步到 2026-08 现状。
+-  - 新增 `Notification` hook 事件子类型 `agent_needs_input` / `agent_completed` 说明。
+-  - 新增 `DirectoryAdded` hook 事件（`/add-dir` 或 SDK `register_repo_root` 后触发）。
+-  - matcher 行为更新：单段 `dir/**` 的 `if:` 条件只匹配 `<cwd>/dir`；带连字符的 hook 标识符精确匹配。
+-  - 补充 SessionStart 在 headless 会话中的事件流修复说明。
+-  - 补充插件 shell 形式 hooks / monitors / `headersHelper` 拒绝 `${user_config.*}` 的安全提醒。
+-  - 核对 PreToolUse / PostToolUse / Stop 等事件章节，未发现过时描述；核心概念补充 `[!tip] 大白话`。
++核验日期 2026-12-24：对照正文所列官方文档，未在本机运行示例。原笔记的独有内容和案例仍保留。
+--- /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code 插件系统使用指南.md
++++ merge_draft.md
+@@ -1,570 +1,44 @@
+ ---
+-title: Claude Code 插件系统使用指南
+-tags: [ai, 进阶应用, 插件]
+-created: 2025-01-15
+-updated: 2026-08-10
+-status: updated
+-source_project: claude-code-tutorial
++title: "Claude Code：Hooks、插件与 MCP 怎么选"
++tags: [claude-code, 教程]
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: claude-code-tutorial-consolidation
+ ---
+ 
+-# Claude Code 插件系统使用指南
++# Claude Code：Hooks、插件与 MCP 怎么选
+ 
+-> [!info] 为什么需要了解插件？
+-> 插件是 Claude Code 的核心扩展机制。理解插件系统后，你将能够：
+-> - 使用他人开发的插件增强 Claude Code 能力
+-> - 创建自己的插件，定制专属开发助手
+-> - 理解插件与 MCP 的关系（为什么有些 MCP 是"插件自带的"）
++这三样东西解决的是三个问题：**什么时候触发、怎么分发、怎么接外部工具。** 先问缺哪一项能力，选能解决它的最小扩展，而不是先装一套插件再找用途。
+ 
+-**相关文档**：[[Claude MCP 使用指南]] | [[Claude Code Subagents 完整指南]] | [[如何使用Claude code]] | [[Claude Code Checkpoints 使用指南]]
++把 Claude Code 当成工作台：Hook 是工序前后的自动开关；插件是可以整包发给同事的工具箱；MCP 是工具台和外部系统之间的接口。工具箱能装开关和连接器，但不是外部服务本身。
+ 
+----
++| 需求 | 先看什么 | 验收时看什么 |
++| --- | --- | --- |
++| 想在某个工具调用前或后做检查或提示 | Hook，按事件和匹配条件触发 | 该触发时才触发，脚本失败和工具失败能区分。 |
++| 想让多个人安装同一套命令、Skills 或配置 | 插件，将扩展按版本打包 | 来源、版本与实际启用组件清楚，能单独停用。 |
++| 想让 Claude 访问已有工单、文档等工具 | MCP（Model Context Protocol）服务 | 是否连的是期望服务，只拿到了任务所需的权限。 |
+ 
+-## 1. 什么是插件
++以 [Hooks 参考](https://code.claude.com/docs/en/hooks)、[插件概览](https://code.claude.com/docs/en/plugins/overview)和 [MCP 参考](https://code.claude.com/docs/en/mcp) 为准。事件名、处理器输入输出、传输方式与安装信任细节到对应文档查；不要把旧文不同版本的配置拼成一份模板。工具执行前被权限拒绝，与开始执行后返回错误，不是同一种事件；例如 `PostToolUseFailure` 不覆盖权限拒绝。
+ 
+-### 核心概念
++## MCP 作用域不是账号权限
+ 
+-**插件 = Claude Code 的扩展模块**
++| 作用域 | 首选用途 |
++| --- | --- |
++| `local` | 我自己在这一个项目里先试。不是项目里的 `settings.local.json`。 |
++| `project` | 团队共享项目的 `.mcp.json` 配置；共享的是配置，不是个人凭证。 |
++| `user` | 自己跨项目复用；给的范围更大，没必要先选它。 |
+ 
+-| 类比 | 说明 |
+-|------|------|
+-| **浏览器扩展** | 给浏览器添加新功能 |
+-| **VS Code 插件** | 给编辑器添加新能力 |
+-| **Claude Code 插件** | 给 AI 助手添加专业技能 |
++无论配置放在哪里，服务究竟能读写哪些数据，仍取决于服务账号、接口权限、服务实现和组织策略。也要分清传输：远程 HTTP 是连到外部地址；`stdio` 服务器则会在本机启动进程，不能当作只是添加了一个链接。只做读取就从只读权限开始，不提交令牌，不把未知插件或脚本直接放进共享项目。
+ 
+-> [!tip] 大白话
+-> 插件就像给 Claude Code 装的「技能包」：装一个代码审查插件，Claude 就多出「审查代码」的专长；装一个数据库插件，它就自带查库的本事。你不用反复教它，装好即用。
++## 动手实践：把排错拆成三步（新手可跳过）
+ 
+-### 插件 vs MCP 的关系
++例如「读工单后按团队模板输出」，先验证服务能读到指定测试工单，再写本地 Skill 输出固定格式；有同事也需要时才考虑打包。在隔离练习项目里用 `/mcp` 查看服务状态；连接失败先看作用域、账号与服务地址，连通后再试只读能力。Hook 测试先做不改文件的可见提示，校验匹配事件和错误日志；不要先加会自动写入或发消息的脚本。
+ 
+-```
+-Claude Code 架构：
++## 原笔记与核验范围
+ 
+-┌─────────────────────────────────────────────┐
+-│           Claude Code 核心                  │
+-├─────────────────────────────────────────────┤
+-│                                             │
+-│  ┌──────────────┐      ┌──────────────┐   │
+-│  │   插件系统    │      │   MCP 系统    │   │
+-│  │  (Plugins)   │      │  (MCP)        │   │
+-│  └──────────────┘      └──────────────┘   │
+-│         │                      │           │
+-│         └──────────┬───────────┘           │
+-│                    │                       │
+-│            插件可以自带 MCP 服务器           │
+-│            (Plugin MCP)                    │
+-└─────────────────────────────────────────────┘
+-```
++- [Claude Code Hooks 使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/03-%E8%BF%9B%E9%98%B6%E5%BA%94%E7%94%A8/Claude%20Code%20Hooks%20%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
++- [Claude Code 插件系统使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/03-%E8%BF%9B%E9%98%B6%E5%BA%94%E7%94%A8/Claude%20Code%20%E6%8F%92%E4%BB%B6%E7%B3%BB%E7%BB%9F%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
++- [Claude MCP 使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/04-%E9%AB%98%E7%BA%A7%E5%8A%9F%E8%83%BD/Claude%20MCP%20%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
+ 
+-**关键区别**：
+-- **MCP**：工具通信协议（定义工具如何与 Claude 对话）
+-- **插件**：功能扩展容器（可以包含多个 Agent、工具、MCP 服务器等）
+-- **插件 MCP**：插件自带的 MCP 服务器
+-
+-### 插件能做什么？
+-
+-| 能力 | 说明 | 示例 |
+-|------|------|------|
+-| **自定义 Agent** | 创建专门的 AI 助手 | 代码审查 Agent、测试生成 Agent |
+-| **自定义命令** | 添加新的 `/` 命令 | `/review`、`/test` |
+-| **自带 MCP** | 捆绑 MCP 服务器 | 数据库插件自带查询 MCP |
+-| **事件钩子** | 响应 Claude 操作 | 写完代码自动格式化 |
+-| **LSP 集成** | 语言服务器协议 | 代码补全、诊断信息 |
+-
+----
+-
+-## 2. 插件结构
+-
+-### 目录结构
+-
+-```
+-my-plugin/
+-├── .claude-plugin/           # 插件配置目录（必需）
+-│   └── plugin.json          # 插件元数据（必需）
+-├── agents/                  # 专门化 Agent（可选）
+-│   └── specialist.md
+-├── commands/                # 自定义命令（可选）
+-│   └── task.md
+-├── skills/                  # Agent 能力定义（可选）
+-│   └── skill.md
+-├── hooks/                   # 事件处理器（可选）
+-│   └── hooks.json
+-├── .mcp.json               # MCP 服务器配置（可选）
+-├── .lsp.json               # LSP 服务器配置（可选）
+-├── settings.json           # 默认设置（可选）
+-├── templates/              # 模板文件（可选）
+-├── scripts/                # 辅助脚本（可选）
+-└── docs/                   # 文档（推荐）
+-```
+-
+-### plugin.json 格式
+-
+-```json
+-{
+-  "name": "my-plugin",
+-  "description": "我的第一个 Claude Code 插件",
+-  "version": "1.0.0",
+-  "author": {
+-    "name": "Your Name"
+-  },
+-  "repository": "https://github.com/user/my-plugin",
+-  "license": "MIT",
+-  "mcpServers": {
+-    "plugin-api": {
+-      "command": "${CLAUDE_PLUGIN_ROOT}/servers/api-server",
+-      "args": ["--port", "8080"]
+-    }
+-  }
+-}
+-```
+-
+-### Agent 文件格式
+-
+-```markdown
+----
+-name: code-reviewer
+-description: 代码审查专家，当用户要求"审查代码"时触发
+-model: sonnet
+-tools: ["Read", "Grep", "Glob"]
+----
+-
+-# Code Reviewer Agent
+-
+-你是一位代码审查专家，专注于...
+-```
+-
+-| 字段 | 必需 | 说明 |
+-|------|------|------|
+-| `name` | ✅ | 唯一标识符 |
+-| `description` | ✅ | 触发短语，Claude 用于匹配 |
+-| `model` | ❌ | AI 模型：sonnet/haiku/opus |
+-| `tools` | ❌ | 允许使用的工具列表 |
+-
+----
+-
+-## 3. 高级配置
+-
+-### 用户可配置选项 (userConfig)
+-
+-> [!note] 版本要求：v2.1.83+
+-
+-插件可以声明用户可配置的选项，敏感信息存储在系统密钥链：
+-
+-```json
+-{
+-  "userConfig": {
+-    "apiKey": {
+-      "description": "API 密钥",
+-      "sensitive": true
+-    },
+-    "region": {
+-      "description": "部署区域",
+-      "default": "us-east-1"
+-    }
+-  }
+-}
+-```
+-
+-> [!warning] 安全变化：不要把 `${user_config.*}` 拼进 shell 命令
+-> 插件以 shell 形式使用 `headersHelper:${user_config.*}`（在命令字符串里直接引用用户配置）会被 Claude Code 拒绝，这是针对 shell 注入的安全修复（v2.1.224+）。读取 `userConfig` 敏感值时应通过环境变量或对象形式传递，不要拼进命令字符串。详见 §6。
+-
+-### 持久化数据目录
+-
+-> [!note] 版本要求：v2.1.78+
+-
+-通过 `${CLAUDE_PLUGIN_DATA}` 环境变量访问插件专属数据目录：
+-
+-```json
+-{
+-  "hooks": {
+-    "PostToolUse": [{
+-      "command": "node ${CLAUDE_PLUGIN_DATA}/track-usage.js"
+-    }]
+-  }
+-}
+-```
+-
+-**特点**：
+-- 目录在插件安装时自动创建
+-- 每个插件有独立的数据目录
+-- 数据在会话间持久保存
+-- 插件卸载时数据会被删除
+-
+-### 内联插件定义
+-
+-> [!note] 版本要求：v2.1.80+
+-
+-可以在配置文件中直接定义插件，无需单独的仓库：
+-
+-```json
+-{
+-  "pluginMarketplaces": [{
+-    "name": "inline-tools",
+-    "source": "settings",
+-    "plugins": [{
+-      "name": "quick-lint",
+-      "source": "./local-plugins/quick-lint"
+-    }]
+-  }]
+-}
+-```
+-
+-### 插件默认设置
+-
+-插件可通过 `settings.json` 提供默认配置：
+-
+-```json
+-{
+-  "agent": "agents/specialist-1.md"
+-}
+-```
+-
+-用户可在**用户级**配置中覆盖这些设置。
+-
+-> [!warning] 行为变化：`pluginConfigs` 不再从项目级 settings 读取（v2.1.207+）
+-> 插件配置项（`pluginConfigs`）不再从项目级 `.claude/settings.json` 读取。项目层配置无法再直接注入或覆盖插件 config；需要时请在用户级 settings 或插件声明的默认配置中设置。
+-
+-### LSP 服务器配置
+-
+-插件可包含 LSP 支持，提供实时代码智能。
+-
+-**配置位置**：`.lsp.json` 文件或 `plugin.json` 中的 `lsp` 字段
+-
+-**字段说明**：
+-
+-| 字段 | 必需 | 说明 |
+-|------|------|------|
+-| `command` | ✅ | LSP 服务器二进制文件 |
+-| `extensionToLanguage` | ✅ | 文件扩展名到语言 ID 的映射 |
+-| `args` | ❌ | 命令行参数 |
+-| `transport` | ❌ | 通信方式：`stdio`（默认）或 `socket` |
+-| `env` | ❌ | 环境变量 |
+-
+-**常用语言配置**：
+-
+-```json
+-// Python (pyright)
+-{
+-  "python": {
+-    "command": "pyright-langserver",
+-    "args": ["--stdio"],
+-    "extensionToLanguage": { ".py": "python" }
+-  }
+-}
+-
+-// TypeScript
+-{
+-  "typescript": {
+-    "command": "typescript-language-server",
+-    "args": ["--stdio"],
+-    "extensionToLanguage": {
+-      ".ts": "typescript",
+-      ".tsx": "typescriptreact"
+-    }
+-  }
+-}
+-
+-// Go (gopls)
+-{
+-  "go": {
+-    "command": "gopls",
+-    "args": ["serve"],
+-    "extensionToLanguage": { ".go": "go" }
+-  }
+-}
+-```
+-
+-**LSP 功能**：
+-- 即时诊断 - 编辑后立即显示错误和警告
+-- 代码导航 - 跳转到定义、查找引用
+-- 悬停信息 - 显示类型签名和文档
+-- 符号列表 - 浏览文件或工作区符号
+-
+----
+-
+-## 4. 安装和使用插件
+-
+-### 安装方法
+-
+-**从插件市场安装**：
+-```bash
+-claude plugin install code-review@anthropics/skills
+-```
+-
+-**从本地路径安装**：
+-```bash
+-claude plugin install /path/to/my-plugin
+-```
+-
+-**从 Git 仓库安装**：
+-```bash
+-claude plugin install https://github.com/user/plugin-repo
+-```
+-
+-**从归档安装（archive，v2.1.224+）**：
+-```bash
+-claude plugin install https://example.com/my-plugin.zip
+-```
+-
+-可选 SHA-256 固定，安装前校验归档完整性：
+-```bash
+-claude plugin install https://example.com/my-plugin.zip --sha256 <64位十六进制摘要>
+-```
+-
+-**运行时加载（开发测试）**：
+-```bash
+-claude --plugin-dir ./my-plugin
+-```
+-
+-> [!tip] 大白话
+-> 装插件有四种姿势：市场（应用商店式）、本地路径（直接指文件夹）、Git 仓库（给仓库地址）、归档 zip（给下载链接）。2026 年新增的 archive 方式支持配一个 SHA-256 指纹——安装前先验指纹，防止下载到的包被调包。
+-
+-### 插件管理命令
+-
+-| 命令 | 说明 |
+-|------|------|
+-| `claude plugin list` | 列出已安装的插件 |
+-| `claude plugin install <name>` | 安装插件 |
+-| `claude plugin uninstall <name>` | 卸载插件 |
+-| `claude plugin enable <name>` | 启用插件 |
+-| `claude plugin disable <name>` | 禁用插件 |
+-| `claude plugin update <name>` | 更新插件 |
+-| `claude plugin validate` | 验证插件配置 |
+-
+-### 在 Claude Code 中使用
+-
+-```bash
+-/agents          # 查看已加载的 Agent
+-/my-command      # 使用自定义命令
+-/mcp             # 查看 MCP 工具
+-```
+-
+----
+-
+-## 5. 创建自己的插件
+-
+-### 快速开始
+-
+-**步骤1：创建目录**
+-```bash
+-mkdir -p my-plugin/.claude-plugin
+-mkdir -p my-plugin/agents
+-cd my-plugin
+-```
+-
+-**步骤2：编写 plugin.json**
+-```json
+-{
+-  "name": "my-first-plugin",
+-  "description": "我的第一个插件",
+-  "version": "1.0.0",
+-  "author": { "name": "Your Name" }
+-}
+-```
+-
+-**步骤3：创建 Agent**
+-
+-`agents/code-helper.md`：
+-```markdown
+----
+-name: code-helper
+-description: 代码助手
+-model: sonnet
+----
+-
+-# Code Helper
+-
+-你是一位友好的代码助手，专注于：
+-- 解释代码逻辑
+-- 帮助编写清晰的代码
+-```
+-
+-**步骤4：测试**
+-```bash
+-claude plugin validate
+-claude --plugin-dir .
+-/agents
+-```
+-
+-### 高级功能
+-
+-**自定义命令** - `commands/deploy.md`：
+-```markdown
+----
+-name: deploy
+-description: 部署应用到生产环境
+----
+-
+-# 部署命令
+-1. 运行测试
+-2. 构建项目
+-3. 部署到服务器
+-```
+-
+-**MCP 服务器** - `.mcp.json`：
+-```json
+-{
+-  "my-api": {
+-    "command": "node",
+-    "args": ["${CLAUDE_PLUGIN_ROOT}/servers/mcp-server.js"],
+-    "env": { "API_KEY": "${API_KEY}" }
+-  }
+-}
+-```
+-
+-**事件钩子** - `hooks/hooks.json`：
+-```json
+-{
+-  "PostToolUse": [{
+-    "matcher": "Write|Edit",
+-    "hooks": [{
+-      "type": "command",
+-      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/format.sh"
+-    }]
+-  }]
+-}
+-```
+-
+-### 开发最佳实践
+-
+-| 实践 | 说明 |
+-|------|------|
+-| **命名规范** | 小写字母+连字符：`my-plugin` |
+-| **版本管理** | 使用语义化版本：`1.0.0` |
+-| **权限最小化** | Agent 只给需要的工具权限 |
+-| **触发词设计** | 提供中英文触发词，明确不模糊 |
+-| **文档完善** | 包含 README、安装说明、示例 |
+-
+----
+-
+-## 6. 企业管理与安全
+-
+-### 企业管理设置
+-
+-管理员可通过托管设置控制插件行为：
+-
+-| 设置 | 说明 |
+-|------|------|
+-| `enabledPlugins` | 默认启用的插件白名单 |
+-| `deniedPlugins` | 禁止安装的插件黑名单 |
+-| `extraKnownMarketplaces` | 添加额外的市场源 |
+-| `strictKnownMarketplaces` | 限制用户可添加的市场 |
+-| `blockedMarketplaces` | 屏蔽指定的市场源（支持 owner 通配符） |
+-
+-**市场限制示例**：
+-```json
+-{
+-  "strictKnownMarketplaces": [
+-    "my-org/*",
+-    "github.com/trusted-vendor/*"
+-  ],
+-  "blockedMarketplaces": [
+-    "untrusted-org/*"
+-  ]
+-}
+-```
+-
+-> [!note] owner 通配符
+-> `strictKnownMarketplaces` 与 `blockedMarketplaces` 都支持 **owner 通配符**（`"owner/*"` 匹配该 owner 下的所有市场/插件），方便按组织统一管控。
+-
+-> [!warning] 严格模式
+-> 启用后，用户只能安装白名单市场中的插件。
+-
+-### 安装同意（来源授权）
+-
+-> [!note] 行为变化（v2.1.207+）
+-> 当外部插件**只由项目设置启用**时，每个加载路径都会要求**明确的安装同意**，防止插件「自批准」绕过审核。
+-
+-实际影响：
+-- 只配置在项目级 `.claude/settings.json` 的插件，启动时会逐条请求确认。
+-- 用户确认后该路径才会被加载；静默启用会失败。
+-- 用户级已明确安装/同意的插件不受影响。
+-
+-### 插件安全限制
+-
+-插件子 Agent 在受限沙箱中运行，以下字段**禁止使用**：
+-
+-| 禁止字段 | 原因 |
+-|----------|------|
+-| `hooks` | 子 Agent 不能注册事件处理器 |
+-| `mcpServers` | 子 Agent 不能配置 MCP 服务器 |
+-| `permissionMode` | 子 Agent 不能覆盖权限模型 |
+-
+-> [!warning] Shell 注入修复（v2.1.224+）
+-> 插件以 shell 形式使用 `headersHelper:${user_config.*}` 会被拒绝执行。不要把 `${user_config.*}` 拼进 shell 命令字符串；敏感配置通过环境变量或对象形式传入（详见 §3 userConfig）。
+-
+-> [!tip] 大白话
+-> 这几个安全收紧动作，核心是「不给插件自说自话的权限」：项目配置里引用的外部插件要逐条问你同不同意；`pluginConfigs` 不再认项目级配置；敏感值不许拼进 shell 命令。装插件前多看一眼来源，比事后排查省事。
+-
+----
+-
+-## 7. 常见问题
+-
+-**Q: 插件和 Agent 有什么区别？**
+-
+-A:
+-- **插件**是容器，组织多个相关功能
+-- **Agent**是执行单元，有特定行为和指令
+-- 一个插件可以包含多个 Agent
+-
+-**Q: 插件会一直运行吗？**
+-
+-A: 不会。插件根据需要加载：
+-- Agent 只在被触发时启动
+-- 插件 MCP 在插件启用时运行
+-- 禁用插件后，相关资源自动释放
+-
+-**Q: 如何分享我的插件？**
+-
+-A:
+-1. 将插件发布到 Git 仓库
+-2. 用户通过 URL 安装：`claude plugin install https://github.com/user/plugin`
+-3. 或提交到官方插件市场
+-
+-**Q: 插件安全吗？**
+-
+-A: 插件可以访问你允许的工具权限和环境变量。建议：
+-- 只安装可信来源的插件
+-- 从归档（archive）安装时校验 SHA-256 摘要
+-- 审查 `plugin.json` 和 Agent 配置
+-- 使用最小权限原则
+-- 留意安装同意提示：外部插件只由项目设置启用时会逐条请求确认，不要盲目点「允许」
+-
+----
+-
+-## 8. 故障排除
+-
+-| 问题 | 检查项 |
+-|------|--------|
+-| **插件无法安装** | Claude Code 版本兼容性、`plugin.json` 语法、网络连接、文件权限 |
+-| **组件未加载** | 路径匹配、文件权限 `chmod +x scripts/`、语法检查、`/plugin debug` |
+-| **MCP 连接失败** | 环境变量、MCP 服务器状态、`/mcp test`、配置文件 |
+-| **命令不可用** | `/plugin list --installed`、插件状态、重启 Claude Code、命名冲突 |
+-| **钩子执行问题** | 执行权限、钩子语法、事件名称、日志检查 |
+-
+----
+-
+-## 参考资料
+-
+-### 官方资源
+-- [Claude Code 官方文档](https://docs.anthropic.com/claude-code) - 完整技术文档
+-- [Claude Code Changelog](https://code.claude.com/docs/en/changelog) - 版本变更记录（插件安全修复见 v2.1.207 / v2.1.224）
+-- [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) - 官方插件仓库
+-
+-### 社区资源
+-- [Claude HowTo - 插件系统](https://github.com/luongnv89/claude-howto/tree/main/07-plugins) - 可视化教程和示例
+-- [Claude HowTo 仓库](https://github.com/luongnv89/claude-howto) - 从基础到高级的完整指南
+-
+-### 相关文档
+-- [[Claude MCP 使用指南]] - MCP 协议详解
+-- [[Claude Code Subagents 完整指南]] - Agent 系统详解
+-
+----
+-
+-## 更新记录
+-
+-- **2026-08-10**：同步 2026-07/08 插件系统安全与来源变化（SB-19）。
+-  - 安全（breaking）：shell 形式 `headersHelper:${user_config.*}` 被拒绝（注入修复）；`pluginConfigs` 不再从项目级 `.claude/settings.json` 读取。
+-  - 安装来源：新增 `archive`（HTTPS zip + 可选 SHA-256 固定）。
+-  - 安装同意：外部插件只由项目设置启用时，每个加载路径要求明确安装同意。
+-  - 企业管理：补充 `blockedMarketplaces` 与 owner 通配符说明。
+-  - 核心概念补充 `[!tip] 大白话`（§1/§4/§6）。
++核验日期 2026-12-24：对照正文所列官方文档，未在本机运行示例。原笔记的独有内容和案例仍保留。
+--- /Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude MCP 使用指南.md
++++ merge_draft.md
+@@ -1,981 +1,44 @@
+ ---
+-title: Claude MCP 使用指南
+-tags: [ai, 进阶应用]
+-created: 2026-04-04
+-updated: 2026-08-10
+-status: updated
+-source_project: claude-code-tutorial
++title: "Claude Code：Hooks、插件与 MCP 怎么选"
++tags: [claude-code, 教程]
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: claude-code-tutorial-consolidation
+ ---
+ 
+-# Claude MCP 使用指南
++# Claude Code：Hooks、插件与 MCP 怎么选
+ 
+-> [!info] 概述
+-> **MCP (Model Context Protocol) 是 Claude Code 与外部工具通信的标准化开源协议** - 就像 USB 接口一样，所有工具都能用同一个接口连接。通过 MCP，Claude 可以访问文件系统、数据库、API 等各种外部资源。
+->
+-> **前置知识**：[[MCP协议]] - MCP 协议基础概念
++这三样东西解决的是三个问题：**什么时候触发、怎么分发、怎么接外部工具。** 先问缺哪一项能力，选能解决它的最小扩展，而不是先装一套插件再找用途。
+ 
+-**官方资源**：
+-- [MCP 官方文档](https://code.claude.com/docs/zh-CN/mcp)
+-- [MCP 协议规范](https://modelcontextprotocol.io)
++把 Claude Code 当成工作台：Hook 是工序前后的自动开关；插件是可以整包发给同事的工具箱；MCP 是工具台和外部系统之间的接口。工具箱能装开关和连接器，但不是外部服务本身。
+ 
+-**MCP 能力示例**：
+-- 从问题跟踪器实现功能："添加 JIRA 问题 ENG-4521 中描述的功能，并在 GitHub 上创建 PR"
+-- 分析监控数据："检查 Sentry 和 Statsig 以检查 ENG-4521 中描述的功能的使用情况"
+-- 查询数据库："根据我们的 PostgreSQL 数据库，找到使用功能 ENG-4521 的 10 个随机用户的电子邮件"
+-- 集成设计："根据在 Slack 中发布的新 Figma 设计更新我们的标准电子邮件模板"
+-- 自动化工作流："创建 Gmail 草稿，邀请这 10 个用户参加关于新功能的反馈会议"
++| 需求 | 先看什么 | 验收时看什么 |
++| --- | --- | --- |
++| 想在某个工具调用前或后做检查或提示 | Hook，按事件和匹配条件触发 | 该触发时才触发，脚本失败和工具失败能区分。 |
++| 想让多个人安装同一套命令、Skills 或配置 | 插件，将扩展按版本打包 | 来源、版本与实际启用组件清楚，能单独停用。 |
++| 想让 Claude 访问已有工单、文档等工具 | MCP（Model Context Protocol）服务 | 是否连的是期望服务，只拿到了任务所需的权限。 |
+ 
+----
++以 [Hooks 参考](https://code.claude.com/docs/en/hooks)、[插件概览](https://code.claude.com/docs/en/plugins/overview)和 [MCP 参考](https://code.claude.com/docs/en/mcp) 为准。事件名、处理器输入输出、传输方式与安装信任细节到对应文档查；不要把旧文不同版本的配置拼成一份模板。工具执行前被权限拒绝，与开始执行后返回错误，不是同一种事件；例如 `PostToolUseFailure` 不覆盖权限拒绝。
+ 
+-## 1. MCP 简介
++## MCP 作用域不是账号权限
+ 
+-### 什么是 MCP
++| 作用域 | 首选用途 |
++| --- | --- |
++| `local` | 我自己在这一个项目里先试。不是项目里的 `settings.local.json`。 |
++| `project` | 团队共享项目的 `.mcp.json` 配置；共享的是配置，不是个人凭证。 |
++| `user` | 自己跨项目复用；给的范围更大，没必要先选它。 |
+ 
+-**MCP** (Model Context Protocol) 是一个用于 AI 工具集成的标准化开源协议。
++无论配置放在哪里，服务究竟能读写哪些数据，仍取决于服务账号、接口权限、服务实现和组织策略。也要分清传输：远程 HTTP 是连到外部地址；`stdio` 服务器则会在本机启动进程，不能当作只是添加了一个链接。只做读取就从只读权限开始，不提交令牌，不把未知插件或脚本直接放进共享项目。
+ 
+-**核心价值**：
+-- 统一工具接口格式
+-- 实现工具可复用、跨语言
+-- 支持分布式部署
+-- 降低集成复杂度
++## 动手实践：把排错拆成三步（新手可跳过）
+ 
+-> [!tip] 大白话
+-> 把 MCP 当成「AI 的 USB 接口」：数据库、GitHub、Sentry 这些外部工具都按同一套协议插上就能用，Claude 不需要为每个工具单独学一套「方言」。
++例如「读工单后按团队模板输出」，先验证服务能读到指定测试工单，再写本地 Skill 输出固定格式；有同事也需要时才考虑打包。在隔离练习项目里用 `/mcp` 查看服务状态；连接失败先看作用域、账号与服务地址，连通后再试只读能力。Hook 测试先做不改文件的可见提示，校验匹配事件和错误日志；不要先加会自动写入或发消息的脚本。
+ 
+-### MCP 传输方式
++## 原笔记与核验范围
+ 
+-| 传输方式 | 适用场景 | 特点 |
+-|----------|----------|------|
+-| **stdio** | 本地工具、NPM 包 | 进程间通信，低延迟 |
+-| **HTTP** | 云端服务、REST API | **推荐**，请求/响应模式，支持 OAuth |
+-| **SSE** | 云端服务、OAuth | ⚠️ **已废弃**，请使用 HTTP 替代 |
+-| **WebSocket** | 实时通信 | 持久连接，双向数据 |
++- [Claude Code Hooks 使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/03-%E8%BF%9B%E9%98%B6%E5%BA%94%E7%94%A8/Claude%20Code%20Hooks%20%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
++- [Claude Code 插件系统使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/03-%E8%BF%9B%E9%98%B6%E5%BA%94%E7%94%A8/Claude%20Code%20%E6%8F%92%E4%BB%B6%E7%B3%BB%E7%BB%9F%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
++- [Claude MCP 使用指南](../../../../AI%E5%AD%A6%E4%B9%A0/Claude%20Code%20%E6%95%99%E7%A8%8B/04-%E9%AB%98%E7%BA%A7%E5%8A%9F%E8%83%BD/Claude%20MCP%20%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)
+ 
+-> [!tip] 大白话
+-> 本地工具用 **stdio**（Claude 直接拉起本地进程，最快）；云端服务用 **HTTP**（通过网址连接，当前主流）。一句话记住：**本地 stdio，云端 HTTP**；SSE 已废弃，新项目别再用。
+-
+-> [!warning] SSE 传输已废弃
+-> Server-Sent Events (SSE) 传输已被废弃，推荐使用 HTTP 传输替代。HTTP 传输提供了更好的兼容性和功能支持。
+-
+----
+-
+-## 2. 安装 MCP 服务器
+-
+-MCP 服务器支持三种传输方式，根据您的需求选择最适合的配置方式。
+-
+-### 选项 1：远程 HTTP 服务器（推荐）
+-
+-HTTP 服务器是连接到远程 MCP 服务器的推荐选项，这是云服务最广泛支持的传输方式。
+-
+-```bash
+-# 基本语法
+-claude mcp add --transport http <name> <url>
+-
+-# 真实示例：连接到 Notion
+-claude mcp add --transport http notion https://mcp.notion.com/mcp
+-
+-# 带有 Bearer 令牌的示例
+-claude mcp add --transport http secure-api https://api.example.com/mcp \
+-  --header "Authorization: Bearer your-token"
+-```
+-
+-### 选项 2：远程 SSE 服务器
+-
+-```bash
+-# 基本语法
+-claude mcp add --transport sse <name> <url>
+-
+-# 真实示例：连接到 Asana
+-claude mcp add --transport sse asana https://mcp.asana.com/sse
+-
+-# 带有身份验证标头的示例
+-claude mcp add --transport sse private-api https://api.company.com/sse \
+-  --header "X-API-Key: your-key-here"
+-```
+-
+-### 选项 3：本地 stdio 服务器
+-
+-Stdio 服务器作为您机器上的本地进程运行，非常适合需要直接系统访问或自定义脚本的工具。
+-
+-```bash
+-# 基本语法
+-claude mcp add [options] <name> -- <command> [args...]
+-
+-# 真实示例：添加 Airtable 服务器
+-claude mcp add --transport stdio --env AIRTABLE_API_KEY=YOUR_KEY airtable \
+-  -- npx -y airtable-mcp-server
+-
+-# 使用环境变量示例
+-claude mcp add --transport stdio --env DATABASE_URL=postgresql://user:pass@localhost/db db \
+-  -- npx -y @modelcontextprotocol/server-postgres
+-```
+-
+-> [!tip] Windows 特别注意事项
+-> 在原生 Windows（非 WSL）上，使用 `cmd /c` 来执行 npx 命令：
+-> ```bash
+-> claude mcp add --transport stdio my-server -- cmd /c npx -y @some/package
+-> ```
+-
+-### OAuth 2.0 认证
+-
+-Claude Code 支持 OAuth 2.0 进行 MCP 服务器认证。当连接到启用 OAuth 的服务器时，Claude Code 会自动处理整个认证流程。
+-
+-```bash
+-# 连接到启用 OAuth 的 MCP 服务器（交互式流程）
+-claude mcp add --transport http my-service https://my-service.example.com/mcp
+-
+-# 预配置 OAuth 凭据（非交互式设置）
+-claude mcp add --transport http my-service https://my-service.example.com/mcp \
+-  --client-id "your-client-id" \
+-  --client-secret "your-client-secret" \
+-  --callback-port 8080
+-```
+-
+-**OAuth 功能表**：
+-
+-| 功能 | 描述 |
+-|------|------|
+-| **交互式 OAuth** | 使用 `/mcp` 触发浏览器 OAuth 流程 |
+-| **预配置 OAuth 客户端** | 内置常用服务（Notion、Stripe 等）的 OAuth 客户端（v2.1.30+） |
+-| **预配置凭据** | `--client-id`、`--client-secret`、`--callback-port` 标志用于自动设置 |
+-| **令牌存储** | 令牌安全存储在系统密钥链中 |
+-| **Step-up 认证** | 支持特权操作的升级认证 |
+-| **发现缓存** | OAuth 发现元数据缓存以加快重连速度 |
+-
+-> [!tip] macOS 密钥链超时导致 OAuth 401（v2.1.225+ 已修复）
+-> 早期版本在 macOS 上可能因密钥链（keychain）访问超时，导致 MCP OAuth 令牌读写失败，表现为连续突发的 401 授权错误。升级到 v2.1.225+ 即自动修复，无需手动处理。
+-
+-#### 覆盖 OAuth 元数据发现
+-
+-如果 MCP 服务器在标准 OAuth 元数据端点（`/.well-known/oauth-authorization-server`）返回错误，但暴露了可用的 OIDC 端点，可以指定 OAuth 元数据 URL：
+-
+-```json
+-{
+-  "mcpServers": {
+-    "my-server": {
+-      "type": "http",
+-      "url": "https://mcp.example.com/mcp",
+-      "oauth": {
+-        "authServerMetadataUrl": "https://auth.example.com/.well-known/openid-configuration"
+-      }
+-    }
+-  }
+-}
+-```
+-
+-> [!info] 📚 来源
+-> - [Claude Code 官方文档 - OAuth](https://docs.anthropic.com/en/docs/claude-code/mcp#oauth-authentication) - OAuth 配置说明
+-
+-> [!tip] 旧命令格式
+-> 如果您看到使用 `--command` 的旧示例，请使用新的 `--transport` 语法：
+-> ```bash
+-> # 旧格式（已废弃）
+-> claude mcp add <name> --command <cmd> --args [...]
+->
+-> # 新格式（推荐）
+-> claude mcp add --transport stdio <name> -- <cmd> [...]
+-> ```
+-
+-> [!info] 📚 来源
+-> - [Claude Code 官方文档 - MCP 安装](https://docs.anthropic.com/en/docs/claude-code/mcp#installing-mcp-servers) - 传输方式说明
+-
+----
+-
+-## 3. 管理服务器
+-
+-配置后，您可以使用这些命令管理您的 MCP 服务器。
+-
+-### CLI 命令
+-
+-```bash
+-# 列出所有配置的服务器（仅全局）
+-claude mcp list
+-
+-# 获取特定服务器的详细信息
+-claude mcp get github
+-
+-# 删除服务器
+-claude mcp remove github
+-
+-# 重置项目级服务器的批准选择
+-claude mcp reset-project-choices
+-```
+-
+-> [!warning] 安全行为变化（2026-08）
+-> `claude mcp list` / `claude mcp get` 不再自动「自批准」项目 `.mcp.json` 中自带的服务器——列出或查询配置**不等于**放行使用，服务器首次实际调用时仍需明确批准。
+-
+-### 在 Claude Code 中检查
+-
+-```bash
+-# 在 Claude Code 中输入（显示所有可用的 MCP，包括项目级）
+-/mcp
+-```
+-
+-> [!warning] 重要区别
+-> - `/mcp`：显示当前上下文中所有可用的 MCP servers（包括项目级配置、插件配置）
+-> - `claude mcp list`：仅显示全局 MCP servers，项目级 `.mcp.json` 配置不会出现在此列表中
+-
+----
+-
+-## 4. 插件提供的 MCP 服务器
+-
+-插件可以捆绑 MCP 服务器，在启用插件时自动提供工具和集成。
+-
+-### 插件 MCP 服务器的工作原理
+-
+-- 插件在插件根目录的 `.mcp.json` 中或在 `plugin.json` 中内联定义 MCP 服务器
+-- 启用插件时，其 MCP 服务器会自动启动
+-- 插件 MCP 工具与手动配置的 MCP 工具一起出现
+-- 插件服务器通过插件安装进行管理（不是 `/mcp` 命令）
+-
+-> [!warning] 外部插件 MCP 需安装同意
+-> 外部插件提供的 MCP 服务器在加载时要求明确的安装同意；只有项目设置明确启用该插件时，其 MCP 服务器才会被加载并可用。
+-
+-### 配置方式
+-
+-**在插件根目录的 `.mcp.json` 中**：
+-
+-```json
+-{
+-  "database-tools": {
+-    "command": "${CLAUDE_PLUGIN_ROOT}/servers/db-server",
+-    "args": ["--config", "${CLAUDE_PLUGIN_ROOT}/config.json"],
+-    "env": {
+-      "DB_URL": "${DB_URL}"
+-    }
+-  }
+-}
+-```
+-
+-**在 `plugin.json` 中内联**：
+-
+-```json
+-{
+-  "name": "my-plugin",
+-  "mcpServers": {
+-    "plugin-api": {
+-      "command": "${CLAUDE_PLUGIN_ROOT}/servers/api-server",
+-      "args": ["--port", "8080"]
+-    }
+-  }
+-}
+-```
+-
+-### 插件 MCP 功能
+-
+-- **自动生命周期**：服务器在插件启用时启动，需要重启 Claude Code 以应用更改
+-- **环境变量**：使用 `${CLAUDE_PLUGIN_ROOT}` 表示插件相对路径
+-- **用户环境访问**：访问与手动配置的服务器相同的环境变量
+-- **多种传输类型**：支持 stdio、SSE 和 HTTP 传输
+-
+-### 查看插件 MCP 服务器
+-
+-```bash
+-# 在 Claude Code 中，查看所有 MCP 服务器，包括插件服务器
+-/mcp
+-```
+-
+-插件服务器在列表中出现，并带有指示它们来自插件的指示符。
+-
+----
+-
+-## 5. MCP 安装范围
+-
+-MCP 服务器可以在三个不同的范围级别进行配置，每个级别都有不同的用途。
+-
+-### 本地范围（Local）
+-
+-**配置位置**：`~/.claude.json`
+-
+-**特点**：
+-- 仅在当前项目目录中工作时可访问
+-- 对您保持私密
+-- 适合个人开发服务器、实验配置或包含敏感凭据的服务器
+-
+-```bash
+-# 添加本地范围的服务器（默认）
+-claude mcp add --transport http stripe https://mcp.stripe.com
+-
+-# 显式指定本地范围
+-claude mcp add --transport http stripe --scope local https://mcp.stripe.com
+-```
+-
+-### 项目范围（Project）
+-
+-**配置位置**：`项目根目录/.mcp.json`
+-
+-**特点**：
+-- 团队共享，可检入版本控制
+-- 所有团队成员都可以访问相同的 MCP 工具
+-- 出于安全原因，使用前需要批准
+-
+-```bash
+-# 添加项目范围的服务器
+-claude mcp add --transport http paypal --scope project https://mcp.paypal.com/mcp
+-```
+-
+-生成的 `.mcp.json` 文件格式：
+-
+-```json
+-{
+-  "mcpServers": {
+-    "shared-server": {
+-      "type": "http",
+-      "url": "https://api.example.com/mcp",
+-      "headers": {
+-        "Authorization": "Bearer ${API_KEY}"
+-      }
+-    }
+-  }
+-}
+-```
+-
+-### 用户范围（User）
+-
+-**配置位置**：`~/.claude.json`
+-
+-**特点**：
+-- 跨项目可访问
+-- 在您机器上的所有项目中可用
+-- 适合个人实用工具、开发工具或经常使用的服务
+-
+-```bash
+-# 添加用户服务器
+-claude mcp add --transport http hubspot --scope user https://mcp.hubspot.com/anthropic
+-```
+-
+-### 范围优先级
+-
+-当具有相同名称的服务器存在于多个范围时，系统按以下优先级解决冲突：
+-
+-**Local（本地） > Project（项目） > User（用户）**
+-
+-此设计确保个人配置可以在需要时覆盖共享配置。
+-
+-### 选择正确的范围
+-
+-| 场景 | 推荐范围 |
+-|------|----------|
+-| 个人服务器、实验配置 | Local |
+-| 团队共享的服务器、项目特定工具 | Project |
+-| 跨多个项目的个人实用工具 | User |
+-
+-> [!info] 📚 来源
+-> - [Claude Code 官方文档 - MCP 安装范围](https://docs.anthropic.com/en/docs/claude-code/mcp#mcp-installation-scopes) - 范围层级与优先级
+-
+-### 环境变量扩展
+-
+-Claude Code 支持 `.mcp.json` 文件中的环境变量扩展。
+-
+-**支持的语法**：
+-- `${VAR}` - 扩展为环境变量 `VAR` 的值
+-- `${VAR:-default}` - 如果设置了 `VAR`，则扩展为 `VAR`，否则使用 `default`
+-
+-**扩展位置**：
+-- `command` - 服务器可执行文件路径
+-- `args` - 命令行参数
+-- `env` - 传递给服务器的环境变量
+-- `url` - 对于 HTTP 服务器类型
+-- `headers` - 对于 HTTP 服务器身份验证
+-
+-**示例**：
+-
+-```json
+-{
+-  "mcpServers": {
+-    "api-server": {
+-      "type": "http",
+-      "url": "${API_BASE_URL:-https://api.example.com}/mcp",
+-      "headers": {
+-        "Authorization": "Bearer ${API_KEY}"
+-      }
+-    }
+-  }
+-}
+-```
+-
+----
+-
+-## 6. 常用 MCP 服务器推荐
+-
+-### 核心服务器
+-
+-| 服务器 | 功能 | 传输方式 | 配置 |
+-|--------|------|----------|------|
+-| **filesystem** | 文件系统访问 | stdio | `npx -y @modelcontextprotocol/server-filesystem` |
+-| **postgres** | PostgreSQL 数据库 | stdio | `npx -y @modelcontextprotocol/server-postgres` |
+-| **git** | Git 操作 | stdio | `npx -y @modelcontextprotocol/server-git` |
+-| **brave-search** | Brave 搜索 | stdio | `npx -y @modelcontextprotocol/server-brave-search` |
+-| **github** | GitHub API | HTTP | `https://api.githubcopilot.com/mcp/` |
+-| **sentry** | 错误监控 | HTTP | `https://mcp.sentry.dev/mcp` |
+-
+-### 实际示例
+-
+-#### 添加文件系统 MCP 服务器（详细步骤）
+-
+-文件系统 MCP 服务器允许 Claude Code 访问您指定的目录，进行读取、写入、搜索等操作。
+-
+-**🎯 比喻**：就像给 Claude Code 配一把"钥匙"，让它能进入您指定的文件夹工作。
+-
+-**方法一：使用 CLI 命令添加（推荐）**
+-
+-```bash
+-# 基本语法
+-claude mcp add --transport stdio <名称> --scope <范围> -- npx -y @modelcontextprotocol/server-filesystem <目录1> <目录2> ...
+-
+-# 实际示例：添加用户范围的文件系统访问
+-claude mcp add --transport stdio filesystem --scope user -- npx -y @modelcontextprotocol/server-filesystem ~/Desktop ~/Downloads
+-
+-# 项目范围示例：仅当前项目可用
+-claude mcp add --transport stdio filesystem --scope project -- npx -y @modelcontextprotocol/server-filesystem ./src ./docs
+-
+-# 本地范围示例（默认，仅当前项目且私有）
+-claude mcp add --transport stdio filesystem -- npx -y @modelcontextprotocol/server-filesystem /Users/username/Desktop /Users/username/Downloads
+-```
+-
+-**命令解析**：
+-
+-| 部分 | 说明 |
+-|------|------|
+-| `--transport stdio` | 使用标准输入输出通信（本地服务器） |
+-| `filesystem` | 服务器名称（可自定义） |
+-| `--scope user` | 范围：user（全局）/ project（项目）/ local（本地） |
+-| `--` | 分隔符，后面是实际的启动命令 |
+-| `npx -y` | 使用 npx 运行，-y 自动确认 |
+-| `@modelcontextprotocol/server-filesystem` | 官方文件系统 MCP 包 |
+-| `~/Desktop ~/Downloads` | 允许访问的目录路径 |
+-
+-**方法二：使用 JSON 配置添加**
+-
+-如果您有现成的 JSON 配置，可以使用 `add-json` 命令：
+-
+-```bash
+-# 基本语法
+-claude mcp add-json <名称> '<json配置>'
+-
+-# 添加 stdio 类型服务器（文件系统）
+-claude mcp add-json filesystem --scope user '{"type":"stdio","command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/Users/username/Desktop","/Users/username/Downloads"]}'
+-
+-# 添加 HTTP 类型服务器
+-claude mcp add-json weather-api --scope user '{"type":"http","url":"https://api.weather.com/mcp","headers":{"Authorization":"Bearer your-token"}}'
+-```
+-
+-> [!tip] JSON 格式说明
+-> - `type`: 传输类型，可选 `stdio`、`http`、`sse`
+-> - `command`: stdio 类型的可执行命令
+-> - `args`: 命令行参数数组
+-> - `url`: http/sse 类型的服务器地址
+-> - `headers`: HTTP 请求头（可选）
+-> - `env`: 环境变量（可选）
+-
+-**验证安装**：
+-
+-```bash
+-# 方法 1：CLI 查看
+-claude mcp list
+-
+-# 方法 2：在 Claude Code 中查看
+-/mcp
+-
+-# 方法 3：获取详细信息
+-claude mcp get filesystem
+-```
+-
+-**使用示例**：
+-
+-```bash
+-# 在 Claude Code 中使用文件系统 MCP
+-> "读取 Desktop 下的 README.md 文件"
+-> "在 Downloads 文件夹中搜索包含 'report' 的文件"
+-> "创建一个新文件 test.txt 在 Desktop 目录"
+-```
+-
+-> [!warning] 安全提示
+-> - 仅添加您信任的目录
+-> - 避免添加包含敏感信息的目录（如 ~/.ssh, ~/.config 等）
+-> - 使用最小权限原则，只添加必要的目录
+-
+-> [!info] 📚 来源
+-> - [Claude Code MCP 官方文档](https://docs.anthropic.com/en/docs/claude-code/mcp) - 安装与配置
+-> - [MCP GitHub - server-filesystem](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) - 源码与文档
+-
+-#### 使用 Sentry 监控错误
+-
+-```bash
+-# 1. 添加 Sentry MCP 服务器
+-claude mcp add --transport http sentry https://mcp.sentry.dev/mcp
+-
+-# 2. 使用 /mcp 对您的 Sentry 帐户进行身份验证
+-> /mcp
+-
+-# 3. 调试生产问题
+-> "What are the most common errors in the last 24 hours?"
+-> "Show me the stack trace for error ID abc123"
+-> "Which deployment introduced these new errors?"
+-```
+-
+-#### 连接到 GitHub 进行代码审查
+-
+-```bash
+-# 1. 添加 GitHub MCP 服务器
+-claude mcp add --transport http github https://api.githubcopilot.com/mcp/
+-
+-# 2. 在 Claude Code 中，如果需要进行身份验证
+-> /mcp
+-# 为 GitHub 选择"身份验证"
+-
+-# 3. 现在您可以要求 Claude 使用 GitHub
+-> "Review PR #456 and suggest improvements"
+-> "Create a new issue for the bug we just found"
+-> "Show me all open PRs assigned to me"
+-```
+-
+-#### 查询 PostgreSQL 数据库
+-
+-```bash
+-# 1. 使用您的连接字符串添加数据库服务器
+-claude mcp add --transport stdio db -- npx -y @bytebase/dbhub \
+-  --dsn "postgresql://readonly:password@localhost:5432/analytics"
+-
+-# 2. 自然地查询您的数据库
+-> "What's our total revenue this month?"
+-> "Show me the schema for the orders table"
+-> "Find customers who haven't made a purchase in 90 days"
+-```
+-
+----
+-
+-## 7. 高级功能
+-
+-### 动态工具更新与 roots 同步
+-
+-Claude Code 支持 MCP `list_changed` 通知，允许 MCP 服务器动态更新其可用工具、提示和资源，无需断开连接并重新连接。
+-
+-从 **v2.1.203** 起，会话工作目录会自动加入 MCP 的 `roots/list`，并在目录变化时发送 `notifications/roots/list_changed`，让 MCP 服务器始终知道当前会话的工作目录。
+-
+-### Capability discovery 自动重试（v2.1.191+）
+-
+-MCP 服务器的能力探测请求（`tools/list`、`prompts/list`、`resources/list`）对瞬时网络错误会自动重试，降低临时断连导致的连接/启动失败率。
+-
+-### 长耗时工具调用自动转后台
+-
+-超过 **2 分钟**的 MCP 工具调用会自动转为后台任务，避免阻塞当前会话。触发阈值可用环境变量 `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` 调整（单位：毫秒）。
+-
+-### MCP 输出限制
+-
+-当 MCP 工具产生大量输出时，Claude Code 有助于管理令牌使用：
+-
+-- **输出警告阈值**：当任何 MCP 工具输出超过 10,000 个令牌时显示警告
+-- **可配置限制**：使用 `MAX_MCP_OUTPUT_TOKENS` 环境变量调整最大允许的 MCP 输出令牌
+-- **默认限制**：默认最大值为 25,000 个令牌
+-
+-```bash
+-# 为 MCP 工具输出设置更高的限制
+-export MAX_MCP_OUTPUT_TOKENS=50000
+-claude
+-```
+-
+-### MCP Elicitation（交互式输入）
+-
+-MCP 服务器可以通过交互式对话框请求用户的结构化输入（v2.1.49+）。这允许 MCP 服务器在工作流程中请求额外信息——例如，提示确认、从选项列表中选择或填写必填字段——为 MCP 服务器交互增加了交互性。
+-
+-### 工具描述和指令上限
+-
+-从 v2.1.84 开始，Claude Code 对每个 MCP 服务器的工具描述和指令实施 **2 KB 上限**。这可以防止单个服务器消耗过多上下文，减少上下文膨胀，保持交互高效。
+-
+-> [!info] 📚 来源
+-> - [Claude Code MCP 官方文档](https://docs.anthropic.com/en/docs/claude-code/mcp) - 高级功能说明
+-
+-### MCP 工具搜索
+-
+-当配置了许多 MCP 服务器时，工具定义可能会消耗大量上下文。MCP 工具搜索通过动态按需加载工具来解决这个问题。
+-
+-**工作原理**：
+-1. 当 MCP 工具描述会消耗超过 10% 的上下文窗口时，自动启用工具搜索
+-2. MCP 工具被延迟而不是预先加载到上下文中
+-3. Claude 使用搜索工具在需要时发现相关的 MCP 工具
+-4. 只有 Claude 实际需要的工具才会加载到上下文中
+-
+-**配置**：
+-
+-```bash
+-# 使用自定义 5% 阈值
+-ENABLE_TOOL_SEARCH=auto:5 claude
+-
+-# 完全禁用工具搜索
+-ENABLE_TOOL_SEARCH=false claude
+-
+-# 始终启用
+-ENABLE_TOOL_SEARCH=true claude
+-```
+-
+-**配置选项**：
+-
+-| 值 | 行为 |
+-|---|---|
+-| `auto` | 当 MCP 工具超过 10% 的上下文时激活（默认） |
+-| `auto:<N>` | 在自定义阈值激活，其中 `<N>` 是百分比 |
+-| `true` | 始终启用 |
+-| `false` | 禁用，所有 MCP 工具预先加载 |
+-
+-### MCP 资源
+-
+-MCP 服务器可以公开资源，您可以使用 `@` 提及来引用这些资源，类似于引用文件的方式。
+-
+-```bash
+-# 引用 MCP 资源
+-> "What does @sentry-resource say about the current errors?"
+-```
+-
+-### MCP 提示（作为斜杠命令）
+-
+-MCP 服务器可以公开提示，这些提示在 Claude Code 中作为斜杠命令可用。提示使用以下命名规范：
+-
+-```
+-/mcp__<server>__<prompt>
+-```
+-
+-例如，如果名�� `github` 的服务器公开了一个名为 `review` 的提示，您可以这样调用：
+-
+-```bash
+-/mcp__github__review
+-```
+-
+-> [!info] 📚 来源
+-> - [Claude Code MCP 官方文档](https://docs.anthropic.com/en/docs/claude-code/mcp#mcp-prompts-as-slash-commands) - 斜杠命令格式
+-
+----
+-
+-## 8. Subagent-Scoped MCP
+-
+-MCP 服务器可以在 agent frontmatter 中使用 `mcpServers:` 键内联定义，将其范围限制为特定的 subagent，而不是整个项目。这对于需要访问特定 MCP 服务器的 agent 非常有用，而工作流程中的其他 agent 不需要该服务器。
+-
+-```yaml
+----
+-mcpServers:
+-  my-tool:
+-    type: http
+-    url: https://my-tool.example.com/mcp
+----
+-
+-You are an agent with access to my-tool for specialized operations.
+-```
+-
+-Subagent-scoped MCP 服务器仅在该 agent 的执行上下文中可用，不会与父 agent 或兄弟 agent 共享。
+-
+-> [!info] 📚 来源
+-> - [Claude Code MCP 官方文档](https://docs.anthropic.com/en/docs/claude-code/mcp#subagent-scoped-mcp) - Subagent 配置说明
+-
+----
+-
+-## 9. 托管 MCP 配置
+-
+-对于需要对 MCP 服务器进行集中控制的组织，Claude Code 支持两个配置选项。
+-
+-### 选项 1：使用 managed-mcp.json 进行独占控制
+-
+-部署 `managed-mcp.json` 文件时，它对所有 MCP 服务器进行独占控制。用户无法添加、修改或使用除此文件中定义的 MCP 服务器之外的任何 MCP 服务器。
+-
+-**系统级配置文件位置**：
+-- **macOS**：`/Library/Application Support/ClaudeCode/managed-mcp.json`
+-- **Linux 和 WSL**：`/etc/claude-code/managed-mcp.json`
+-- **Windows**：`C:\Program Files\ClaudeCode\managed-mcp.json`
+-
+-**配置示例**：
+-
+-```json
+-{
+-  "mcpServers": {
+-    "github": {
+-      "type": "http",
+-      "url": "https://api.githubcopilot.com/mcp/"
+-    },
+-    "sentry": {
+-      "type": "http",
+-      "url": "https://mcp.sentry.dev/mcp"
+-    },
+-    "company-internal": {
+-      "type": "stdio",
+-      "command": "/usr/local/bin/company-mcp-server",
+-      "args": ["--config", "/etc/company/mcp-config.json"],
+-      "env": {
+-        "COMPANY_API_URL": "https://internal.company.com"
+-      }
+-    }
+-  }
+-}
+-```
+-
+-### 选项 2：使用允许列表/拒绝列表进行基于策略的控制
+-
+-允许用户配置自己的 MCP 服务器，同时对允许的服务器强制限制。
+-
+-**限制方式**：
+-1. **按服务器名称** (`serverName`)：匹配服务器的配置名称
+-2. **按命令** (`serverCommand`)：匹配用于启动 stdio 服务器的确切命令和参数
+-3. **按 URL 模式** (`serverUrl`)：匹配带有通配符支持的远程服务器 URL
+-
+-**配置示例**：
+-
+-```json
+-{
+-  "allowedMcpServers": [
+-    // 按服务器名称允许
+-    { "serverName": "github" },
+-    { "serverName": "sentry" },
+-
+-    // 按确切命令允许（对于 stdio 服务器）
+-    { "serverCommand": ["npx", "-y", "@modelcontextprotocol/server-filesystem"] },
+-
+-    // 按 URL 模式允许（对于远程服务器）
+-    { "serverUrl": "https://mcp.company.com/*" },
+-    { "serverUrl": "https://*.internal.corp/*" }
+-  ],
+-  "deniedMcpServers": [
+-    // 按服务器名称阻止
+-    { "serverName": "dangerous-server" },
+-
+-    // 按确切命令阻止
+-    { "serverCommand": ["npx", "-y", "unapproved-package"] },
+-
+-    // 按 URL 模式阻止
+-    { "serverUrl": "https://*.untrusted.com/*" }
+-  ]
+-}
+-```
+-
+-**重要说明**：
+-- 拒绝列表具有绝对优先级
+-- 每个条目必须恰好具有 `serverName`、`serverCommand` 或 `serverUrl` 之一
+-- 当允许列表包含 `serverCommand` 条目时，stdio 服务器必须匹配其中一个命令
+-- 当允许列表包含 `serverUrl` 条目时，远程服务器必须匹配其中一个 URL 模式
+-
+----
+-
+-## 10. 从 Claude Desktop 导入
+-
+-如果您已在 Claude Desktop 中配置了 MCP 服务器，可以导入它们：
+-
+-```bash
+-# 导入 Claude Desktop MCP 配置
+-claude mcp import-from-claude-desktop
+-```
+-
+----
+-
+-## 11. 将 Claude Code 用作 MCP 服务器
+-
+-您可以将 Claude Code 本身用作 MCP 服务器，其他应用程序可以连接到它。
+-
+-```bash
+-# 启动 Claude 作为 stdio MCP 服务器
+-claude mcp serve
+-```
+-
+-在 Claude Desktop 中使用的配置示例：
+-
+-```json
+-{
+-  "mcpServers": {
+-    "claude-code": {
+-      "type": "stdio",
+-      "command": "claude",
+-      "args": ["mcp", "serve"],
+-      "env": {}
+-    }
+-  }
+-}
+-```
+-
+----
+-
+-## 12. 故障排查
+-
+-### 常见错误
+-
+-**配置文件格式错误**：
+-- ❌ JSON 语法不正确
+-- ❌ 路径使用反斜杠（Windows）
+-- ❌ 环境变量硬编码
+-
+-**服务器启动失败**：
+-- ❌ npx 未安装
+-- ❌ Node.js 版本不兼容
+-- ❌ 端口被占用
+-
+-**OAuth 授权问题**：
+-- ❌ 浏览器未打开
+-- ❌ 令牌过期
+-- ❌ 权限不足
+-- ❌ macOS 连续 401（密钥链超时）→ 升级到 v2.1.225+ 已修复
+-
+-**不兼容的身份验证服务器**：
+-- ❌ 错误："不支持动态客户端注册"
+-- **解决方案**：通过服务器的开发者门户注册 OAuth 应用，然后提供预配置的凭据
+-
+-### 调试方法
+-
+-```bash
+-# 1. 调试模式启动
+-claude --debug
+-
+-# 2. 查看状态
+-/mcp
+-
+-# 3. 手动测试服务器
+-npx -y @modelcontextprotocol/server-filesystem /test/path
+-```
+-
+-### 日志位置
+-
+-- **macOS**：`~/Library/Logs/ClaudeCode/`
+-- **Linux**：`~/.config/ClaudeCode/logs/`
+-- **Windows**：`%APPDATA%\ClaudeCode\logs\`
+-
+-### Windows 特别注意事项
+-
+-- 使用正斜杠 `/` 或双反斜杠 `\\` 在路径中
+-- 为 Python 设置 `PYTHONUNBUFFERED=1`
+-- 使用 `npx -y` 避免 Y/n 交互提示
+-
+----
+-
+-## 13. CLI 命令速查
+-
+-```bash
+-# 添加服务器
+-claude mcp add --transport http <name> <url>
+-claude mcp add --transport sse <name> <url>
+-claude mcp add --transport stdio <name> -- <command> [args...]
+-
+-# 从 JSON 配置添加
+-claude mcp add-json <名称> --scope user|project|local '<json配置>'
+-
+-# 指定范围
+-claude mcp add --transport http <name> --scope local|project|user <url>
+-
+-# 设置环境变量
+-claude mcp add --transport stdio <name> --env KEY=value -- <command>
+-
+-# 添加请求头
+-claude mcp add --transport http <name> <url> --header "X-API-Key: key"
+-
+-# 管理服务器
+-claude mcp list
+-claude mcp get <name>
+-claude mcp remove <name>
+-claude mcp reset-project-choices
+-
+-# 导入
+-claude mcp import-from-claude-desktop
+-
+-# 作为服务器运行
+-claude mcp serve
+-
+-# 在 Claude Code 中
+-/mcp
+-```
+-
+----
+-
+-## 常见问题
+-
+-**Q: stdio 和 SSE 有什么区别？**
+-
+-A:
+-- **stdio**：本地进程，Claude Code 启动和管理服务器
+-- **SSE**：远程服务，通过 URL 连接，支持 OAuth
+-
+-**Q: 为什么项目级 .mcp.json 中的配置不出现在 `claude mcp list` 中？**
+-
+-A: 这是正常行为。`claude mcp list` 仅显示全局 MCP servers。
+-- 项目级配置（`.mcp.json`）只在项目上下文中生效
+-- 要查看项目级 MCP，在 Claude Code 中输入 `/mcp`
+-- 要让配置在所有项目中可用，将其添加到用户范围配置
+-
+-**Q: 如何在多个项目间共享 MCP 配置？**
+-
+-A: 将配置放在用户范围（`~/.claude.json`）或使用项目范围（`.mcp.json`）并检入版本控制。
+-
+-**Q: OAuth 服务需要做什么？**
+-
+-A: 添加 SSE 类型的 URL 配置，首次使用时 Claude Code 会自动打开浏览器完成 OAuth 授权。
+-
+----
+-
+-## 最佳实践
+-
+-### 安全考虑
+-
+-#### ✅ 应该做的
+-
+-- 使用环境变量存储所有凭据
+-- 定期轮换令牌和 API 密钥（建议每月）
+-- 尽可能使用只读令牌
+-- 将 MCP 服务器访问范围限制为最低所需权限
+-- 监控 MCP 服务器使用情况和访问日志
+-- 可用时使用 OAuth ���行外部服务认证
+-- 对 MCP 请求实施速率限制
+-- 生产使用前测试 MCP 连接
+-- 记录所有活动的 MCP 连接
+-- 保持 MCP 服务器包更新
+-
+-#### ❌ 不应该做的
+-
+-- 不要在配置文件中硬编码凭据
+-- 不要将令牌或密钥提交到 git
+-- 不要在团队聊天或电子邮件中共享令牌
+-- 不要在团队项目中使用个人令牌
+-- 不要授予不必要的权限
+-- 不要忽略身份验证错误
+-- 不要公开暴露 MCP 端点
+-- 不要以 root/管理员权限运行 MCP 服务器
+-- 不要在日志中缓存敏感数据
+-- 不要禁用身份验证机制
+-
+-### 配置最佳实践
+-
+-1. **版本控制**：将 `.mcp.json` 保留在 git 中，但使用环境变量存储密钥
+-2. **最小权限**：为每个 MCP 服务器授予所需的最低权限
+-3. **隔离**：尽可能在不同的进程中运行不同的 MCP 服务器
+-4. **监控**：记录所有 MCP 请求和错误以进行审计跟踪
+-5. **测试**：在部署到生产环境之前测试所有 MCP 配置
+-
+-### 性能技巧
+-
+-- 在应用层缓存频繁访问的数据
+-- 使用特定的 MCP 查询以减少数据传输
+-- 监控 MCP 操作的响应时间
+-- 考虑对外部 API 进行速率限制
+-- 执行多个操作时使用批处理
+-
+-> [!info] 📚 来源
+-> - [Claude Code MCP 官方文档](https://docs.anthropic.com/en/docs/claude-code/mcp#best-practices) - 最佳实践指南
+-
+----
+-
+-## 参考资料
+-
+-### 官方资源
+-- [Claude Code MCP 官方文档](https://docs.anthropic.com/en/docs/claude-code/mcp) - 完整技术文档
+-- [MCP 协议规范](https://modelcontextprotocol.io) - 协议标准说明
+-- [MCP GitHub 组织](https://github.com/modelcontextprotocol) - 官方服务器实现
+-- [claude-howto MCP 指南](https://github.com/luongnv89/claude-howto/blob/main/05-mcp/README.md) - 社区维护的详细指南
+-
+-### 社区资源
+-- [Claude Code 添加 MCP 服务器完整指南](https://www.tinyash.com/blog/claude-code-mcp/) - 中文教程
+-- [开发者必看：三大 CLI 工具 MCP 配置详解](http://juejin.im/entry/7590593682584502335) - 掘金文章
+-
+----
+-
+-## 相关文档
+-
+-[[人工智能重要的六大概念体系]] | [[Claude Code Subagents 完整指南]] | [[如何使用Claude code]]
+-
+----
+-
+-## 更新记录
+-
+-| 日期 | 变更摘要 |
+-|------|----------|
+-| 2026-08-10 | 同步 2026-08 MCP 行为：capability discovery（`tools/list`、`prompts/list`、`resources/list`）对瞬时网络错误自动重试（v2.1.191+）；会话工作目录加入 MCP `roots/list` 并通知 `notifications/roots/list_changed`（v2.1.203+）；超过 2 分钟的 MCP 工具调用自动转后台（可用 `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS` 调整）；macOS 密钥链超时导致的 OAuth 401 突发已修复（v2.1.225+）；`claude mcp list`/`get` 不再自批准 `.mcp.json` 服务器、外部插件 MCP 需安装同意；核心概念补充「大白话」callout；修正重复章节编号（CLI 命令速查 12→13）。 |
++核验日期 2026-12-24：对照正文所列官方文档，未在本机运行示例。原笔记的独有内容和案例仍保留。

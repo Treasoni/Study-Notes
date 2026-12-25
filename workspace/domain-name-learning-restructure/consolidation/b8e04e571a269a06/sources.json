@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/05_https-reverse-proxy.md",
+      "action": "keep",
+      "unique": "保留三种 ACME 验证、Caddy / Nginx + Certbot 选择、已有示例和续期要点；链接跨主题入口。"
+    }
+  ],
+  "conflicts": "按已审版本区分持有证书与应用可达，纯手工验证不自动续期，保留部署钩子与版本条件；未实测。",
+  "risks": [
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "outputs": [
+    {
+      "path": "merge_draft.md",
+      "sha256": "32c70d0fc2bf5fcc6d460ec14d69794621b569764a243e73039c2f46fa2219cf"
+    }
+  ]
+}

@@ -6,525 +6,68 @@ tags:
   - 技巧
 cssclass: git-advanced
 created: 2026-03-02
-updated: 2026-04-05
+updated: 2026-12-24
 ---
 
 # Git 高级技巧
 
-> ⚡ 掌握这些技巧，让你的 Git 使用更加高效
->
-> 📋 **前置要求**：学习本章前，请先掌握 [[Git 入门教程]] 的基础内容
-
----
+**这里不用从头学。** 先说出你遇到的卡点，再选一个动作。还没做过提交和冲突练习，就先从 [[Git/Git MOC|三次动手]] 开始。
 
 ## 📑 目录
 
-| 技巧 | 用途 | 难度 |
-|------|------|------|
-| [[#1-rebase-变基]] | 整理提交历史、保持线性 | ⭐⭐ |
-| [[#2-revert-反转提交]] | 安全撤销已推送的提交 | ⭐⭐ |
-| [[#3-stash-暂存]] | 临时保存工作进度 | ⭐⭐ |
-| [[#4-gitignore-忽略文件]] | 排除不需要跟踪的文件 | ⭐ |
-| [[#5-交互式添加]] | 部分提交文件内容 | ⭐⭐ |
-| [[#6-搜��代码]] | 在历史中查找代码 | ⭐⭐ |
-| [[#7-cherry-pick-精选提交]] | 选择性应用提交 | ⭐⭐⭐ |
-| [[#8-bisect-二分查找]] | 定位引入 bug 的提交 | ⭐⭐⭐ |
-| [[#9-reflog-恢复]] | 恢复误操作 | ⭐⭐ |
-| [[#10-子模块]] | 管理项目依赖 | ⭐⭐⭐ |
+- 刚才还能找到的提交不见了 → [[#9. Reflog 恢复|先定位，再建恢复分支]]。
+- 不知道哪次改坏了 → [[#6. 搜索代码|按字找提交]]；问题能稳定复现时再用 [[#8. Bisect 二分查找|二分定位]]。
+- 写到一半要切任务，或只想提交半个文件 → [[#3. Stash 暂存|临时收起]] · [[#5. 交互式添加|分块暂存]]。
+- 要挑一个提交、抵消一个提交或整理个人历史 → [[#7. Cherry-pick 精选提交|挑选]] · [[#2. Revert 反转提交|抵消]] · [[#1. Rebase 变基|整理]]。
 
----
+## 9. Reflog 恢复
 
-# 1. Rebase 变基
+Reflog 像这台电脑的「最近去过哪里」，记录分支或当前检出位置的变化。它适合找**以前存在过的提交**；不是备份，也找不回从没提交、暂存或保存过的文字。
 
-> 🎯 **一句话定义**：Rebase = 重新整理提交历史，让分支看起来像是"基于最新代码开发��"
->
-> 📦 **通俗比喻**：就像重新整理一摞纸牌，把你的提交"移动"到最新的基础之上
+**练一下只读定位**：回到三次练习的小仓库，运行 `git reflog -8`。试着找到从 `practice/title` 切回 `main` 的记录。复制你要看的短编号，用 `git show <提交编号>` 查看；把尖括号占位文字换成实际编号。`show` 不会改变当前分支。
 
-## Rebase vs Merge 对比
+真正需要找回时，先用 `git branch rescue/old-work <提交编号>` 给旧提交起一个新分支名，保留当前现场。**自测**：只是看旧提交时，用不用 `reset --hard`？不用；查看和覆盖是两回事。
 
-| 场景 | 推荐 | 原因 |
-|------|------|------|
-| 个人整理提交记录 | `rebase` | 保持历史线性整洁 |
-| 拉取远程代码 | `rebase` | 避免无意义的合并提交 |
-| 功能分支合并到 main | `merge` | 保留完整历史 |
-| 团队协作已 push 的提交 | `merge` | 不改写公共历史 |
+## 6. 搜索代码
 
-## ⚡ 常用操作
+- 字符串的**出现次数改变**了：`git log -p -S '要找的文字' -- <文件>`。如果一行移了位置、总次数没变，可能查不到。
+- 差异里的**新增或删除行**匹配表达式：`git log -p -G '表达式' -- <文件>`。
+- 只关心一个文件的提交记录：`git log --follow -- <文件>`，尝试跟踪重命名。
 
-### 拉取时使用 rebase
+练习：在 `git-study-lab` 里运行 `git log -p -S 'Obsidian' -- ideas.md`。拿一条匹配记录，回答「它是新增了这段文字，还是移除了它？」
 
-```bash
-git pull --rebase
-# 等价于：
-git fetch
-git rebase origin/main
-```
+## 8. Bisect 二分查找
 
-### 分支合并前 rebase
+把它想成找故障的「猜中间」：你先给一个已知正常的提交和一个已知有问题的提交，Git 反复让你测试中间的版本。测试必须能稳定得出好或坏，否则结果会误导。开始前保存改动，或用独立的练习仓库。
 
-```bash
-git checkout feature-login
-git rebase main
-# 现在 feature-login 包含了 main 的最新更改
-git checkout main
-git merge feature-login
-```
+1. `git bisect start`，然后标记 `git bisect bad <坏版本>`、`git bisect good <好版本>`。
+2. 在 Git 切到的版本上重复同一测试，根据结果执行 `git bisect good` 或 `git bisect bad`；确实不能判断才 `git bisect skip`。
+3. 记录结果后执行 `git bisect reset`，结束并返回开始前的检出位置。
 
-### 交互式 rebase（整理提交）
+## 3. Stash 暂存
 
-```bash
-git rebase -i HEAD~3  # 最近 3 次提交
-```
+Stash 是临时把没提交的改动收起来，和第一课的 `add` 不是一回事。切任务前可用 `git stash push -u -m "临时切任务"`（`-u` 包括未跟踪文件，但不包括已忽略文件）。回来先用 `git stash list` 找条目，用 `git stash apply 'stash@{0}'` 恢复对应编号，确认内容无误再考虑清理；`apply` 本身不会删除条目。
 
-打开编辑器后，可以看到类似：
+## 5. 交互式添加
 
-```
-pick abc1234 第一个提交
-pick def5678 第二个提交
-pick ghi9012 第三个提交
-```
+同一文件既修了问题，又顺手改了格式？用 `git add -p -- <文件>` 逐块挑要提交的改动，再用 `git diff --staged` 核对。**没挑中的内容仍在工作区**，这是第一课“两层看差异”的实际用途。
 
-**操作命令**：
+## 7. Cherry-pick 精选提交
 
-| 命令 | 作用 |
-|------|------|
-| `pick` | 保留该提交 |
-| `squash` / `s` | 合并到前一个提交 |
-| `drop` / `d` | 删除该提交 |
-| `reword` / `r` | 修改提交信息 |
-| `edit` | 停下来修改该提交 |
+另一条分支里有一笔修复，但你不想合入整条分支：先确认自己在目标分支、工作区干净，再用 `git cherry-pick <提交编号>`。它在这里应用那笔改动，通常生成一个新提交。发生冲突先看 `git status`，不要接着跑第二次。
 
-**示例：合并多个提交**
+## 2. Revert 反转提交
 
-```
-pick abc1234 第一个提交
-squash def5678 第二个提交
-squash ghi9012 第三个提交
-```
+已经共享的普通提交需要撤销时，`git revert <提交编号>` 会**新增**一笔抵消记录，而不是把原提交从历史抹掉。它也可能冲突；合并提交又有主线选择，不直接套普通提交的做法。看 [[Git/Git 命令速查#我想撤销，但不想丢改动|撤销按状态选]]。
 
-保存后，会打开编辑器让你输入合并后的提交信息。
+## 1. Rebase 变基
 
-## ⚠️ Rebase 的危险
+变基像把你自己的几笔改动重新贴到另一份基线上；提交编号可能改变。想整理尚未共享的最后几笔，可在干净工作区按团队约定用 `git rebase -i HEAD~3`（前提是至少有三个提交可供重排且 `HEAD~3` 存在）。**别人已经在你的提交之上工作时，不自行改写这段历史。**
 
-> [!danger] Rebase 禁忌
-> **绝对不要 rebase 已经 push 的公共提交！**
+## 4. .gitignore 忽略文件
 
-### 为什么危险？
+`.gitignore` 主要管尚未跟踪的路径；加进去不会自动让一个已跟踪文件消失。想知道哪条规则在起作用，用 `git check-ignore -v -- <未跟踪路径>`，先诊断再修改。
 
-1. **改写历史**：rebase 会创建新的提交，旧的提交被丢弃
-2. **影响他人**：别人基于旧历史的工作会出问题
-3. **难以恢复**：一旦其他人基于新历史工作，很难恢复
+## 10. 子模块
 
-### ✅ 安全使用原则
-
-```bash
-# ✅ 安全：本地、个人、未 push 的提交
-git rebase -i HEAD~3
-
-# ❌ 危险：已经 push 的提交
-git push
-git rebase -i HEAD~3  # 不要这样做！
-```
-
----
-
-# 2. Revert 反转提交
-
-> 🎯 **一句话定义**：创建一个新提交来"撤销"某个旧提交的效果
->
-> 📦 **通俗比喻**：就像撤销操作，但是会留下"撤销记录"
-
-## 何时使用 Revert
-
-| 情况 | 使用命令 | 原因 |
-|------|----------|------|
-| 已 push 到远程 | `revert` | 不改写历史 |
-| 本地未 push | `reset` | 直接回退更简单 |
-
-## ⚡ 常用操作
-
-```bash
-# 反转某个提交（创建新提交来抵消旧提交）
-git revert abc1234
-
-# 反转最近一次提交
-git revert HEAD
-
-# 反转多个提交
-git revert def5678..abc1234  # 注意范围是反的
-
-# 自动解决冲突（放弃冲突内容）
-git revert --no-commit abc1234
-git commit -m "Revert abc1234"
-```
-
-## Revert vs Reset 对比
-
-| 特性 | Revert | Reset |
-|------|--------|-------|
-| 创建新提交 | ✅ 是 | ❌ 否 |
-| 改写历史 | ❌ 否 | ✅ 是 |
-| 可用于公共提交 | ✅ 是 | ❌ 否 |
-| 撤销多个提交 | 需多次执行 | 一次完成 |
-
----
-
-# 3. Stash 暂存
-
-> 🎯 **一句话定义**：临时保存当前工作进度，让你可以切换分支做其他事
->
-> 📦 **通俗比喻**：就像把当前工作"放进抽屉"，等会儿再拿出来继续
-
-## ⚡ 基本用法
-
-```bash
-git stash                      # 暂存当前修改
-git stash save "message"       # 带消息的暂存
-git stash list                 # 查看暂存列表
-git stash show                 # 查看暂存内容
-git stash pop                  # 恢复并删除
-git stash apply                # 恢复但不删除
-git stash drop                 # 删除指定暂存
-git stash clear                # 清空所有暂存
-```
-
-## 🔧 高级用法
-
-```bash
-# 暂存包括未跟踪的文件
-git stash -u
-
-# 暂存所有文件（包括忽略的文件）
-git stash -a
-
-# 恢复指定暂存
-git stash apply stash@{2}
-
-# 从暂存创建分支
-git stash branch feature-branch stash@{1}
-```
-
-## 📋 使用场景
-
-### 场景 1：紧急修复
-
-```bash
-# 正在开发新功能，需要紧急修复 bug
-git stash                    # 保存当前工作
-git checkout main
-git checkout -b hotfix/critical-bug
-# ... 修复 ...
-git checkout main
-git merge hotfix/critical-bug
-git checkout feature-new
-git stash pop                 # 恢复新功能开发
-```
-
-### 场景 2：切换分支但不想提交
-
-```bash
-git stash
-git checkout other-branch
-# ... 做其他事 ...
-git checkout feature-branch
-git stash pop
-```
-
----
-
-# 4. .gitignore 忽略文件
-
-> 🎯 **一句话定义**：告诉 Git 哪些文件不需要跟踪
->
-> 📦 **通俗比喻**：就像给 Git 一个"黑名单"，名单里的文件不会被管理
-
-## ⚡ 常用规则
-
-```gitignore
-# 注释
-
-*.log                  # 忽略所有 .log 文件
-node_modules/          # 忽略目录
-config.json            # 忽略具体文件
-temp-*.txt            # 忽略匹配的文件
-**/*.log              # 忽略多级目录中的文件
-
-# 反向规则（不忽略）
-!important.log
-
-# 目录下的所有文件，但不忽略目录本身
-dir/*
-
-# 忽略所有 .txt 文件，但保留 important.txt
-*.txt
-!important.txt
-```
-
-## 📦 常见模板
-
-### Node.js 项目
-
-```gitignore
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.env
-.env.local
-dist/
-build/
-```
-
-### Python 项目
-
-```gitignore
-__pycache__/
-*.py[cod]
-*$py.class
-.env
-venv/
-env/
-.venv/
-*.egg-info/
-dist/
-build/
-```
-
-### 通用项目
-
-```gitignore
-# 操作系统
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# 日志
-*.log
-logs/
-
-# 临时文件
-*.tmp
-*.bak
-*.cache
-```
-
-## ❓ 常见问题
-
-### 文件已被跟踪，想忽略
-
-```bash
-# 从跟踪中删除，但保留本地文件
-git rm --cached file.txt
-git commit -m "stop tracking file.txt"
-
-# 确保在 .gitignore 中添加规则
-echo "file.txt" >> .gitignore
-```
-
-### 清理缓存
-
-```bash
-# 清除所有缓存
-git rm -r --cached .
-
-# 重新添加
-git add .
-git commit -m "update .gitignore"
-```
-
----
-
-# 5. 交互式添加
-
-> 🎯 **一句话定义**：选择性地添加文件的部分修改，而非全部
-
-## ⚡ 基本用法
-
-```bash
-# 交互式添加（逐块选择）
-git add -p
-
-# 交互式添加（逐文件选择）
-git add -i
-```
-
-### `git add -p` 常用命令
-
-| 命令 | 作用 |
-|------|------|
-| `y` | 添加这块 |
-| `n` | 不添加这块 |
-| `s` | 分割成更小的块 |
-| `e` | 手动编辑这块 |
-
-## 📋 使用场景
-
-```bash
-# 修改了一个文件，但只想提交部分修改
-git add -p file.js
-# 会显示每个修改块，让你选择是否添加
-```
-
----
-
-# 6. 搜索代码
-
-> 🎯 **一句话定义**：在 Git 历史中查找代码变更
-
-## 🔍 搜索提交内容
-
-```bash
-# 搜索包含某字符串的提交
-git log -S "functionName"
-
-# 搜索包含某字符串的提交（显示差异）
-git log -p -S "functionName"
-
-# 搜索包含某字符串的提交（只显示匹配行）
-git log -G "functionName"
-```
-
-## 📄 搜索文件
-
-```bash
-# 按文件名搜索
-git log --follow -- filename
-
-# 按内容搜索
-git grep "searchTerm"
-git grep -e "pattern1" --and -e "pattern2"
-```
-
----
-
-# 7. Cherry-pick 精选提交
-
-> 🎯 **一句话定义**：从其他分支"摘取"特定的提交应用到当前分支
->
-> 📦 **通俗比喻**：就像从一棵树上摘下特定的果实，而不是整棵树
-
-## ⚡ 基本用法
-
-```bash
-# 将某个提交应用到当前分支
-git cherry-pick abc1234
-
-# 应用多个提交
-git cherry-pick def5678..abc1234
-
-# 应用但不自动提交
-git cherry-pick -n abc1234
-
-# 应用并继续（解决冲突后）
-git cherry-pick --continue
-
-# 跳过当前提交
-git cherry-pick --skip
-
-# 取消 cherry-pick
-git cherry-pick --abort
-```
-
-## 📋 使用场景
-
-```bash
-# 在 bugfix 分支修复了问题，想单独应用到 main
-git checkout main
-git cherry-pick abc1234  # bugfix 分支的提交 ID
-```
-
----
-
-# 8. Bisect 二分查找
-
-> 🎯 **一句话定义**：用二分法快速定位引入 bug 的提交
->
-> 📦 **通俗比喻**：就像猜数字游戏，每次排除一半的可能性
-
-## ⚡ 使用方法
-
-```bash
-# 开始二分查找
-git bisect start
-
-# 标记当前为坏的版本
-git bisect bad
-
-# 标记已知好的版本
-git bisect good abc1234
-
-# Git 会自动切换到中间的提交，测试后标记
-git bisect good  # 或 git bisect bad
-
-# 重复直到找到问���提交
-git bisect reset  # 结束查找
-```
-
----
-
-# 9. Reflog 恢复
-
-> 🎯 **一句话定义**：记录 HEAD 的所有移动，用于恢复误操作
->
-> 📦 **通俗比喻**：就像浏览器的"历史记录"，可以回到任意之前的状态
-
-## ⚡ 基本用法
-
-```bash
-# 查看 reflog
-git reflog
-
-# 恢复到某个状态
-git reset --hard HEAD@{2}
-
-# 查看特定分支的 reflog
-git reflog show main
-```
-
-> [!tip] Reflog 保留期限
-> reflog 默认保留 90 天，足够处理大多数误操作。
-
----
-
-# 10. 子模块
-
-> 🎯 **一句话定义**：在一个 Git 仓库中包含另一个 Git 仓库
->
-> 📦 **通俗比喻**：就像在项目中引用一个独立的组件库
-
-## ⚡ 基本用法
-
-```bash
-# 添加子模块
-git submodule add https://github.com/user/repo.git path/to/submodule
-
-# 初始化子模块
-git submodule init
-
-# 更新子模块
-git submodule update
-
-# 克隆包含子模块的项目
-git clone --recursive https://github.com/user/repo.git
-```
-
----
-
-## 📎 相关文档
-
-| 想要... | 查看文档 |
-|--------|----------|
-| 学习 Git 基础 | [[Git 入门教程]] |
-| 快速查找命令 | [[Git 命令速查]] |
-| 团队协作策略 | [[分支管理最佳实践]] |
-| 解决 Git 错误 | ~~Git 常见错误解决方案~~ *(已删除)* |
-| 知识体系索引 | [[Git MOC]] |
-
----
-
-**最后更新**：2026-04-05
+子模块则是外层项目记录另一个仓库的特定提交。接手一个已有子模块的项目时，若团队说明需要初始化，才在该项目中执行 `git submodule update --init --recursive`。不要把它当成解决普通目录缺文件的第一步。

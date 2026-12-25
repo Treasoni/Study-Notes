@@ -2,7 +2,7 @@
 title: Claude Code 教程 MOC
 tags: [claude-code, ai, MOC, 索引]
 created: 2026-07-31
-updated: 2026-08-10
+updated: 2026-12-24
 status: updated
 source_project: claude-code-tutorial
 ---
@@ -15,6 +15,18 @@ source_project: claude-code-tutorial
 ---
 
 ## 📖 学习路径
+
+| 现在需要做什么 | 对应原笔记 |
+| --- | --- |
+| 首次安装并完成一个小任务 | [[如何使用Claude code]] |
+| 恢复会话、试不同方案或回退修改 | [[Claude Code 会话管理]] |
+| 核对设置层级和模型选择 | [[settings.json 配置详解]] |
+| 写项目规则或整理自动记忆 | [[Claude Code Memory 完整指南]] |
+| 复用命令和任务说明 | [[如何编写Skills]] |
+| 选择 Hooks、插件还是 MCP | [[Claude Code 插件系统使用指南]] |
+| 在子代理、后台会话和工作流之间选型 | [[Claude Code 高级功能]] |
+| 选择会话内、云端或本机调度 | [[Claude Code 定时任务自动化指南]] |
+| 判断提示缓存有没有命中 | [[LLM-Prompt-Caching-提示缓存]] |
 
 ```
 01 入门 → 02 基础功能 → 03 进阶应用 → 04 高级功能
@@ -29,7 +41,7 @@ source_project: claude-code-tutorial
 
 | 笔记 | 说明 |
 |------|------|
-| [[如何使用Claude code]] | 安装、免登录、配置、日常速查、记忆系统 |
+| [[如何使用Claude code]] | 安装、认证、首次任务与环境排错 |
 
 ## 02 基础功能
 
@@ -121,3 +133,7 @@ source_project: claude-code-tutorial
 ## 相关索引
 
 - [[AI学习 MOC]] — 整个 AI 学习目录的总入口
+
+## 更新记录
+
+> [!note] 2026-12-24｜原路径更新导读，保留原有分类和相关索引。

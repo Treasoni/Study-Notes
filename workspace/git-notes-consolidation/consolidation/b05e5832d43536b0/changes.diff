@@ -1,0 +1,1341 @@
+--- /Users/zhqznc/Documents/项目/Git/Git 命令速查.md
++++ merge_draft.md
+@@ -1,255 +1,54 @@
+ ---
++title: Git 日常问题速查
+ tags:
+   - git
+-  - 版本控制
+   - 速查
+-  - cheat-sheet
+-cssclass: git-cheatsheet
+-created: 2026-03-02
+-updated: 2026-04-05
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: git-notes-consolidation
+ ---
+ 
+-# Git 命令速查表
++# Git 日常问题速查
+ 
+-> 🔍 快速查找 Git 命令，无需记忆
+->
+-> 💡 **使用方式**：按 `Ctrl+F` / `Cmd+F` 搜索关键词，或直接浏览下方的分类命令表
++**遇到问题先跑 `git status`。** 它会告诉你哪些改动已选入下一次提交，以及你是不是做到一半卡在合并或变基。
+ 
+----
++## 我改了什么？
+ 
+-## ⚡ 常用命令速查
++| 你想看 | 命令 | 结果 |
++| --- | --- | --- |
++| 哪些文件变了 | `git status --short` | `??` 是 Git 还没跟踪的新文件 |
++| 已跟踪文件还有什么没选入提交 | `git diff` | 未暂存的差异；不显示新文件的内容 |
++| 下一次提交里已经选了什么 | `git diff --staged` | 已暂存的差异 |
++| 某个文件以前怎么改过 | `git log --follow -- <文件>` | 这个文件的提交记录，尝试追踪重命名前的历史 |
+ 
+-| 操作 | 命令 | 说明 |
+-|------|------|------|
+-| **初始化** | `git init` | 创建新仓库 |
+-| **克隆** | `git clone <url>` | 克隆远程仓库 |
+-| **状态** | `git status` | 查看当前状态 |
+-| **添加** | `git add .` | 添加所有修改 |
+-| **提交** | `git commit -m "msg"` | 提交更改 |
+-| **推送** | `git push` | 推送到远程 |
+-| **拉取** | `git pull --rebase` | 拉取并合并 |
+-| **日志** | `git log --oneline` | 查看提交历史 |
+-| **差异** | `git diff` | 查看未暂存差异 |
+-| **分支** | `git branch` | 查看分支 |
+-| **切换** | `git checkout -b <name>` | 创建并切换分支 |
+-| **合并** | `git merge <branch>` | 合并分支 |
++## 我想撤销，但不想丢改动
+ 
+----
++| 你现在的情况 | 怎么做 |
++| --- | --- |
++| 文件加错了，不想放进下一次提交 | 仓库已有提交时，用 `git restore --staged -- <文件>`。文件内容还在，只是移出暂存区。 |
++| 提交漏了文件，最近一次提交**还没共享** | `git add -- <文件>`，用 `git diff --staged` 确认没有混入其他内容，再用 `git commit --amend --no-edit` 更新最近一次提交。 |
++| 提交漏了文件，但**已经共享** | 把漏掉的文件另做一次提交，不改写别人已经拿到的历史。 |
++| 想把最近一次**未共享**的提交拆回来重做 | 先确认没有其他未提交改动、而且还有上一条提交，再用 `git reset --soft HEAD~1`。那次提交的改动仍在暂存区。 |
++| 想抵消**已经共享**的普通提交 | 工作区干净时用 `git revert <提交编号>`，新增一条抵消记录，保留原历史。 |
+ 
+-## 📂 按场景分类
++> [!warning] 如果你本来只是想保留改动
++> 别用 `git reset --hard` 试错，也别用强推当补救。如果不确定提交别人有没有拿到，按「已共享」处理。
+ 
+-### 🏠 仓库初始化
++## 合并或变基冲突了怎么办？
+ 
+-```bash
+-git init                    # 初始化新仓库
+-git clone <url>             # 克隆远程仓库
+-git remote add origin <url> # 添加远程仓库
+-git remote -v               # 查看远程仓库
+-```
++先用 `git status` 确认正在做的是合并（merge）还是变基（rebase）。要继续的话，打开冲突文件，选好最终要保留的内容、删掉冲突标记，然后用 `git add -- <已解决的文件>` 标记。处理完后再选下面的一条：
+ 
+-### 📄 文件操作
++| 正在做什么 | 继续 | 决定放弃这次操作 |
++| --- | --- | --- |
++| 合并（merge） | `git merge --continue` | `git merge --abort` |
++| 变基（rebase） | `git rebase --continue` | `git rebase --abort` |
+ 
+-```bash
+-git add <file>              # 添加文件到暂存区
+-git add .                   # 添加所有修改
+-git add -u                  # 只添加已跟踪文件的修改
+-git reset <file>            # 取消暂存
+-git rm <file>               # 删除文件
+-git mv <old> <new>          # 重命名文件
+-```
++中止前先另存想保留的冲突修订。变基可能不止停一次；再遇到冲突就重新看 `git status`，不要换成合并命令。团队场景见 [[../../../../Git/分支管理最佳实践#解决冲突|分支协作：解决冲突]]。
+ 
+-### 💾 提交操作
++## 还有两件常见小事
+ 
+-```bash
+-git commit -m "message"     # 提交更改
+-git commit -am "message"    # 添加并提交已跟踪文件
+-git commit --amend          # 修改最后一次提交
+-git commit --amend -m "new" # 修改提交信息
+-```
++- **临时切分支，改动还没写完**：用 `git stash push -u -m "临时保存"` 收起已跟踪改动和未跟踪文件（不含被忽略文件）。回到原分支后先 `git stash list`，用 `git stash apply "stash@{0}"` 恢复你确认的条目；编号按列表替换。先用 `apply`，条目不会被自动删除。
++- **先看看远端有什么更新**：用 `git fetch` 下载更新，再看 `git status -sb`。如果当前分支跟踪了对应的远端分支，可以看到领先或落后的提示。是否合并或变基，按团队约定选择；不把 `pull --rebase` 当默认。
+ 
+-### 📜 查看历史
+-
+-```bash
+-git log                     # 完整日志
+-git log --oneline           # 简洁日志
+-git log -n 5                # 最近 5 条
+-git log --graph             # 图形化显示
+-git log <file>              # 某个文件的历史
+-git show <commit>           # 查看某次提交
+-```
+-
+-### 🔍 查看差异
+-
+-```bash
+-git diff                    # 工作区 vs 暂存区
+-git diff --staged           # 暂存区 vs HEAD
+-git diff HEAD               # 工作区 vs HEAD
+-git diff <file>             # 某个文件的差异
+-git diff --name-only        # 只看改了哪些文件
+-```
+-
+-### 🌿 分支操作
+-
+-```bash
+-git branch                  # 查看本地分支
+-git branch -a               # 查看所有分支
+-git branch <name>           # 创建分支
+-git checkout -b <name>      # 创建并切换
+-git switch -c <name>        # 创建并切换（新命令）
+-git checkout <name>         # 切换分支
+-git switch <name>           # 切换分支（新命令）
+-git branch -d <name>        # 删除已合并分支
+-git branch -D <name>        # 强制删除分支
+-```
+-
+-### 🔀 合并操作
+-
+-```bash
+-git merge <branch>          # 合并分支
+-git merge --abort           # 取消合并
+-git rebase <branch>         # 变基
+-git rebase -i HEAD~3        # 交互式变基
+-git rebase --abort          # 取消变基
+-```
+-
+-### 🌐 远程操作
+-
+-```bash
+-git fetch                   # 获取远程更新
+-git pull                    # 拉取并合并
+-git pull --rebase           # 拉取并变基
+-git push                    # 推送到远程
+-git push -u origin <branch> # 首次推送
+-git push origin --delete <branch>  # 删除远程分支
+-```
+-
+-### ↩️ 撤销操作
+-
+-```bash
+-git checkout -- <file>      # 撤销工作区修改
+-git reset HEAD <file>       # 取消暂存
+-git reset --soft HEAD~1     # 撤销提交（保留暂存）
+-git reset --mixed HEAD~1    # 撤销提交（保留工作区）
+-git reset --hard HEAD~1     # 撤销提交（丢弃修改）
+-git revert <commit>         # 反转某次提交
+-```
+-
+-### 📦 暂存操作
+-
+-```bash
+-git stash                   # 暂存当前修改
+-git stash save "message"    # 带消息的暂存
+-git stash list              # 查看暂存列表
+-git stash pop               # 恢复并删除
+-git stash apply             # 恢复但不删除
+-git stash drop              # 删除暂存
+-git stash clear             # 清空所有暂存
+-```
+-
+-### 🏷 标签操作
+-
+-```bash
+-git tag                     # 查看所有标签
+-git tag <name>              # 创建标签
+-git tag -a <name> -m "msg"  # 创建注释标签
+-git tag -d <name>           # 删除标签
+-git push origin <name>      # 推送标签
+-git push origin --tags      # 推送所有标签
+-```
+-
+----
+-
+-## 🎬 常见场景速查
+-
+-### 场景 1：日常开发流程 🔄
+-
+-```bash
+-git checkout main
+-git pull
+-git checkout -b feature/new-feature
+-# ... 开发 ...
+-git add .
+-git commit -m "feat: 添加新功能"
+-git push -u origin feature/new-feature
+-```
+-
+-### 场景 2：提交后发现漏了文件 📝
+-
+-```bash
+-git add forgotten-file
+-git commit --amend --no-edit  # 不修改提交信息
+-git push --force  # 谨慎使用
+-```
+-
+-### 场景 3：临时切换分支 🔀
+-
+-```bash
+-git stash                    # 保存当前工作
+-git checkout other-branch     # 切换分支
+-# ... 做其他事 ...
+-git checkout feature-branch   # 切回原分支
+-git stash pop                 # 恢复工作
+-```
+-
+-### 场景 4：撤销最近一次提交 ⏪
+-
+-```bash
+-git reset --soft HEAD~1       # 保留修改
+-# 或
+-git reset --hard HEAD~1       # 丢弃修改
+-```
+-
+-### 场景 5：解决合并冲突 ⚔️
+-
+-```bash
+-git merge feature-branch      # 出现冲突
+-# 编辑冲突文件
+-git add <resolved-files>
+-git commit
+-```
+-
+-### 场景 6：查看某文件历史 📋
+-
+-```bash
+-git log --follow <file>       # 包含重命名历史
+-git log -p <file>            # 显示每次修改的内容
+-```
+-
+-### 场景 7：清理无用分支 🧹
+-
+-```bash
+-git branch -d $(git branch --merged | grep -v "main\|develop")  # 删除已合并的本地分支
+-git remote prune origin       # 清理已删除的远程分支引用
+-```
+-
+----
+-
+-## 🔧 常用参数速查
+-
+-| 参数 | 含义 | 示例 |
+-|------|------|------|
+-| `-a` | 所有 | `git commit -a` |
+-| `-m` | 消息 | `git commit -m "msg"` |
+-| `-u` | 上游 | `git push -u origin main` |
+-| `-v` | 详细 | `git log -v` |
+-| `--amend` | 修改 | `git commit --amend` |
+-| `--hard` | 强制 | `git reset --hard` |
+-| `--soft` | 软 | `git reset --soft` |
+-| `--force` | 强制推送 | `git push --force` |
+-| `--no-verify` | 跳过钩子 | `git commit --no-verify` |
+-
+----
+-
+-## 📎 相关文档
+-
+-| 想要... | 查看文档 |
+-|--------|----------|
+-| 学习 Git 基础 | [[Git 入门教程]] |
+-| 学习高级技巧 | [[Git 高级技巧]] |
+-| 团队协作策略 | [[分支管理最佳实践]] |
+-| 解决 Git 错误 | ~~Git 常见错误解决方案~~ *(已删除)* |
+-| 知识体系索引 | [[Git MOC]] |
+-
+----
+-
+-**最后更新**：2026-04-05
++还没做过提交？[[../bbccf7e3cec0c857/merge_draft|第一次用 Git 保存一个版本]]。误操作后想找旧提交，可先用 `git reflog` 查看本地历史线索，再决定如何恢复。
+--- /Users/zhqznc/Documents/项目/Git/分支管理最佳实践.md
++++ merge_draft.md
+@@ -1,440 +1,54 @@
+ ---
++title: Git 日常问题速查
+ tags:
+   - git
+-  - 分支管理
+-  - 团队协作
+-  - 工作流
+-cssclass: branch-practices
+-created: 2026-02-25
+-updated: 2026-04-05
++  - 速查
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: git-notes-consolidation
+ ---
+ 
+-# 分支管理最佳实践
++# Git 日常问题速查
+ 
+-> 👥 团队协作中的 Git 分支策略和工作流程
++**遇到问题先跑 `git status`。** 它会告诉你哪些改动已选入下一次提交，以及你是不是做到一半卡在合并或变基。
+ 
+----
++## 我改了什么？
+ 
+-## 📑 目录
++| 你想看 | 命令 | 结果 |
++| --- | --- | --- |
++| 哪些文件变了 | `git status --short` | `??` 是 Git 还没跟踪的新文件 |
++| 已跟踪文件还有什么没选入提交 | `git diff` | 未暂存的差异；不显示新文件的内容 |
++| 下一次提交里已经选了什么 | `git diff --staged` | 已暂存的差异 |
++| 某个文件以前怎么改过 | `git log --follow -- <文件>` | 这个文件的提交记录，尝试追踪重命名前的历史 |
+ 
+-| 主题 | 内容 | 韥看 |
+-|------|------|------|
+-| [[#常见分支模型]] | GitHub Flow / Git Flow / Trunk-Based | ⭐⭐ |
+-| [[#分支命名规范]] | 匉类型命名 | ⭐ |
+-| [[#分支生命周期管理]] | 创建、开发、完成、 ⭐⭐ |
+-| [[#团队协作工作流]] | 日常开发、 Code review | ⭐⭐ |
+-| [[#避免冲突的技巧]] | 预防和解决冲突 | ⭐⭐ |
+-| [[#常见问题]] | Q&A | ⭐⭐⭐ |
+-| [[#相关文档]] | 扩展阅读 | ⭐ |
++## 我想撤销，但不想丢改动
+ 
+-| [[#外部资源]] | 官方文档和教程 | ⭐⭐⭐ |
++| 你现在的情况 | 怎么做 |
++| --- | --- |
++| 文件加错了，不想放进下一次提交 | 仓库已有提交时，用 `git restore --staged -- <文件>`。文件内容还在，只是移出暂存区。 |
++| 提交漏了文件，最近一次提交**还没共享** | `git add -- <文件>`，用 `git diff --staged` 确认没有混入其他内容，再用 `git commit --amend --no-edit` 更新最近一次提交。 |
++| 提交漏了文件，但**已经共享** | 把漏掉的文件另做一次提交，不改写别人已经拿到的历史。 |
++| 想把最近一次**未共享**的提交拆回来重做 | 先确认没有其他未提交改动、而且还有上一条提交，再用 `git reset --soft HEAD~1`。那次提交的改动仍在暂存区。 |
++| 想抵消**已经共享**的普通提交 | 工作区干净时用 `git revert <提交编号>`，新增一条抵消记录，保留原历史。 |
+ 
+----
++> [!warning] 如果你本来只是想保留改动
++> 别用 `git reset --hard` 试错，也别用强推当补救。如果不确定提交别人有没有拿到，按「已共享」处理。
+ 
+-# 常见分支模型
++## 合并或变基冲突了怎么办？
+ 
+-## GitHub Flow
++先用 `git status` 确认正在做的是合并（merge）还是变基（rebase）。要继续的话，打开冲突文件，选好最终要保留的内容、删掉冲突标记，然后用 `git add -- <已解决的文件>` 标记。处理完后再选下面的一条：
+ 
+-> 🎯 **最适合场景**： 持续部署的 SaaS 产品、 小型团队、快速迭代
++| 正在做什么 | 继续 | 决定放弃这次操作 |
++| --- | --- | --- |
++| 合并（merge） | `git merge --continue` | `git merge --abort` |
++| 变基（rebase） | `git rebase --continue` | `git rebase --abort` |
+ 
+- Web 应用
++中止前先另存想保留的冲突修订。变基可能不止停一次；再遇到冲突就重新看 `git status`，不要换成合并命令。团队场景见 [[../../../../Git/分支管理最佳实践#解决冲突|分支协作：解决冲突]]。
+ 
+-### 流程图
++## 还有两件常见小事
+ 
+-```mermaid
+-flowchart LR
+-    A[main 分支<br>始终可部署] --> B[创建分支]
+-    B --> C[提交更改]
+-    C --> D[创建 Pull Request]
+-    D --> E[Code review]
+-    E --> F{通过?}
+-    F -->|是| G[合并到 main]
+-    F -->|否| C
+-    G --> A
+-```
++- **临时切分支，改动还没写完**：用 `git stash push -u -m "临时保存"` 收起已跟踪改动和未跟踪文件（不含被忽略文件）。回到原分支后先 `git stash list`，用 `git stash apply "stash@{0}"` 恢复你确认的条目；编号按列表替换。先用 `apply`，条目不会被自动删除。
++- **先看看远端有什么更新**：用 `git fetch` 下载更新，再看 `git status -sb`。如果当前分支跟踪了对应的远端分支，可以看到领先或落后的提示。是否合并或变基，按团队约定选择；不把 `pull --rebase` 当默认。
+ 
+-### 特点对比
+-
+-| 优点 | 缺点 |
+-|------|------|
+-| 简单易学 | 缺乏发布版本管理 |
+-| main 始终可部署 | 大型项目发布管理困难 |
+-| 适合 CI/CD | - |
+-
+-### 工作流程
+-
+-```bash
+-# 1. 从 main 创建功能分支
+-git checkout main
+-git pull
+-git checkout -b feature/user-auth
+-
+-# 2. 开发并提交
+-git add .
+-git commit -m "feat: 添加用户认证功能"
+-# 3. 推送并创建 PR
+-git push -u origin feature/user-auth
+-# 在 GitHub 上创建 Pull Request
+-# 4. 审核通过后合并
+-# 通过 GitHub UI 合并
+-# 5. 删除本地分支
+-git checkout main
+-git pull
+-git branch -d feature/user-auth
+-```
+-
+----
+-
+-## Git Flow
+-
+-> 🎯 **最适合场景**: 有明确发布周期的项目、 需要维护多个版本、 大型团队
+-
+-### 分支结构
+-
+-```mermaid
+-flowchart TB
+-    A[main<br>生产环境] --> B[develop<br>开发集成]
+-    B --> C[feature/*<br>功能开发]
+-    B --> D[release/*<br>发布准备]
+-    D --> A
+-    A --> E[hotfix/*<br>紧急修复]
+-    E --> A
+-    E --> B
+-```
+-
+-### 分支说明
+-
+-| 分支类型 | 命名 | 生命周期 | 说明 |
+-|----------|------|----------|------|
+-| **main** | `main` / `master` | 永久 | 生产环境代码，每个提交都是可部署的版本 |
+-| **develop** | `develop` | 永久 | 开发集成分支，包含下一个版本的所有功能 |
+-| **feature** | `feature/功能名` | 临时 | 功能开发，完成后合并到 develop |
+-| **release** | `release/版本号` | 临时 | 发布准备,修复 bug，更新版本号 |
+-| **hotfix** | `hotfix/问题描述` | 临时 | 生产环境紧急修复 |
+-
+-### 工作流程
+-
+-```bash
+-# ========== 功能开发 ==========
+-# 1. 从 develop 创建功能分支
+-git checkout develop
+-git pull
+-git checkout -b feature/user-auth
+-# 2. 开发完成，合并回 develop
+-git checkout develop
+-git merge feature/user-auth
+-git branch -d feature/user-auth
+-# ========== 发布版本 ==========
+-# 3. 从 develop 创建发布分支
+-git checkout develop
+-git checkout -b release/1.2.0
+-# 4. 发布分支只修复 bug,更新版本号
+-vim CHANGELOG.md
+-git commit -m "chore: bump version to 1.2.0"
+-# 5. 合并到 main 和 develop
+-git checkout main
+-git merge release/1.2.0
+-git tag -a v1.2.0 -m "Release 1.2.0"
+-git checkout develop
+-git merge release/1.2.0
+-git branch -d release/1.2.0
+-# ========== 紧急修复 ==========
+-# 6. 从 main 创建 hotfix 分支
+-git checkout main
+-git checkout -b hotfix/critical-bug
+-# 7. 修复后合并到 main 和 develop
+-git checkout main
+-git merge hotfix/critical-bug
+-git tag -a v1.2.1 -m "Hotfix 1.2.1"
+-git checkout develop
+-git merge hotfix/critical-bug
+-git branch -d hotfix/critical-bug
+-```
+----
+-
+-## Trunk-Based Development
+-
+-> 🎯 **最适合场景**: 大型互联网公司、 有完善自动化测试的团队、 微服务架构
+-
+-### 核心思想
+-
+-所有开发直接在主干（trunk）或短生命周期分支上进行。
+-
+-### 特点对比
+-
+-| 优点 | 缺点 |
+-|------|------|
+-| 最简化的分支策略 | 需要完善的 CI/CD |
+-| 避免合并冲突 | 需要频繁集成 |
+-| 快速迭代 | 对团队纪律要求高 |
+-
+-### 工作流程
+-
+-```bash
+-# 方式1：直接在主干开发（小型更改）
+-git checkout main
+-git pull
+-# 进行小改动
+-git add .
+-git commit -m "fix: small bug"
+-git push
+-# 方式2：短生命周期分支（大型功能）
+-git checkout main
+-git checkout -b feature-large
+-# 开发...
+-git checkout main
+-git merge feature-large
+-git branch -d feature-large
+-```
+----
+-
+-# 分支命名规范
+-
+-## 推荐命名格式
+-
+-| 类型 | 格式 | 示例 | 说明 |
+-|------|------|------|------|
+-| 新功能 | `feature/功能名` | `feature/user-login` | 新功能开发 |
+-| Bug 修复 | `bugfix/问题描述` | `bugfix/login-timeout` | 一般 bug 修复 |
+-| 紧急修复 | `hotfix/问题描述` | `hotfix/security-patch` | 生产环境紧急修复 |
+-| 重构 | `refactor/模块名` | `refactor/auth-module` | 代码重构 |
+-| 测试 | `test/测试内容` | `test/integration-tests` | 添加测试 |
+-| 文档 | `docs/内容` | `docs/api-readme` | 文档更新 |
+-| 性能优化 | `perf/优化内容` | `perf/database-query` | 性能优化 |
+-| 样式调整 | `style/调整内容` | `style/button-design` | 样式修改 |
+-| 构建/工具 | `chore/工具名` | `chore/update-deps` | 构建、依赖更新 |
+-## 命名注意事项
+-
+-```bash
+-# ✅ 好的命名
+-feature/user-oauth-login
+-bugfix/memory-leak-in-parser
+-hotfix/security-vulnerability-cve-2024-12345
+-refactor/payment-gateway-integration
+-# ❌ 不好的命名
+-fix             # 太模糊
+-new-feature     # 不具体
+-stuff           # 无意义
+-update          # 不清楚更新什么
+-temp            # 临时分支应该有描述性名称
+-```
+----
+-
+-# 分支生命周期管理
+-
+-## 创建分支
+-```bash
+-# 1. 确保从最新的起点创建
+-git checkout main      # 或 develop
+-git pull
+-# 2. 创建并切换到新分支
+-git checkout -b feature/new-feature
+-# 3. 或使用新命令（Git 2.23+）
+-git switch -c feature/new-feature
+-# 4. 推送远程分支
+-git push -u origin feature/new-feature
+-```
+-## 开发过程中的最佳实践
+-```bash
+-# 频繁提交,保持提交原子性
+-git add .
+-git commit -m "feat: add basic structure"
+-# 定期同步上游更改
+-git fetch origin main
+-git rebase origin/main
+-# 保持分支整洁
+-git log --oneline   # 检查提交历史
+-```
+-## 完成分支
+-```bash
+-# 1. 确保分支是最新的
+-git checkout feature/new-feature
+-git fetch
+-git rebase origin/main
+-# 2. 合并到 main（或创建 PR）
+-git checkout main
+-git pull
+-git merge feature/new-feature
+-# 3. 推送
+-git push
+-# 4. 删除本地分支
+-git branch -d feature/new-feature
+-# 5. 删除远程分支
+-git push origin --delete feature/new-feature
+-# 或使用（Git 1.7.0+）
+-git branch -d -r origin/feature/new-feature
+-```
+----
+-
+-# 团队协作工作流
+-
+-## 日常开发流程
+-```bash
+-# ========== 每日开始 ==========
+-# 1. 切换到主分支并更新
+-git checkout main
+-git pull
+-# 2. 创建今日任务分支
+-git checkout -b feature/task-123
+-# ========== 开发过程 ==========
+-# 3. 频繁提交
+-git add .
+-git commit -m "feat: implement core logic"
+-# 4. 定期同步主分支
+-git fetch origin main
+-git rebase origin/main
+-# ========== 任务完成 ==========
+-# 5. 最后一次同步
+-git fetch origin main
+-git rebase origin/main
+-# 6. 推送并创建 PR/MR
+-git push -u origin feature/task-123
+-# 在 GitHub/GitLab 上创建 Pull Request
+-# 7. 审核通过后合并，删除分支
+-git checkout main
+-git pull
+-git branch -d feature/task-123
+-```
+-## code review 流程
+-### PR/MR 创建清单
+-- [ ] 代码已通过本地测试
+-- [ ] 提交信息清晰规范
+-- [ ] 分支已同步最新主分支
+-- [ ] PR 描述清晰（包含目的、更改内容、测试情况）
+-- [ ] 没有包含调试代码（console.log、debugger 等）
+-- [ ] 没有包含注释掉的代码
+-- [ ] 代码符合团队规范
+-### PR 描述模板
+-```markdown
+-## 变更类型
+-- [ ] 新功能
+-- [ ] Bug 修复
+-- [ ] 重构
+-- [ ] 文档更新
+-- [ ] 性能优化
+-## 变更说明
+-简要描述这次 PR 的目的和实现方式。
+-## 测试情况
+-- [ ] 本地测试通过
+-- [ ] 单元测试通过
+-- [ ] 手动测试场景
+-## 相关 Issue
+-Closes #123
+-## 戕图（如适用)
+-添加截图或录屏
+-```
+----
+-
+-# 避免冲突的技巧
+-## 预防冲突
+-```bash
+-# 1. 小而频繁的提交
+-# 不要把所有改动堆在一起提交
+-# 2. 定期同步主分支
+-git fetch origin main
+-git rebase origin/main
+-# 3. 明确的模块分工
+-# 避免多人同时修改同一文件
+-# 4. 及时沟通
+-# 计划修改核心文件时,先在团队内同步
+-```
+-## 解决冲突
+-```bash
+-# 1. 同步时遇到冲突
+-git rebase origin/main
+-# 或
+-git merge origin/main
+-# 2. 查看冲突文件
+-git status
+-# 3. 手动解决冲突
+-vim <conflict-file>
+-# 删除 <<<<<<< ======= >>>>>>> 标记
+-# 保留需要的内容
+-# 4. 标记为已解决
+-git add <conflict-file>
+-# 5. 继续 rebase/merge
+-git rebase --continue
+-# 或
+-git commit
+-# 6. 如需放弃
+-git rebase --abort
+-# 或
+-git merge --abort
+-```
+-> [!tip] 冲突解决策略
+-> 详细步骤见 ~~Git 常见错误解决方案~~ *(已删除)*
+-
+----
+-
+-# 娡型对比
+-
+-| 特性 | GitHub Flow | Git Flow | Trunk-Based |
+-|------|------------|---------|---------------|
+-| 复杂度 | ⭐ 筐⭐ | ⭐⭐⭐ | ⭐⭐ |
+-| 发布管理 | ❌ | ✅ | ❌ |
+-| 学习曲线 | 低 | 中 | 高 |
+-| 适合团队 | 小型 | 中大型 | 大型互联网公司 |
+-| CI/CD 要求 | 子⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+-
+-| 分支数量 | 尯 | 多 | 少 |
+-
+----
+-
+-# 常见问题 Q&A
+-
+-## Q1: 应该使用 merge 还是 rebase？
+-| 场景 | 推荐 |
+-|------|------|
+-| 个人整理提交记录 | `rebase` |
+-| 拉取远程代码 | `rebase` |
+-| 功能分支合并到 main | `merge` |
+-| 保持历史线性 | `rebase` |
+-| 保留完整历史 | `merge` |
+-## Q2: 什么时候删除分支？
+-```bash
+-# 本地分支：合并后即可删除
+-git branch -d feature-name
+-# 远程分支：合并后删除
+-git push origin --delete feature-name
+-# 定期清理已删除的远程分支跟踪
+-git remote prune origin
+-```
+-## Q3: 如何处理紧急情况？
+-```bash
+-# 1. 保存当前工作
+-git stash
+-# 2. 切换到 hotfix 分支
+-git checkout main
+-git checkout -b hotfix/critical-issue
+-# 3. 修复并推送
+-git add .
+-git commit -m "hotfix: 修复紧急问题"
+-git push
+-# 4. 审核后合并到 main 和 develop
+-# 见 Git Flow 章节的 hotfix 流程
+-# 5. 恢复原工作
+-git checkout feature-name
+-git stash pop
+-```
+-## Q4: 多人同时修改同一文件怎么办？
+-1. **沟通优先**： 修改前在团队内同步
+-2. **模块化**: 尽量拆分到不同文件
+-3. **频繁同步**: 定期拉取主分支更改
+-4. **使用 PR** : 通过 code review 及时发现冲突
+----
+-
+-# 📎 相关文档
+-| 想要... | 查看文档                     |                                                       |
+-| ----- | ------------------------ | ----------------------------------------------------- |
+-|       | Git 知识体系索引               | [[Git MOC]]                                           |
+-|       | 分支操作基础                   | [[Git 入门教程#6-分支管理]]                                   |
+-|       | 冲突解决详细步骤                 | ~~Git 常见错误解决方案~~ *(已删除)*                              |
+-|       | Rebase 使用技巧              | [[Git 高级技巧#1-rebase-变基]]                              |
+-|       | 咽速查找命令                   | [[Git 命令速查]]                                          |
+-|       | Pro Git 电子书              | https://git-scm.com/book/zh/v2                        |
+-|       | Atlassian Git 教程         | https://www.atlassian.com/git/tutorials               |
+-|       | Atlassian Git Cheatsheet | https://www.atlassian.com/dam/jch/blog/git-cheatsheet |
+-```
+----
+-
+-**最后更新**: 2026-04-05
++还没做过提交？[[../bbccf7e3cec0c857/merge_draft|第一次用 Git 保存一个版本]]。误操作后想找旧提交，可先用 `git reflog` 查看本地历史线索，再决定如何恢复。
+--- /Users/zhqznc/Documents/项目/Git/Git 高级技巧.md
++++ merge_draft.md
+@@ -1,530 +1,54 @@
+ ---
++title: Git 日常问题速查
+ tags:
+   - git
+-  - 版本控制
+-  - 高级
+-  - 技巧
+-cssclass: git-advanced
+-created: 2026-03-02
+-updated: 2026-04-05
++  - 速查
++created: 2026-12-24
++updated: 2026-12-24
++status: draft
++source_project: git-notes-consolidation
+ ---
+ 
+-# Git 高级技巧
++# Git 日常问题速查
+ 
+-> ⚡ 掌握这些技巧，让你的 Git 使用更加高效
+->
+-> 📋 **前置要求**：学习本章前，请先掌握 [[Git 入门教程]] 的基础内容
++**遇到问题先跑 `git status`。** 它会告诉你哪些改动已选入下一次提交，以及你是不是做到一半卡在合并或变基。
+ 
+----
++## 我改了什么？
+ 
+-## 📑 目录
++| 你想看 | 命令 | 结果 |
++| --- | --- | --- |
++| 哪些文件变了 | `git status --short` | `??` 是 Git 还没跟踪的新文件 |
++| 已跟踪文件还有什么没选入提交 | `git diff` | 未暂存的差异；不显示新文件的内容 |
++| 下一次提交里已经选了什么 | `git diff --staged` | 已暂存的差异 |
++| 某个文件以前怎么改过 | `git log --follow -- <文件>` | 这个文件的提交记录，尝试追踪重命名前的历史 |
+ 
+-| 技巧 | 用途 | 难度 |
+-|------|------|------|
+-| [[#1-rebase-变基]] | 整理提交历史、保持线性 | ⭐⭐ |
+-| [[#2-revert-反转提交]] | 安全撤销已推送的提交 | ⭐⭐ |
+-| [[#3-stash-暂存]] | 临时保存工作进度 | ⭐⭐ |
+-| [[#4-gitignore-忽略文件]] | 排除不需要跟踪的文件 | ⭐ |
+-| [[#5-交互式添加]] | 部分提交文件内容 | ⭐⭐ |
+-| [[#6-搜��代码]] | 在历史中查找代码 | ⭐⭐ |
+-| [[#7-cherry-pick-精选提交]] | 选择性应用提交 | ⭐⭐⭐ |
+-| [[#8-bisect-二分查找]] | 定位引入 bug 的提交 | ⭐⭐⭐ |
+-| [[#9-reflog-恢复]] | 恢复误操作 | ⭐⭐ |
+-| [[#10-子模块]] | 管理项目依赖 | ⭐⭐⭐ |
++## 我想撤销，但不想丢改动
+ 
+----
++| 你现在的情况 | 怎么做 |
++| --- | --- |
++| 文件加错了，不想放进下一次提交 | 仓库已有提交时，用 `git restore --staged -- <文件>`。文件内容还在，只是移出暂存区。 |
++| 提交漏了文件，最近一次提交**还没共享** | `git add -- <文件>`，用 `git diff --staged` 确认没有混入其他内容，再用 `git commit --amend --no-edit` 更新最近一次提交。 |
++| 提交漏了文件，但**已经共享** | 把漏掉的文件另做一次提交，不改写别人已经拿到的历史。 |
++| 想把最近一次**未共享**的提交拆回来重做 | 先确认没有其他未提交改动、而且还有上一条提交，再用 `git reset --soft HEAD~1`。那次提交的改动仍在暂存区。 |
++| 想抵消**已经共享**的普通提交 | 工作区干净时用 `git revert <提交编号>`，新增一条抵消记录，保留原历史。 |
+ 
+-# 1. Rebase 变基
++> [!warning] 如果你本来只是想保留改动
++> 别用 `git reset --hard` 试错，也别用强推当补救。如果不确定提交别人有没有拿到，按「已共享」处理。
+ 
+-> 🎯 **一句话定义**：Rebase = 重新整理提交历史，让分支看起来像是"基于最新代码开发��"
+->
+-> 📦 **通俗比喻**：就像重新整理一摞纸牌，把你的提交"移动"到最新的基础之上
++## 合并或变基冲突了怎么办？
+ 
+-## Rebase vs Merge 对比
++先用 `git status` 确认正在做的是合并（merge）还是变基（rebase）。要继续的话，打开冲突文件，选好最终要保留的内容、删掉冲突标记，然后用 `git add -- <已解决的文件>` 标记。处理完后再选下面的一条：
+ 
+-| 场景 | 推荐 | 原因 |
+-|------|------|------|
+-| 个人整理提交记录 | `rebase` | 保持历史线性整洁 |
+-| 拉取远程代码 | `rebase` | 避免无意义的合并提交 |
+-| 功能分支合并到 main | `merge` | 保留完整历史 |
+-| 团队协作已 push 的提交 | `merge` | 不改写公共历史 |
++| 正在做什么 | 继续 | 决定放弃这次操作 |
++| --- | --- | --- |
++| 合并（merge） | `git merge --continue` | `git merge --abort` |
++| 变基（rebase） | `git rebase --continue` | `git rebase --abort` |
+ 
+-## ⚡ 常用操作
++中止前先另存想保留的冲突修订。变基可能不止停一次；再遇到冲突就重新看 `git status`，不要换成合并命令。团队场景见 [[../../../../Git/分支管理最佳实践#解决冲突|分支协作：解决冲突]]。
+ 
+-### 拉取时使用 rebase
++## 还有两件常见小事
+ 
+-```bash
+-git pull --rebase
+-# 等价于：
+-git fetch
+-git rebase origin/main
+-```
++- **临时切分支，改动还没写完**：用 `git stash push -u -m "临时保存"` 收起已跟踪改动和未跟踪文件（不含被忽略文件）。回到原分支后先 `git stash list`，用 `git stash apply "stash@{0}"` 恢复你确认的条目；编号按列表替换。先用 `apply`，条目不会被自动删除。
++- **先看看远端有什么更新**：用 `git fetch` 下载更新，再看 `git status -sb`。如果当前分支跟踪了对应的远端分支，可以看到领先或落后的提示。是否合并或变基，按团队约定选择；不把 `pull --rebase` 当默认。
+ 
+-### 分支合并前 rebase
+-
+-```bash
+-git checkout feature-login
+-git rebase main
+-# 现在 feature-login 包含了 main 的最新更改
+-git checkout main
+-git merge feature-login
+-```
+-
+-### 交互式 rebase（整理提交）
+-
+-```bash
+-git rebase -i HEAD~3  # 最近 3 次提交
+-```
+-
+-打开编辑器后，可以看到类似：
+-
+-```
+-pick abc1234 第一个提交
+-pick def5678 第二个提交
+-pick ghi9012 第三个提交
+-```
+-
+-**操作命令**：
+-
+-| 命令 | 作用 |
+-|------|------|
+-| `pick` | 保留该提交 |
+-| `squash` / `s` | 合并到前一个提交 |
+-| `drop` / `d` | 删除该提交 |
+-| `reword` / `r` | 修改提交信息 |
+-| `edit` | 停下来修改该提交 |
+-
+-**示例：合并多个提交**
+-
+-```
+-pick abc1234 第一个提交
+-squash def5678 第二个提交
+-squash ghi9012 第三个提交
+-```
+-
+-保存后，会打开编辑器让你输入合并后的提交信息。
+-
+-## ⚠️ Rebase 的危险
+-
+-> [!danger] Rebase 禁忌
+-> **绝对不要 rebase 已经 push 的公共提交！**
+-
+-### 为什么危险？
+-
+-1. **改写历史**：rebase 会创建新的提交，旧的提交被丢弃
+-2. **影响他人**：别人基于旧历史的工作会出问题
+-3. **难以恢复**：一旦其他人基于新历史工作，很难恢复
+-
+-### ✅ 安全使用原则
+-
+-```bash
+-# ✅ 安全：本地、个人、未 push 的提交
+-git rebase -i HEAD~3
+-
+-# ❌ 危险：已经 push 的提交
+-git push
+-git rebase -i HEAD~3  # 不要这样做！
+-```
+-
+----
+-
+-# 2. Revert 反转提交
+-
+-> 🎯 **一句话定义**：创建一个新提交来"撤销"某个旧提交的效果
+->
+-> 📦 **通俗比喻**：就像撤销操作，但是会留下"撤销记录"
+-
+-## 何时使用 Revert
+-
+-| 情况 | 使用命令 | 原因 |
+-|------|----------|------|
+-| 已 push 到远程 | `revert` | 不改写历史 |
+-| 本地未 push | `reset` | 直接回退更简单 |
+-
+-## ⚡ 常用操作
+-
+-```bash
+-# 反转某个提交（创建新提交来抵消旧提交）
+-git revert abc1234
+-
+-# 反转最近一次提交
+-git revert HEAD
+-
+-# 反转多个提交
+-git revert def5678..abc1234  # 注意范围是反的
+-
+-# 自动解决冲突（放弃冲突内容）
+-git revert --no-commit abc1234
+-git commit -m "Revert abc1234"
+-```
+-
+-## Revert vs Reset 对比
+-
+-| 特性 | Revert | Reset |
+-|------|--------|-------|
+-| 创建新提交 | ✅ 是 | ❌ 否 |
+-| 改写历史 | ❌ 否 | ✅ 是 |
+-| 可用于公共提交 | ✅ 是 | ❌ 否 |
+-| 撤销多个提交 | 需多次执行 | 一次完成 |
+-
+----
+-
+-# 3. Stash 暂存
+-
+-> 🎯 **一句话定义**：临时保存当前工作进度，让你可以切换分支做其他事
+->
+-> 📦 **通俗比喻**：就像把当前工作"放进抽屉"，等会儿再拿出来继续
+-
+-## ⚡ 基本用法
+-
+-```bash
+-git stash                      # 暂存当前修改
+-git stash save "message"       # 带消息的暂存
+-git stash list                 # 查看暂存列表
+-git stash show                 # 查看暂存内容
+-git stash pop                  # 恢复并删除
+-git stash apply                # 恢复但不删除
+-git stash drop                 # 删除指定暂存
+-git stash clear                # 清空所有暂存
+-```
+-
+-## 🔧 高级用法
+-
+-```bash
+-# 暂存包括未跟踪的文件
+-git stash -u
+-
+-# 暂存所有文件（包括忽略的文件）
+-git stash -a
+-
+-# 恢复指定暂存
+-git stash apply stash@{2}
+-
+-# 从暂存创建分支
+-git stash branch feature-branch stash@{1}
+-```
+-
+-## 📋 使用场景
+-
+-### 场景 1：紧急修复
+-
+-```bash
+-# 正在开发新功能，需要紧急修复 bug
+-git stash                    # 保存当前工作
+-git checkout main
+-git checkout -b hotfix/critical-bug
+-# ... 修复 ...
+-git checkout main
+-git merge hotfix/critical-bug
+-git checkout feature-new
+-git stash pop                 # 恢复新功能开发
+-```
+-
+-### 场景 2：切换分支但不想提交
+-
+-```bash
+-git stash
+-git checkout other-branch
+-# ... 做其他事 ...
+-git checkout feature-branch
+-git stash pop
+-```
+-
+----
+-
+-# 4. .gitignore 忽略文件
+-
+-> 🎯 **一句话定义**：告诉 Git 哪些文件不需要跟踪
+->
+-> 📦 **通俗比喻**：就像给 Git 一个"黑名单"，名单里的文件不会被管理
+-
+-## ⚡ 常用规则
+-
+-```gitignore
+-# 注释
+-
+-*.log                  # 忽略所有 .log 文件
+-node_modules/          # 忽略目录
+-config.json            # 忽略具体文件
+-temp-*.txt            # 忽略匹配的文件
+-**/*.log              # 忽略多级目录中的文件
+-
+-# 反向规则（不忽略）
+-!important.log
+-
+-# 目录下的所有文件，但不忽略目录本身
+-dir/*
+-
+-# 忽略所有 .txt 文件，但保留 important.txt
+-*.txt
+-!important.txt
+-```
+-
+-## 📦 常见模板
+-
+-### Node.js 项目
+-
+-```gitignore
+-node_modules/
+-npm-debug.log*
+-yarn-debug.log*
+-yarn-error.log*
+-.env
+-.env.local
+-dist/
+-build/
+-```
+-
+-### Python 项目
+-
+-```gitignore
+-__pycache__/
+-*.py[cod]
+-*$py.class
+-.env
+-venv/
+-env/
+-.venv/
+-*.egg-info/
+-dist/
+-build/
+-```
+-
+-### 通用项目
+-
+-```gitignore
+-# 操作系统
+-.DS_Store
+-Thumbs.db
+-
+-# IDE
+-.vscode/
+-.idea/
+-*.swp
+-*.swo
+-
+-# 日志
+-*.log
+-logs/
+-
+-# 临时文件
+-*.tmp
+-*.bak
+-*.cache
+-```
+-
+-## ❓ 常见问题
+-
+-### 文件已被跟踪，想忽略
+-
+-```bash
+-# 从跟踪中删除，但保留本地文件
+-git rm --cached file.txt
+-git commit -m "stop tracking file.txt"
+-
+-# 确保在 .gitignore 中添加规则
+-echo "file.txt" >> .gitignore
+-```
+-
+-### 清理缓存
+-
+-```bash
+-# 清除所有缓存
+-git rm -r --cached .
+-
+-# 重新添加
+-git add .
+-git commit -m "update .gitignore"
+-```
+-
+----
+-
+-# 5. 交互式添加
+-
+-> 🎯 **一句话定义**：选择性地添加文件的部分修改，而非全部
+-
+-## ⚡ 基本用法
+-
+-```bash
+-# 交互式添加（逐块选择）
+-git add -p
+-
+-# 交互式添加（逐文件选择）
+-git add -i
+-```
+-
+-### `git add -p` 常用命令
+-
+-| 命令 | 作用 |
+-|------|------|
+-| `y` | 添加这块 |
+-| `n` | 不添加这块 |
+-| `s` | 分割成更小的块 |
+-| `e` | 手动编辑这块 |
+-
+-## 📋 使用场景
+-
+-```bash
+-# 修改了一个文件，但只想提交部分修改
+-git add -p file.js
+-# 会显示每个修改块，让你选择是否添加
+-```
+-
+----
+-
+-# 6. 搜索代码
+-
+-> 🎯 **一句话定义**：在 Git 历史中查找代码变更
+-
+-## 🔍 搜索提交内容
+-
+-```bash
+-# 搜索包含某字符串的提交
+-git log -S "functionName"
+-
+-# 搜索包含某字符串的提交（显示差异）
+-git log -p -S "functionName"
+-
+-# 搜索包含某字符串的提交（只显示匹配行）
+-git log -G "functionName"
+-```
+-
+-## 📄 搜索文件
+-
+-```bash
+-# 按文件名搜索
+-git log --follow -- filename
+-
+-# 按内容搜索
+-git grep "searchTerm"
+-git grep -e "pattern1" --and -e "pattern2"
+-```
+-
+----
+-
+-# 7. Cherry-pick 精选提交
+-
+-> 🎯 **一句话定义**：从其他分支"摘取"特定的提交应用到当前分支
+->
+-> 📦 **通俗比喻**：就像从一棵树上摘下特定的果实，而不是整棵树
+-
+-## ⚡ 基本用法
+-
+-```bash
+-# 将某个提交应用到当前分支
+-git cherry-pick abc1234
+-
+-# 应用多个提交
+-git cherry-pick def5678..abc1234
+-
+-# 应用但不自动提交
+-git cherry-pick -n abc1234
+-
+-# 应用并继续（解决冲突后）
+-git cherry-pick --continue
+-
+-# 跳过当前提交
+-git cherry-pick --skip
+-
+-# 取消 cherry-pick
+-git cherry-pick --abort
+-```
+-
+-## 📋 使用场景
+-
+-```bash
+-# 在 bugfix 分支修复了问题，想单独应用到 main
+-git checkout main
+-git cherry-pick abc1234  # bugfix 分支的提交 ID
+-```
+-
+----
+-
+-# 8. Bisect 二分查找
+-
+-> 🎯 **一句话定义**：用二分法快速定位引入 bug 的提交
+->
+-> 📦 **通俗比喻**：就像猜数字游戏，每次排除一半的可能性
+-
+-## ⚡ 使用方法
+-
+-```bash
+-# 开始二分查找
+-git bisect start
+-
+-# 标记当前为坏的版本
+-git bisect bad
+-
+-# 标记已知好的版本
+-git bisect good abc1234
+-
+-# Git 会自动切换到中间的提交，测试后标记
+-git bisect good  # 或 git bisect bad
+-
+-# 重复直到找到问���提交
+-git bisect reset  # 结束查找
+-```
+-
+----
+-
+-# 9. Reflog 恢复
+-
+-> 🎯 **一句话定义**：记录 HEAD 的所有移动，用于恢复误操作
+->
+-> 📦 **通俗比喻**：就像浏览器的"历史记录"，可以回到任意之前的状态
+-
+-## ⚡ 基本用法
+-
+-```bash
+-# 查看 reflog
+-git reflog
+-
+-# 恢复到某个状态
+-git reset --hard HEAD@{2}
+-
+-# 查看特定分支的 reflog
+-git reflog show main
+-```
+-
+-> [!tip] Reflog 保留期限
+-> reflog 默认保留 90 天，足够处理大多数误操作。
+-
+----
+-
+-# 10. 子模块
+-
+-> 🎯 **一句话定义**：在一个 Git 仓库中包含另一个 Git 仓库
+->
+-> 📦 **通俗比喻**：就像在项目中引用一个独立的组件库
+-
+-## ⚡ 基本用法
+-
+-```bash
+-# 添加子模块
+-git submodule add https://github.com/user/repo.git path/to/submodule
+-
+-# 初始化子模块
+-git submodule init
+-
+-# 更新子模块
+-git submodule update
+-
+-# 克隆包含子模块的项目
+-git clone --recursive https://github.com/user/repo.git
+-```
+-
+----
+-
+-## 📎 相关文档
+-
+-| 想要... | 查看文档 |
+-|--------|----------|
+-| 学习 Git 基础 | [[Git 入门教程]] |
+-| 快速查找命令 | [[Git 命令速查]] |
+-| 团队协作策略 | [[分支管理最佳实践]] |
+-| 解决 Git 错误 | ~~Git 常见错误解决方案~~ *(已删除)* |
+-| 知识体系索引 | [[Git MOC]] |
+-
+----
+-
+-**最后更新**：2026-04-05
++还没做过提交？[[../bbccf7e3cec0c857/merge_draft|第一次用 Git 保存一个版本]]。误操作后想找旧提交，可先用 `git reflog` 查看本地历史线索，再决定如何恢复。

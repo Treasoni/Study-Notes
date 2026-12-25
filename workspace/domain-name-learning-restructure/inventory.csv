@@ -1,0 +1,9 @@
+id,relative_path,title,heading_count,has_frontmatter,has_tags,has_wikilinks,has_callouts,size_bytes,mtime,status,sha256
+index,网络与部署/域名完全上手/域名完全上手.md,域名完全上手：DNS 原理、注册备案与 HTTPS 实战接入,7,True,True,True,True,4045,2026-09-04T13:16:12.850711+08:00,ready,e8a921ff8b9b82d2868523a3a43cba1ee41dbcde0632c054a35b52eadf07c506
+01,网络与部署/域名完全上手/01_dns-principles.md,第1章 域名与 DNS 原理——从「电话簿」到一次完整解析,15,True,True,True,True,25712,2026-09-04T13:15:44.552577+08:00,ready,69a8c949d1653ad244da430f00b53bbb8c700061256e6ed3662310d5e834684e
+02,网络与部署/域名完全上手/02_domain-registration.md,第2章 域名选购与注册——后缀怎么选、钱花在哪,6,True,True,True,True,7324,2026-09-04T13:15:44.552898+08:00,ready,2d2906ef0f7fdba11ac7e1c94ddc3cdbfcc1e00edb11a2ac0dcfcb335012ad9a
+03,网络与部署/域名完全上手/03_icp-filing.md,第3章 实名与 ICP 备案——大陆上线的硬门槛,8,True,True,True,True,12970,2026-09-04T13:15:44.553265+08:00,ready,269c1a8bdd16fb06f600c57a9a42ed14f679743572a568464afe6d0bf40f7ee3
+04,网络与部署/域名完全上手/04_dns-hosting-security.md,第4章 解析托管、NS 委派与域名安全,16,True,True,True,True,17894,2026-09-09T12:27:52.413505+08:00,ready,27acb8e94c4ccb119104d2b49f7a251364a1f75806d9e7f490ffded9932a01fd
+05,网络与部署/域名完全上手/05_https-reverse-proxy.md,第5章 把域名接上 HTTPS——Caddy 与 Nginx+certbot 反向代理实战,8,True,True,True,True,12416,2026-09-04T13:15:44.553805+08:00,ready,454425c42687e202317f92721533251a4b70972103b616c2cf5437a3aa3e9d12
+06,网络与部署/域名完全上手/06_no-public-ip.md,第6章 没有公网 IP 也能用域名——Cloudflare Tunnel / frp+Caddy / Tailscale Funnel,7,True,True,True,True,21980,2026-09-04T13:15:44.554175+08:00,ready,2e656dde72b7a1afeef8458c6e116cef057077cab8eb73747d9d828a36ca19e8
+07,网络与部署/域名完全上手/07_compliance-checklist.md,第7章 大陆合规速查与 0→1 上线串联,5,True,True,True,True,8913,2026-09-04T13:15:44.554595+08:00,ready,3d81e10d15042823e2752278540d83fbcc128d827910104e08223a09c8672b36

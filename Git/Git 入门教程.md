@@ -6,396 +6,91 @@ tags:
   - 入门
 cssclass: git-tutorial
 created: 2026-03-02
-updated: 2026-04-05
+updated: 2026-12-24
 ---
 
 # Git 入门教程
 
-> 🎯 **一句话定义**：Git 是一个「版本控制工具」，相当于给代码装了一个「无限撤销 + 时间机器 + 协作系统」
->
-> 📦 **通俗比喻**：就像游戏的「存档系统」——你可以随时存档（commit）、回到任意存档点（reset）、创建平行世界（branch）来尝试不同玩法
+你刚写下一条笔记，想留住现在这个版本，但还要继续改。Git 像手动存档：文件保存到磁盘，只是写完这一页；**提交**才是在 Git 历史里留下一个可以回看的版本。
 
----
+## 10 分钟做出第一次提交
 
-## 📚 学习路径
+**目标**：存下 `ideas.md` 的第一个版本，再看同一个文件为什么能同时有「选好了」和「还没选」两份改动。
 
-```mermaid
-flowchart LR
-    A[基础概念] --> B[安装配置]
-    B --> C[创建仓库]
-    C --> D[区域与状态]
-    D --> E[基础操作]
-    E --> F[分支管理]
-    F --> G[远程协作]
-```
+### 1. 建一个不会碰到真实笔记的练习仓库
 
-| 阶段 | 内容 | 你将学会 |
-|------|------|----------|
-| 1️⃣ 基础概念 | Git 是什么 | 理解版本控制的意义 |
-| 2️⃣ 安装配置 | 设置用户信息 | 配置 Git 环境 |
-| 3️⃣ 创建仓库 | init / clone | 开始一个项目 |
-| 4️⃣ 区域与状态 | 4 区 4 状态 | 理解 Git 工作原理 |
-| 5️⃣ 基础操作 | add / commit / reset | 日常使用命令 |
-| 6️⃣ 分支管理 | branch / merge | 并行开发 |
-| 7️⃣ 远程协作 | push / pull / SSH | 团队协作 |
-
----
-
-# 1. Git 基础概念
-
-## Git 是什么？
-
-> [!info] 三大核心功能
-> - **保存代码的历史版本**：可以回到任何一个过去的状态
-> - **多人协作不冲突**：每个人都能同时改代码
-> - **安全地实验新功能**：用分支，不怕改坏
-
-## Git 的核心思想
-
-### 🏠 本地优先
-
-> [!summary] 与 SVN 最大的区别
-> - 所有历史记录都在你电脑上
-> - 不联网也能提交、回退、切换分支
-
-### 📸 Git 管理的是「快照」，不是「差异」
-
-每次 commit 会记录**整个项目当时的状态**，内部会智能复用没变的文件（不浪费空间）。
-
----
-
-# 2. Git 配置
-
-## 配置层级
-
-| 级别 | 作用范围 | 文件位置 | 命令格式 |
-|------|----------|----------|----------|
-| **system** | 整台电脑 | `/etc/gitconfig` | `git config --system` |
-| **global** | 当前用户 | `~/.gitconfig` | `git config --global` |
-| **local** | 当前项目 | `.git/config` | `git config` |
-
-## ⚡ 快速配置
+先运行 `git --version`。找不到命令就看 [[Git/Git 安装配置教程#目录|安装入口]]。以下用 macOS 终端或 Windows 的 Git Bash；整套练习都在新建的 `git-study-lab` 里做，不进现有项目或 Obsidian 库。
 
 ```bash
-# 设置用户名和邮箱（必须）
-git config --global user.name "Your Name"
-git config --global user.email "your@email.com"
-
-# 查看所有配置
-git config --list --show-origin
-
-# 设置默认分支名为 main
-git config --global init.defaultBranch main
-
-# 开启颜色输出
-git config --global color.ui true
+mkdir git-study-lab && cd git-study-lab && git init -b main
 ```
 
-> [!tip] 建议
-> - 使用 `--global` 配置个人信息（90% 的配置都在这里）
-> - 使用 `--local` 为特定项目设置不同身份（如公司项目）
-
-> [!info] 安装 Git
-> 详细的安装和环境变量配置请参阅 [[../../AI学习/02-工具使用/如何使用Claude code#安装-git-并配置环境变量|Git 安装指南]]
-
----
-
-# 3. 创建仓库
-
-## 创建仓库的三种方式
-
-### 方式一：从零开始 🆕
+如果文件夹已存在，换一个新名字并从头运行这一行。确认终端位于新目录后，用编辑器新建 `ideas.md`，写一行 `Today: Git`，保存。
 
 ```bash
-mkdir my-project && cd my-project
-git init
-touch README.md
-git add README.md
-git commit -m "initial commit"
+git status --short
+git add -- ideas.md
+git status --short
 ```
 
-### 方式二：克隆远程仓库 📥
+第一次看到 `?? ideas.md`：新文件还没被 Git 跟踪。第二次看到 `A  ideas.md`：这个版本已经选入**暂存区**，也就是下一次提交的清单。
+
+### 2. 存下它，并亲眼看到历史
+
+练习仓库可用以下示例身份，它们只写到这个仓库，不动全局设置：
 
 ```bash
-git clone https://github.com/user/repo.git
-cd repo
+git config --local user.name "Git Practice"
+git config --local user.email "practice@example.com"
+git commit -m "Save first idea"
+git log -1 --oneline
 ```
 
-### 方式三：已有代码转为 Git 仓库 🔄
+看到类似 `a1b2c3d Save first idea` 就完成了第一份存档。前面的短编号每个人都不同。
+
+### 3. 故意让两份内容不一样
+
+把 `ideas.md` 改成 `Today: Git practice`，保存，再执行 `git add -- ideas.md`。然后把文件再改成 `Today: Git practice and notes` 并保存，**这次先别执行 `add`**。
+
+先猜：如果现在提交，会存两句话里的哪一句？猜完再看：
 
 ```bash
-cd existing-project
-git init
-git add .
-git commit -m "initial commit"
+git status --short
+git diff --staged -- ideas.md
+git diff -- ideas.md
 ```
 
-## .git 目录结构
+| 看到什么 | 说明 |
+| --- | --- |
+| `MM ideas.md` | 左边的 `M` 是已暂存改动；右边的 `M` 是后来又改、还没暂存的内容。 |
+| `git diff --staged` 的新增行是 `Today: Git practice` | 这份已经选好。现在提交会存它。 |
+| `git diff` 的新增行是 `Today: Git practice and notes` | 这份只在你正在编辑的文件里，还没选入下次提交。 |
 
-```
-.git/
-├── config      # 当前仓库配置
-├── HEAD        # 当前分支指针
-├── objects/    # Git 核心数据（存储所有对象）
-└── refs/       # 分支、标签引用
-```
+所以，`add` 选的是**当时那一份内容**，不是给这个文件开了自动保存。两条 `diff` 看的也不是同一段差异。
 
----
+### 收好练习现场
 
-# 4. Git 的区域与状态
-
-## 🗺️ 四个区域
-
-```mermaid
-flowchart LR
-    A[工作区<br>Working Directory] -->|git add| B[暂存区<br>Staging Area]
-    B -->|git commit| C[本地仓库<br>Local Repository]
-    C -->|git push| D[远程仓库<br>Remote Repository]
-    D -->|git pull| A
-```
-
-| 区域 | 说明 | 对应命令 |
-|------|------|----------|
-| **工作区** | 你正在写代码的地方 | 直接编辑 |
-| **暂存区** | 临时存放"下一次要提交的内容" | `git add` |
-| **本地仓库** | 你电脑上的 Git 历史库 | `git commit` |
-| **远程仓库** | GitHub/GitLab 上的仓库 | `git push` |
-
-## 🔄 四种文件状态
-
-| 状态 | 所在区域 | 说明 | 如何处理 |
-|------|----------|------|----------|
-| **Untracked** | 工作区 | 新文件，Git 不知道 | `git add` |
-| **Modified** | 工作区 | 已跟踪文件被修改 | `git add` |
-| **Staged** | 暂存区 | 已添加到暂存区 | `git commit` |
-| **Committed** | 本地仓库 | 已提交到历史 | 可回退/推送 |
-
-## 状态变化示例
+为了让第二次练习从同一个状态出发，把现在这一版也存下来：
 
 ```bash
-# 完整生命周期
-touch app.js          # → Untracked
-git add app.js        # → Staged
-git commit            # → Committed
-vim app.js           # → Modified
-git add app.js        # → Staged
-git commit            # → Committed
+git add -- ideas.md
+git commit -m "Save practice note"
+git status --short
 ```
 
----
+最后一行没有输出，就是这个练习仓库没有未提交的文件改动。
 
-# 5. 基础操作
+## 学完不用背命令，回答这两句就够
 
-## 📝 添加文件
+1. **我改了文件但还没 `add`，能不能用 `commit` 把这份新修改存进去？** 不能用这里这条 `git commit -m …` 存进去，它提交的是暂存区已有内容。
+2. **我想知道下一次提交会包含什么，先看哪个命令？** `git diff --staged`；不要只看普通的 `git diff`。
 
-```bash
-git add main.py              # 添加单个文件
-git add a.txt b.txt         # 添加多个文件
-git add .                   # 添加所有修改（最常用）
-git add -u                  # 只添加已跟踪文件的修改
-```
+能答出来就去 [[Git/Git 命令速查#第 2 次练习：撤掉暂存，不丢改动|第 2 次：撤掉暂存，不丢改动]]。今天只做到这里也可以。
 
-> [!warning] 重要细节
-> `git add` 不会自动跟踪后续修改！如果你 add 后又改了文件，需要再次 add。
+## 6. 分支管理
 
-## 💾 提交文件
+想做一个尝试又不想直接改主线？等做完第二次练习，再去 [[Git/分支管理最佳实践#第 3 次练习：同一行被改了两次|练分支和冲突]]。
 
-```bash
-git commit -m "添加用户登录功能"      # 最常用方式
-git commit -am "修复登录 bug"            # 跳过 add，直接提交已跟踪文件
-git commit --amend -m "修改提交说明"     # 修改最后一次提交
-```
+## 7. 远程仓库与协作
 
-## 📜 查看版本历史
-
-```bash
-git log                              # 完整日志
-git log --oneline                     # 简洁显示（推荐）
-git log -n 5                        # 只看最近 5 条
-git log --graph --oneline --decorate  # 图形化显示分支
-git log README.md                    # 查看某个文件的历史
-```
-
-## 🔍 查看差异
-
-```bash
-git diff                    # 工作区 vs 暂存区
-git diff --staged          # 暂存区 vs HEAD（即将提交什么）
-git diff HEAD              # 工作区 vs HEAD（所有改动）
-git diff app.js            # 只看某个文件
-git diff --name-only       # 只看改了哪些文件
-```
-
-## 🗑️ 删除文件
-
-```bash
-git rm file.txt           # 删除并暂存（推荐）
-git rm --cached file.txt  # 从 Git 删除，但保留本地文件
-```
-
-> [!tip] 普通删除方式
-> 如果用 `rm file.txt`，还需要运行 `git add file.txt` 来通知 Git。
-
-## ⏪ 回退版本
-
-| 模式 | HEAD | 暂存区 | 工作区 | 使用场景 |
-|------|------|--------|--------|----------|
-| `--soft` | 回退 | 保留 | 保留 | 想重新组织提交 |
-| `--mixed`（默认） | 回退 | 清空 | 保留 | 回退但保留代码 |
-| `--hard` | 回退 | 清空 | 丢弃 | 确认不要所有改动 |
-
-```bash
-git reset --soft HEAD~1        # 回退 1 次，改动保留在暂存区
-git reset --mixed HEAD~1       # 回退 1 次，改动保留在工作区（默认）
-git reset --hard HEAD~1        # 回退 1 次，丢弃所有改动
-
-git reset --hard b91e7a2      # 回退到指定提交
-```
-
-> [!warning] reset 后悔了？
-> ```bash
-> git reflog                    # 查看 HEAD 历史记录
-> git reset --hard <commit-id>   # 恢复到之前的提交
-> ```
-
----
-
-# 6. 分支管理
-
-## 🌿 分支基本操作
-
-```bash
-git branch                    # 查看本地分支（* 表示当前）
-git branch -a                 # 查看所有分支（含远程）
-git branch feature-login        # 创建分支
-git checkout -b feature-login  # 创建并切换分支
-git switch -c feature-login    # 新版本命令（同上）
-git checkout main              # 切换到 main 分支
-git branch -d feature-login    # 删除已合并的分支
-git branch -D feature-login    # 强制删除分支
-```
-
-## 📋 分支命名规范
-
-| 类型 | 命名格式 | 示例 |
-|------|----------|------|
-| 新功能 | `feature/功能名` | `feature/user-login` |
-| 修复 bug | `bugfix/问题描述` | `bugfix/login-timeout` |
-| 紧急修复 | `hotfix/问题描述` | `hotfix/security-fix` |
-| 重构 | `refactor/模块名` | `refactor/api-module` |
-| 文档 | `docs/内容` | `docs/readme-update` |
-
-## 🔀 合并分支
-
-```bash
-# 1. 切换到目标分支
-git checkout main
-
-# 2. 合并其他分支
-git merge feature-login
-
-# 3. 解决冲突后
-git add <conflict-file>
-git commit
-
-# 4. 删除已合并的分支
-git branch -d feature-login
-```
-
-> [!tip] 推荐工作流
-> ```bash
-> # 先 rebase 保持历史线性
-> git checkout feature-login
-> git rebase main
-> git checkout main
-> git merge feature-login
-> ```
-
----
-
-# 7. 远程仓库与协作
-
-## 🔐 SSH 配置
-
-### 检查现有 SSH Key
-
-```bash
-ls ~/.ssh
-# 如果看到 id_ed25519 和 id_ed25519.pub，说明已有
-```
-
-### 生成新的 SSH Key
-
-```bash
-ssh-keygen -t ed25519 -C "your@email.com"
-# 直接回车使用默认路径， passphrase 可以留空
-```
-
-### 添加公钥到 GitHub
-
-```bash
-cat ~/.ssh/id_ed25519.pub  # 复制输出内容
-# GitHub → Settings → SSH and GPG keys → New SSH key
-```
-
-### 验证 SSH 连接
-
-```bash
-ssh -T git@github.com
-# 成功会看到：Hi username! You've successfully authenticated...
-```
-
-## 🌐 远程仓库操作
-
-```bash
-git remote add origin git@github.com:user/repo.git  # 添加远程仓库
-git remote -v                                        # 查看远程仓库
-git remote show origin                                 # 查看远程仓库详情
-git remote set-url origin <new-url>                   # 修改远程仓库地址
-git remote remove origin                              # 删除远程仓库关联
-```
-
-## 📤📤 推送与拉取
-
-```bash
-# 推送
-git push                           # 推送当前分支
-git push -u origin main             # 首次推送并建立跟踪关系
-git push origin --delete branch-name  # 删除远程分支
-
-# 拉取
-git fetch                          # 只下载，不合并（安全）
-git pull                           # Fetch + Merge
-git pull --rebase                  # Fetch + Rebase（推荐）
-```
-
-> [!warning] 常见错误处理
-> ```bash
-> # 错误：Updates were rejected
-> git pull --rebase  # 或 git pull
->
-> # 错误：Permission denied (publickey)
-> ssh -T git@github.com  # 检查 SSH 配置
-> ```
-
----
-
-# 🎯 下一步学习
-
-恭喜你完成了 Git 入门！接下来可以：
-
-> [!tip] 进阶学习
-> | 想要... | 查看文档 |
-> |---------|----------|
-> | 快速查找命令 | [[Git 命令速查]] |
-> | 学习 Rebase、Stash 等 | [[Git 高级技巧]] |
-> | 团队协作分支策略 | [[分支管理最佳实践]] |
-> | 解决 Git 错误 | ~~Git 常见错误解决方案~~ *(已删除)* |
-
-## 📎 相关文档
-- [[Git/Git MOC]] - Git 知识体系索引
-- [[../../AI学习/02-工具使用/如何使用Claude code]] - Git 安装与环境变量配置
-
----
-
-**最后更新**：2026-04-05
+远程仓库是另一处共享的仓库。`commit` 写本地历史；`push` 才把提交发出去。这个系列先不连接远端。要开始协作时，再读 [[Git/Git 安装配置教程#第五章：认证配置——SSH 与 HTTPS|远程认证]]。

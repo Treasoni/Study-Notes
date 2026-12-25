@@ -2,7 +2,7 @@
 title: Skills 编写实战指南
 tags: [ai, 进阶应用, skills]
 created: 2026-04-05
-updated: 2026-08-10
+updated: 2026-12-24
 status: updated
 source_project: claude-code-tutorial
 ---
@@ -69,7 +69,7 @@ source_project: claude-code-tutorial
 |------|------|------|------|
 | （默认） | ✅ | ✅ | ✅ 始终加载 |
 | `disable-model-invocation: true` | ✅ | ❌ | ❌ 只在手动调用时加载 |
-| `user-invocable: false` | ❌ | ✅ | ✅ 始终加载 |
+| `user-invocable: false` | ❌ | ✅ | 描述在上下文中；一般会话在调用时才加载完整内容 |
 
 > [!warning] 拦截行为
 > 对带 `disable-model-invocation: true` 的 skill，即使 Claude 尝试自动调用，Claude Code 也会拦截，并提示你不要用其他方式复刻其步骤——Claude 通常会建议你自己运行 `/skill-name`。
@@ -99,6 +99,23 @@ source_project: claude-code-tutorial
 | 目录 | `~/.claude/skills/` | `.claude/skills/<name>/` |
 | 可移植性 | Claude Code 专属 | Agent Skills 开放标准 |
 | 参数传递 | 字符串 | 命名参数（`arguments` + `$name`，v2.1.199+） |
+
+## 先试现有命令，再写 Skill
+
+日常帮助或会话管理先看 [内置命令](https://code.claude.com/docs/en/commands)；重复执行一套说明时，再做成可复用的 Skill。旧 `.claude/commands/` 仍受支持，需要配套模板或参考文件时才值得转为目录式 Skill。见 [Skills 文档](https://code.claude.com/docs/en/skills)。
+
+可以先在练习项目准备 `.claude/skills/check-docs/SKILL.md`，只检查指定的 Markdown，不修改文件：
+
+```markdown
+---
+name: check-docs
+description: 检查指定 Markdown 的可读性与相对链接
+disable-model-invocation: true
+---
+确认目标文件，只读检查。输出问题、对应位置和建议；不修改文件。
+```
+
+用 `/check-docs` 指定已有文档。手动调用开关与工具权限是两回事，写了「只读」仍要核对结果和差异。
 
 ## 操作步骤
 
@@ -278,6 +295,8 @@ A: 核心区别在于**执行方式**：
 A: Skills 跑在前台（在主上下文或 forked subagent 里）；workflow 跑在后台（独立运行时 + 隔离脚本）。
 
 ## 更新记录
+
+> [!note] 2026-12-24｜增加命令与 Skills 的选型和只读示例，保留旧命令兼容及原进阶案例。
 
 | 日期 | 变更 |
 |------|------|

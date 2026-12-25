@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/域名完全上手.md",
+      "action": "keep",
+      "unique": "保留分册首页的场景导读职责，章节导航改为工作区重组稿。"
+    }
+  ],
+  "conflicts": "没有新增事实或工具结论；工作区导航目标逐一核对，不重定向原首页。",
+  "risks": [],
+  "outputs": [
+    {
+      "path": "merge_draft.md",
+      "sha256": "311419cb7576387f1cfc9b8e54576a43ec109abb65ba76fa89f07003b42be1d5"
+    }
+  ]
+}

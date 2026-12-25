@@ -2,7 +2,7 @@
 title: Claude Code Memory 完整指南
 tags: [claude, ai, 工具使用, memory, claude-md, 持久化上下文]
 created: 2026-04-05
-updated: 2026-08-10
+updated: 2026-12-24
 status: updated
 source_project: claude-code-tutorial
 ---
@@ -200,6 +200,17 @@ graph TD
 > - [GitHub - claude-howto Memory Guide](https://github.com/luongnv89/claude-howto/blob/main/02-memory/README.md) - Memory Hierarchy
 
 ---
+
+## 把规则与自动记忆分开放
+
+| 要保存什么 | 放哪里 |
+| --- | --- |
+| 大家都要遵循的项目约定 | 人工维护 `CLAUDE.md`。 |
+| 仅匹配某类文件的约定 | `.claude/rules/` 下按 `paths` 限定的规则。 |
+| Claude 从纠正和习惯中记下的经验 | Auto Memory，人工定期用 `/memory` 检查。 |
+| 必须强制执行的质量、安全边界 | 通过实际权限、测试或检查实施，不只写在上下文里。 |
+
+按 [官方记忆文档](https://code.claude.com/docs/en/memory)，单个 `CLAUDE.md` 约 200 行以内是写作建议；启用自动记忆后，`MEMORY.md` 启动时只读前 200 行或 25 KB（先到者为准）。按路径加载须满足匹配和触发条件。多个说明文件拼接为上下文，互相矛盾时应修订，不套用设置字段的覆盖规则。
 
 ## 模块化规则系统
 
@@ -678,7 +689,7 @@ ls -la ~/.claude/CLAUDE.md
 |------|-----------|-------------|
 | **创建方式** | 手动编写 | Claude 自动生成 |
 | **内容类型** | 项目规范、个人偏好 | 学习笔记、模式发现 |
-| **加载时机** | 启动时完整加载 | MEMORY.md 前 200 行或 25KB + 按需加载 |
+| **加载时机** | 启动读取适用指令；子目录内容按访问条件加载 | 开启后启动读取 MEMORY.md 前 200 行或 25 KB（先到者）；主题按需 |
 | **版本控制** | 建议提交到 git | 存储在用户目录 |
 
 ### Q: 项目级和用户级 Memory 如何协调？
@@ -743,6 +754,8 @@ ls -la ~/.claude/CLAUDE.md
 ---
 
 ## 更新记录
+
+> [!note] 2026-12-24｜区分手写规则与自动记忆；保留原位置、示例和模板。
 
 - **2026-08-10**：同步到 2026-08 现状（对照官方 Memory 文档与 2026-07/08 changelog）。
   - CLAUDE.md 最佳实践：单个 CLAUDE.md 目标由"500 行以内"改为官方现行"**200 行以内**"；新增 `/doctor`（v2.1.206+）健康体检说明——裁剪已提交 CLAUDE.md、去重、删除可由代码库推导的内容、合并重复记忆文件、标记慢 hooks。

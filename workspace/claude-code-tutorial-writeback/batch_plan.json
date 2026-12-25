@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "id": "CC01",
+      "action": "update"
+    },
+    {
+      "id": "CC03",
+      "action": "update"
+    },
+    {
+      "id": "CC06",
+      "action": "update"
+    },
+    {
+      "id": "CC09",
+      "action": "update"
+    },
+    {
+      "id": "CC19",
+      "action": "update"
+    },
+    {
+      "id": "CC11",
+      "action": "update"
+    },
+    {
+      "id": "CC15",
+      "action": "update"
+    },
+    {
+      "id": "CC14",
+      "action": "update"
+    },
+    {
+      "id": "CC18",
+      "action": "update"
+    },
+    {
+      "id": "CC20",
+      "action": "update"
+    }
+  ]
+}

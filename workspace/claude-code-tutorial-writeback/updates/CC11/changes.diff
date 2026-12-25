@@ -1,0 +1,37 @@
+--- AI学习/Claude Code 教程/03-进阶应用/Claude Code 插件系统使用指南.md
++++ AI学习/Claude Code 教程/03-进阶应用/Claude Code 插件系统使用指南.md
+@@ -2,7 +2,7 @@
+ title: Claude Code 插件系统使用指南
+ tags: [ai, 进阶应用, 插件]
+ created: 2025-01-15
+-updated: 2026-08-10
++updated: 2026-12-24
+ status: updated
+ source_project: claude-code-tutorial
+ ---
+@@ -18,6 +18,16 @@
+ **相关文档**：[[Claude MCP 使用指南]] | [[Claude Code Subagents 完整指南]] | [[如何使用Claude code]] | [[Claude Code Checkpoints 使用指南]]
+ 
+ ---
++
++## 按需求选扩展
++
++| 你缺的能力 | 先用什么 |
++| --- | --- |
++| 工具调用前后做检查或记录 | [Hook](https://code.claude.com/docs/en/hooks)：按事件触发；权限拒绝与工具开始后执行失败要分别判断。 |
++| 给团队打包同一套技能、规则入口或外部工具配置 | [插件](https://code.claude.com/docs/en/plugins/overview)：先核对来源、实际启用组件和版本。 |
++| 访问工单、文档等外部服务 | [MCP](https://code.claude.com/docs/en/mcp)：先在当前项目验证只读能力，再考虑团队共享。 |
++
++MCP 的 local、project、user 说明配置在哪里有效，不等于服务端授权。项目配置可共享，不代表应共享账号令牌。远程 HTTP 是访问服务地址，`stdio` 会启动本地进程；先验证来源及权限，不运行来历不明的脚本。
+ 
+ ## 1. 什么是插件
+ 
+@@ -562,6 +572,8 @@
+ 
+ ## 更新记录
+ 
++> [!note] 2026-12-24｜在原插件概览加入三类扩展选型和作用范围，保留创建、安装与排错章节。
++
+ - **2026-08-10**：同步 2026-07/08 插件系统安全与来源变化（SB-19）。
+   - 安全（breaking）：shell 形式 `headersHelper:${user_config.*}` 被拒绝（注入修复）；`pluginConfigs` 不再从项目级 `.claude/settings.json` 读取。
+   - 安装来源：新增 `archive`（HTTPS zip + 可选 SHA-256 固定）。

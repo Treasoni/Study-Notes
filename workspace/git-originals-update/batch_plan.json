@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"id":"git-intro","action":"update","drafts":["updates/git-intro/updated_note.md"]},
+    {"id":"git-reference","action":"update","drafts":["updates/git-reference/updated_note.md"]},
+    {"id":"git-moc","action":"update","drafts":["updates/git-moc/updated_note.md"]}
+  ]
+}

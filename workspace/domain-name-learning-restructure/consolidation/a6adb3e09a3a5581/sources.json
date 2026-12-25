@@ -1,0 +1,32 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/网络与部署/域名完全上手/06_no-public-ip.md",
+      "action": "keep",
+      "unique": "6.1/6.5 进入选型页，6.2/6.3/6.4 分别保留在三个配置稿，不交换参数。"
+    }
+  ],
+  "conflicts": "Funnel 与私用 Serve 严格区分；本地 3000 与公开入口端口是两回事。Tunnel/自建 VPS/厂商入口不同。配置和撤回未实测；自动提示 proxies 是 TOML 代码或行内字面量，不是缺失笔记。",
+  "risks": [
+    "版本或参数差异待核实：V2、v2、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "outputs": [
+    {
+      "path": "merge_draft.md",
+      "sha256": "db049ef256f23ac3dca01413a59db6e868be1a08ce34a191a32b976a8443cfac"
+    },
+    {
+      "path": "Cloudflare Tunnel 接入.md",
+      "sha256": "a9fd2ebace28ac30586a5e4911ad1f7ea0e15719a1a33d1db1fe9d19024e56ee"
+    },
+    {
+      "path": "frp 与 Caddy 接入.md",
+      "sha256": "1ca73a2775da555cf72c48e02ddb4fc243c3fc368c8e9d7954c531d05bf593d8"
+    },
+    {
+      "path": "Tailscale Funnel 接入.md",
+      "sha256": "9a2574e26e1a24a30726dcc39650d93c9ffb07bfb5d60f771418f70a7f863988"
+    }
+  ]
+}

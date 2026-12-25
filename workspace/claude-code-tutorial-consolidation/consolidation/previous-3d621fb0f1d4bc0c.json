@@ -1,0 +1,723 @@
+{
+  "topic": "",
+  "inventory": [
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/01-入门/如何使用Claude code.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code CLI 完整参考.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 会话管理.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 常用功能.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 模型与推理设置.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/settings.json 配置详解.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Checkpoints 使用指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Hooks 使用指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Memory 完整指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Subagents 完整指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code 插件系统使用指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/CLAUDE.md 使用指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code Dynamic Workflows 使用指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code Slash Commands 完整参考.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code 定时任务自动化指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code 高级功能.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude MCP 使用指南.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/LLM-Prompt-Caching-提示缓存.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/如何编写Skills.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/Claude Code MOC.md",
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/sortspec.md"
+  ],
+  "groups": [
+    {
+      "id": "56f6e4250f9b4d6e",
+      "shared": [
+        "≈配置",
+        "≈故障",
+        "ai",
+        "claude",
+        "code",
+        "≈缓存",
+        "使用",
+        "参考",
+        "工具",
+        "常见",
+        "文件",
+        "文档"
+      ],
+      "suggestion": "对照原文，评估合并或补充",
+      "risks": [
+        "版本或参数差异待核实：10%、2 分钟、30 秒、5 分钟、80%、V2、V4、v1、v12、v18、v2.0.37、v2.1.116",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "sources": [
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/01-入门/如何使用Claude code.md",
+          "sha256": "77b71d83106ed8be688d8e9c5f573c4225b1bb153842e6e2b75369443e5d3634",
+          "evidence": {
+            "line": 1037,
+            "heading": "更新记录",
+            "excerpt": "| 日期 | 变更 | |------|------| | 2026-07-31 | 新增「国内网络安装」专题（0️⃣）：代理+官方安装器 / npm+npmmirror 镜像 / Homebrew / GitHub 加速 + 需放行域名表；纠正 npm「已废弃」为「官方仍支持」；Node.js 要求 v18+ → v22+（v2.1.198 起）；版本号更"
+          },
+          "distinct": {
+            "line": 1037,
+            "heading": "更新记录",
+            "excerpt": "| 日期 | 变更 | |------|------| | 2026-07-31 | 新增「国内网络安装」专题（0️⃣）：代理+官方安装器 / npm+npmmirror 镜像 / Homebrew / GitHub 加速 + 需放行域名表；纠正 npm「已废弃」为「官方仍支持」；Node.js 要求 v18+ → v22+（v2.1.198 起）；版本号更"
+          },
+          "terms": [
+            "124k",
+            "131k",
+            "16",
+            "198",
+            "20",
+            "220",
+            "224",
+            "226",
+            "260",
+            "37",
+            "41k",
+            "allowscripts"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/settings.json 配置详解.md",
+          "sha256": "a0f8b331589e46a38773c4606d5cb646b1c77499cd2e64cdfdf763e9c0b25213",
+          "evidence": {
+            "line": 659,
+            "heading": "更新记录",
+            "excerpt": "- 2026-12-21：按本机 Claude Code 2.1.330 内置 schema 纠错：托管设置路径改为按系统固定目录（macOS `/Library/Application Support/ClaudeCode`、Linux `/etc/claude-code`、Windows `C:\\Program Files\\ClaudeCode`）；`/"
+          },
+          "distinct": {
+            "line": 659,
+            "heading": "更新记录",
+            "excerpt": "- 2026-12-21：按本机 Claude Code 2.1.330 内置 schema 纠错：托管设置路径改为按系统固定目录（macOS `/Library/Application Support/ClaudeCode`、Linux `/etc/claude-code`、Windows `C:\\Program Files\\ClaudeCode`）；`/"
+          },
+          "terms": [
+            "100000",
+            "1000000",
+            "330",
+            "80",
+            "ask",
+            "autocompact",
+            "autocompactenabled",
+            "autocompactthreshold",
+            "autocompactwindow",
+            "automode",
+            "axscreenreader",
+            "blockreadsoutsideworkingdirectories"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 模型与推理设置.md",
+          "sha256": "c66d55138184935e65e59bf6e38b1484cfed4b877cb6b7308d0070f28434b0c5",
+          "evidence": {
+            "line": 824,
+            "heading": "更新记录",
+            "excerpt": "| 日期 | 变更 | |------|------| | 2026-08-07 | 修正「自定义 API 端点配置」：`providers` / `defaultProvider` 为非官方写法、会被静默忽略，改为官方 `env`（`ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_MODE"
+          },
+          "distinct": {
+            "line": 606,
+            "heading": "VSCode 特有配置项",
+            "excerpt": "| 设置项 | 默认值 | 说明 | |--------|--------|------| | `selectedModel` | `default` | 新对话使用的模型 | | `useTerminal` | `false` | 是否使用终端模式而非图形面板 | | `initialPermissionMode` | `default` | 初始权限模式"
+          },
+          "terms": [
+            "autosave",
+            "enablenewconversationshortcut",
+            "enter",
+            "environmentvariables",
+            "initialpermissionmode",
+            "panel",
+            "preferredlocation",
+            "respectgitignore",
+            "selectedmodel",
+            "sidebar",
+            "usectrlentertosend",
+            "useterminal"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude MCP 使用指南.md",
+          "sha256": "9eba250a586710e8e70c7a8982072f87fa0626f9cdbcaef8f905948649a6e1c8",
+          "evidence": {
+            "line": 979,
+            "heading": "更新记录",
+            "excerpt": "| 日期 | 变更摘要 | |------|----------| | 2026-08-10 | 同步 2026-08 MCP 行为：capability discovery（`tools/list`、`prompts/list`、`resources/list`）对瞬时网络错误自动重试（v2.1.191+）；会话工作目录加入 MCP `roots/list"
+          },
+          "distinct": {
+            "line": 21,
+            "heading": "Claude MCP 使用指南",
+            "excerpt": "**MCP 能力示例**： - 从问题跟踪器实现功能：\"添加 JIRA 问题 ENG-4521 中描述的功能，并在 GitHub 上创建 PR\" - 分析监控数据：\"检查 Sentry 和 Statsig 以检查 ENG-4521 中描述的功能的使用情况\" - 查询数据库：\"根据我们的 PostgreSQL 数据库，找到使用功能 ENG-4521 的 10 "
+          },
+          "terms": [
+            "4521",
+            "eng",
+            "figma",
+            "gmail",
+            "jira",
+            "postgresql",
+            "sentry",
+            "slack",
+            "statsig",
+            "上创",
+            "个用",
+            "个随"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 常用功能.md",
+          "sha256": "7ba5f344e98b12a4f5bfed0751fd787d4f0ce55ee26ef37f9ddd0006eb96fa93",
+          "evidence": {
+            "line": 443,
+            "heading": "Slash 命令速查",
+            "excerpt": "**高级功能**： | 命令 | 功能 | 使用场景 | |------|------|----------| | `/plan` | 进入规划模式 | 复杂任务预先规划 | | `/agents` | 管理后台子智能体 | 并行任务 | | `/subtask` | 在会话内启动子代理 | 会话内任务拆分 | | `/fork` | 把当前对话复制到新后台"
+          },
+          "distinct": {
+            "line": 123,
+            "heading": "使用场景与功能组合",
+            "excerpt": "| 使用场景 | 功能组合 | 说明 | |----------|----------|------| | **自动化代码审查** | Slash Commands + Subagents + Memory + MCP | `/review-pr` 触发代码审查工作流 | | **团队入职培训** | Memory + Slash Commands + Pl"
+          },
+          "terms": [
+            "background",
+            "checkpoints",
+            "devops",
+            "tasks",
+            "上手",
+            "与监",
+            "享项",
+            "件重",
+            "入职",
+            "全审",
+            "全的",
+            "全聚"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "9d5b20bd384d679a",
+      "shared": [
+        "≈配置",
+        "claude",
+        "code",
+        "≈并发",
+        "使用",
+        "俗理",
+        "关文",
+        "区资",
+        "参考",
+        "命令",
+        "完整",
+        "官方"
+      ],
+      "suggestion": "对照原文，评估合并或补充",
+      "risks": [
+        "版本或参数差异待核实：1 分钟、10%、15 分钟、20000ms、3600 秒、5 分钟、80%、90 秒、95%、V0、v2.1.193、v2.1.198",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "sources": [
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code CLI 完整参考.md",
+          "sha256": "d1989d9f9e0be3f8ee70a4bf016118551d8a1c6295159097fa7592f594f7adb4",
+          "evidence": {
+            "line": 585,
+            "heading": "关键环境变量",
+            "excerpt": "| 变量 | 描述 | |------|------| | `ANTHROPIC_API_KEY` | 认证 API 密钥 | | `ANTHROPIC_MODEL` | 覆盖默认模型 | | `ANTHROPIC_BASE_URL` | API 基础 URL（第三方平台） | | `MAX_THINKING_TOKENS` | 设置扩展思考 token 预"
+          },
+          "distinct": {
+            "line": 585,
+            "heading": "关键环境变量",
+            "excerpt": "| 变量 | 描述 | |------|------| | `ANTHROPIC_API_KEY` | 认证 API 密钥 | | `ANTHROPIC_MODEL` | 覆盖默认模型 | | `ANTHROPIC_BASE_URL` | API 基础 URL（第三方平台） | | `MAX_THINKING_TOKENS` | 设置扩展思考 token 预"
+          },
+          "terms": [
+            "200k",
+            "anthropic_api_key",
+            "anthropic_base_url",
+            "anthropic_model",
+            "bare",
+            "claude_ax_screen_reader",
+            "claude_code_disable_1m_context",
+            "claude_code_disable_auto_memory",
+            "claude_code_disable_background_tasks",
+            "claude_code_disable_mouse_clicks",
+            "claude_code_effort_level",
+            "claude_code_enable_tasks"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Subagents 完整指南.md",
+          "sha256": "bd07a0f4949706fa26c5fb6948ee1da3cc5cccc72cf5679ce575352a4e8758cb",
+          "evidence": {
+            "line": 1349,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步到 2026-08 现状（覆盖 v2.1.193–v2.1.226，来源库 SB-05/SB-06/SB-07）。 - **默认后台运行**：Subagents 默认在后台运行（v2.1.198+），无需 `background: true`。 - **并发上限**：默认 20 个并发，`CLAUDE_CODE_MAX_"
+          },
+          "distinct": {
+            "line": 201,
+            "heading": "配置字段详解",
+            "excerpt": "| 字段 | 必需 | 描述 | |------|------|------| | `name` | ✅ | 唯一标识符（小写字母和连字符） | | `description` | ✅ | 自然语言描述。包含 \"use PROACTIVELY\" 鼓励自动调用 | | `tools` | ❌ | 逗号分隔的工具列表。省略则继承所有工具 | | `disallo"
+          },
+          "terms": [
+            "inherit",
+            "initialprompt",
+            "isolation",
+            "maxturns",
+            "mcpservers",
+            "permissionmode",
+            "proactively",
+            "为主",
+            "予独",
+            "交的",
+            "件级",
+            "具列"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code 高级功能.md",
+          "sha256": "c516456761c324e211c189d823bd6088954363d608d219669b549a3c14eebdbf",
+          "evidence": {
+            "line": 967,
+            "heading": "核心功能",
+            "excerpt": "| 功能 | 描述 | |------|------| | **Diff 视图** | 逐文件可视化审查，带内联评论 | | **应用预览** | 自动启动开发服务器，嵌入浏览器实时验证 | | **内置浏览器** | 沙盒化内置浏览器，外部站点有安全分类器 | | **PR 监控** | GitHub CLI 集成，自动修复 CI 失败 | | **并行会"
+          },
+          "distinct": {
+            "line": 362,
+            "heading": "默认阻止的操作",
+            "excerpt": "| 阻止的操作 | 示例 | |------------|------| | 管道安装 | `curl \\| bash` | | 发送敏感数据 | 通过网络发送 API 密钥、凭证 | | 生产部署 | 针对生产环境的部署命令 | | 批量删除 | 大目录的 `rm -rf` | | IAM 更改 | 权限和角色修改 | | 强制推送主分支 | `git p"
+          },
+          "terms": [
+            "curl",
+            "force",
+            "iam",
+            "origin",
+            "rf",
+            "主分",
+            "产部",
+            "令替",
+            "会提",
+            "凭证",
+            "制推",
+            "即使"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code Slash Commands 完整参考.md",
+          "sha256": "e96c1ccb29cd336835cf201bc36b7f072a775f8845e5dfdcd34a8eb8b47d6f47",
+          "evidence": {
+            "line": 626,
+            "heading": "近期变更",
+            "excerpt": "| 版本 | 变更 | |------|------| | v2.1.212 | `/fork` 复制当前对话到新后台会话；旧 in-session 子代理改为 `/subtask`；`/resume` agent 视图打开历史会话选择器并以后台会话恢复；`/rewind` 可恢复到 `/clear` 之前【SB-08】 | | v2.1.205/206/2"
+          },
+          "distinct": {
+            "line": 626,
+            "heading": "近期变更",
+            "excerpt": "| 版本 | 变更 | |------|------| | v2.1.212 | `/fork` 复制当前对话到新后台会话；旧 in-session 子代理改为 `/subtask`；`/resume` agent 视图打开历史会话选择器并以后台会话恢复；`/rewind` 可恢复到 `/clear` 之前【SB-08】 | | v2.1.205/206/2"
+          },
+          "terms": [
+            "199",
+            "210",
+            "73",
+            "77",
+            "__",
+            "checkup",
+            "clear",
+            "color",
+            "doctor",
+            "emoji",
+            "mcp__",
+            "server"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code 定时任务自动化指南.md",
+          "sha256": "9e8296f49ab7b6e0bd3626dfcba3b493e8508aec7c047e83c1f7c31427999118",
+          "evidence": {
+            "line": 1330,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步到 2026-08 现状。 - `/loop` 更新：改为捆绑 Skill（`/loop [间隔] [提示词]`，别名 `/proactive`），最长运行 **3 天 → 7 天**；新增自定节奏（self-paced）模式与内置维护 prompt；调度语法从 cron 表达式改为间隔 token（s/m/h/d）。 "
+          },
+          "distinct": {
+            "line": 1010,
+            "heading": "2026 年无人值守相关行为变化（重要）",
+            "excerpt": "> [!note] 后台代理行为（2026-07/08） > - **后台自动升级**（v2.1.206）：Claude Code 更新后，后台代理会直接在后台升级到新版本，不再在 attach 时走一次缓慢的旧会话升级。 > - **任务通知声明「尚未发生人工输入」**（v2.1.205）：后台任务通知会明确标注**尚未发生人工输入**，防止伪造的 tra"
+          },
+          "terms": [
+            "221",
+            "agent_completed",
+            "agent_needs_input",
+            "attach",
+            "claude_code_disable_bg_shell_pressure_reap",
+            "notification",
+            "shell",
+            "unattached",
+            "下会",
+            "与",
+            "于区",
+            "人工"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0310b8d1630aa0ac",
+      "shared": [
+        "≈配置",
+        "ai",
+        "claude",
+        "使用",
+        "工作",
+        "心概",
+        "文档",
+        "新记",
+        "更新",
+        "核心",
+        "概念",
+        "相关"
+      ],
+      "suggestion": "对照原文，评估合并或补充",
+      "risks": [
+        "版本或参数差异待核实：80%、v2.1.154、v2.1.160、v2.1.178、v2.1.191、v2.1.198、v2.1.203、v2.1.206、v2.1.214、v2.1.216、v2.1.217、v2.1.218",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "sources": [
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/02-基础功能/Claude Code 会话管理.md",
+          "sha256": "61e5f390c9738d030106280426c28b030eed26851d14a07c7798f8f00bfed954",
+          "evidence": {
+            "line": 248,
+            "heading": "内置命令列表",
+            "excerpt": "| 命令 | 功能 | |------|------| | `/add-dir` | 添加目录到上下文 | | `/bug` | 报告 Bug | | `/cd` | 切换工作目录 | | `/checkup` | `/doctor` 的别名（全量环境体检） | | `/clear` | 清理会话历史 | | `/code-review` | 代码正确性审查"
+          },
+          "distinct": {
+            "line": 248,
+            "heading": "内置命令列表",
+            "excerpt": "| 命令 | 功能 | |------|------| | `/add-dir` | 添加目录到上下文 | | `/bug` | 报告 Bug | | `/cd` | 切换工作目录 | | `/checkup` | `/doctor` 的别名（全量环境体检） | | `/clear` | 清理会话历史 | | `/code-review` | 代码正确性审查"
+          },
+          "terms": [
+            "attached",
+            "cd",
+            "cost",
+            "dir",
+            "fast",
+            "goal",
+            "interactive",
+            "login",
+            "logout",
+            "permissions",
+            "plan",
+            "pr"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Memory 完整指南.md",
+          "sha256": "a4f69d16b2e3f4f092a1d345f1f65fc38f0e630e035acd1b77505e98441c1347",
+          "evidence": {
+            "line": 747,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步到 2026-08 现状（对照官方 Memory 文档与 2026-07/08 changelog）。 - CLAUDE.md 最佳实践：单个 CLAUDE.md 目标由\"500 行以内\"改为官方现行\"**200 行以内**\"；新增 `/doctor`（v2.1.206+）健康体检说明——裁剪已提交 CLAUDE.md、"
+          },
+          "distinct": {
+            "line": 747,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步到 2026-08 现状（对照官方 Memory 文档与 2026-07/08 changelog）。 - CLAUDE.md 最佳实践：单个 CLAUDE.md 目标由\"500 行以内\"改为官方现行\"**200 行以内**\"；新增 `/doctor`（v2.1.206+）健康体检说明——裁剪已提交 CLAUDE.md、"
+          },
+          "terms": [
+            "206",
+            "auto",
+            "automemorydirectory",
+            "automemoryenabled",
+            "claude_code_disable_auto_memory",
+            "faq",
+            "gui",
+            "三层",
+            "与",
+            "为官",
+            "于官",
+            "从任"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/CLAUDE.md 使用指南.md",
+          "sha256": "b01e940d53aeee4aa2ce84c62b4878ebfab5c40c590ba32bca9f5e796273648f",
+          "evidence": {
+            "line": 61,
+            "heading": "扩展定制机制（2026）",
+            "excerpt": "| 机制 | 位置 | 加载时机 | 权威性 | 最佳用途 | |------|------|----------|--------|----------| | **CLAUDE.md** | `./CLAUDE.md`, `~/.claude/` | 会话启动，持久化 | 建议性 | 项目规范、构建命令、架构约定 | | **Rules** | `.cla"
+          },
+          "distinct": {
+            "line": 61,
+            "heading": "扩展定制机制（2026）",
+            "excerpt": "| 机制 | 位置 | 加载时机 | 权威性 | 最佳用途 | |------|------|----------|--------|----------| | **CLAUDE.md** | `./CLAUDE.md`, `~/.claude/` | 会话启动，持久化 | 建议性 | 项目规范、构建命令、架构约定 | | **Rules** | `.cla"
+          },
+          "terms": [
+            "append",
+            "output",
+            "styles",
+            "人格",
+            "令拦",
+            "件特",
+            "入系",
+            "全会",
+            "制执",
+            "务隔",
+            "动格",
+            "危险"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/Claude Code Dynamic Workflows 使用指南.md",
+          "sha256": "5aec68b23faf83d663a76643221ecb49376e6c508d381d69d55db9c692de7b78",
+          "evidence": {
+            "line": 220,
+            "heading": "3. Workflow 与相关概念的边界",
+            "excerpt": "| 功能 | 它做什么 | 和 workflow 的关系 | |---|---|---| | [[Claude Code Subagents 完整指南\\|Subagents]] | 隔离上下文里跑委派任务 | **被编排的对象**（worker primitive）[来源: R3] | | [[如何编写Skills\\|Skills]] | 把可复用提示词装进"
+          },
+          "distinct": {
+            "line": 485,
+            "heading": "更新记录",
+            "excerpt": "- 2026-08-10：同步到 2026-08 现状（覆盖 v2.1.198–v2.1.225，来源库 SB-06/SB-12，并核实官方 workflows 文档）。 - **规模建议**：新增 `workflowSizeGuideline` 设置与 `/config`「Dynamic workflow size」（small <5 / medium <"
+          },
+          "terms": [
+            "06",
+            "1000",
+            "12",
+            "15",
+            "16",
+            "198",
+            "203",
+            "217",
+            "218",
+            "219",
+            "225",
+            "25"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Checkpoints 使用指南.md",
+          "sha256": "2920b6e95f74429326b709821fc4f81a7737abde0ac71d9c8c63b30be2a3e63a",
+          "evidence": {
+            "line": 456,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步 Checkpoints / Rewind 到 2026-08 最新行为。 - `/rewind` 现可恢复到 `/clear` 之前的对话（rewind 菜单出现 `/resume <session-id> (previous session)`，需 v2.1.191+）。 - `/rewind` 不再通过符号链接/硬"
+          },
+          "distinct": {
+            "line": 456,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步 Checkpoints / Rewind 到 2026-08 最新行为。 - `/rewind` 现可恢复到 `/clear` 之前的对话（rewind 菜单出现 `/resume <session-id> (previous session)`，需 v2.1.191+）。 - `/rewind` 不再通过符号链接/硬"
+          },
+          "terms": [
+            "191",
+            "autocheckpoint",
+            "checkpoint",
+            "cleanupperioddays",
+            "here",
+            "previous",
+            "summarize",
+            "up",
+            "个",
+            "个乱",
+            "个变",
+            "中出"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d682dd0ab99f3e57",
+      "shared": [
+        "≈配置",
+        "ai",
+        "相关",
+        "claude",
+        "code",
+        "参考",
+        "文档",
+        "结构",
+        "1",
+        "2",
+        "关文",
+        "应用"
+      ],
+      "suggestion": "对照原文，评估合并或补充",
+      "risks": [
+        "版本或参数差异待核实：10%、5 分钟、60 秒、80%、90%、v2.1.198、v2.1.199、v2.1.207、v2.1.224、v2.1.78、v2.1.80、v2.1.83",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "sources": [
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code Hooks 使用指南.md",
+          "sha256": "75553fe58dc2d631fbbc78d2e8859b798bb0ea649d47b1e1d705df3e2af56b9a",
+          "evidence": {
+            "line": 735,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步到 2026-08 现状。 - 新增 `Notification` hook 事件子类型 `agent_needs_input` / `agent_completed` 说明。 - 新增 `DirectoryAdded` hook 事件（`/add-dir` 或 SDK `register_repo_root` 后触发）"
+          },
+          "distinct": {
+            "line": 20,
+            "heading": "Claude Code Hooks 使用指南",
+            "excerpt": "> [!tip] 大白话 > Hook 就像给 Claude Code 装了一排\"传感器 + 自动开关\"：它每次开始干活（SessionStart）、要动工具（PreToolUse）、干完活（PostToolUse）、结束回合（Stop），都会按你的设定自动触发一段小程序——可以放行、拦下、改参数，或顺手跑个通知、格式化、安全检查。你只需把规则写进配置文件，"
+          },
+          "terms": [
+            "sessionstart",
+            "一排",
+            "一段",
+            "个通",
+            "了一",
+            "以放",
+            "会按",
+            "传感",
+            "你只",
+            "全检",
+            "写进",
+            "则写"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/03-进阶应用/Claude Code 插件系统使用指南.md",
+          "sha256": "bcd1e5009924f0b5113ed221ea7454b702c311f8c50b4bfa37e32a56533ded6f",
+          "evidence": {
+            "line": 565,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步 2026-07/08 插件系统安全与来源变化（SB-19）。 - 安全（breaking）：shell 形式 `headersHelper:${user_config.*}` 被拒绝（注入修复）；`pluginConfigs` 不再从项目级 `.claude/settings.json` 读取。 - 安装来源：新增 `"
+          },
+          "distinct": {
+            "line": 495,
+            "heading": "插件安全限制",
+            "excerpt": "> [!tip] 大白话 > 这几个安全收紧动作，核心是「不给插件自说自话的权限」：项目配置里引用的外部插件要逐条问你同不同意；`pluginConfigs` 不再认项目级配置；敏感值不许拼进 shell 命令。装插件前多看一眼来源，比事后排查省事。"
+          },
+          "terms": [
+            "pluginconfigs",
+            "一眼",
+            "不给",
+            "不许",
+            "个安",
+            "事后",
+            "件前",
+            "件自",
+            "件要",
+            "你同",
+            "值不",
+            "全收"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/LLM-Prompt-Caching-提示缓存.md",
+          "sha256": "42f6e4af3f874385c87be7d8e5187d877b9ecac3cb197ce41d823965b62f4522",
+          "evidence": {
+            "line": 400,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步 2026-08 现状（基于共享资料库 SB-01 / SB-20）。 - 新增「1M 上下文与更大的缓存窗口」小节：Sonnet 5 / Opus 5 原生 1M 上下文、缓存窗口对比、`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` 强制回 200K 自动压缩。 - 新增「长上下文分段缓存（1M "
+          },
+          "distinct": {
+            "line": 400,
+            "heading": "更新记录",
+            "excerpt": "- **2026-08-10**：同步 2026-08 现状（基于共享资料库 SB-01 / SB-20）。 - 新增「1M 上下文与更大的缓存窗口」小节：Sonnet 5 / Opus 5 原生 1M 上下文、缓存窗口对比、`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` 强制回 200K 自动压缩。 - 新增「长上下文分段缓存（1M "
+          },
+          "terms": [
+            "1m",
+            "20",
+            "200k",
+            "claude_code_disable_1m_context",
+            "draft",
+            "faq",
+            "ttl",
+            "updated",
+            "不需",
+            "与",
+            "与更",
+            "中诊"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/04-高级功能/如何编写Skills.md",
+          "sha256": "6aed10dce1235784dc9140eb0a6b713818c3dc1388f2c96502cc33387fe366b9",
+          "evidence": {
+            "line": 40,
+            "heading": "SKILL.md Frontmatter",
+            "excerpt": "| 字段 | 说明 | 必填 | |------|------|------| | `name` | 显示名（默认取目录名；命令名来自目录/文件名） | ❌ | | `description` | 描述（最重要——决定自动触发率；未写则取正文首段） | ✅ 推荐 | | `when_to_use` | 补充触发场景/示例请求，追加到 description "
+          },
+          "distinct": {
+            "line": 40,
+            "heading": "SKILL.md Frontmatter",
+            "excerpt": "| 字段 | 说明 | 必填 | |------|------|------| | `name` | 显示名（默认取目录名；命令名来自目录/文件名） | ❌ | | `description` | 描述（最重要——决定自动触发率；未写则取正文首段） | ✅ 推荐 | | `when_to_use` | 补充触发场景/示例请求，追加到 description "
+          },
+          "terms": [
+            "199",
+            "allowed",
+            "argument",
+            "arguments",
+            "disallowed",
+            "false",
+            "fork",
+            "hint",
+            "invocable",
+            "invocation",
+            "when_to_use",
+            "不定"
+          ]
+        },
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/Claude Code MOC.md",
+          "sha256": "5bbf7f70dcfade12697b666d12b64d22a65f845a8cc8d3212e447935b46348cd",
+          "evidence": {
+            "line": 62,
+            "heading": "04 高级功能",
+            "excerpt": "| 笔记 | 说明 | |------|------| | [[Claude Code 高级功能]] | 总览：Planning Mode、Auto Mode、沙盒、桌面应用 | | [[Claude Code Slash Commands 完整参考]] | 所有内置 Slash 命令 + 自定义命令编写 | | [[Claude MCP 使用指南]] | "
+          },
+          "distinct": {
+            "line": 62,
+            "heading": "04 高级功能",
+            "excerpt": "| 笔记 | 说明 | |------|------| | [[Claude Code 高级功能]] | 总览：Planning Mode、Auto Mode、沙盒、桌面应用 | | [[Claude Code Slash Commands 完整参考]] | 所有内置 Slash 命令 + 自定义命令编写 | | [[Claude MCP 使用指南]] | "
+          },
+          "terms": [
+            "cron",
+            "js",
+            "launchd",
+            "planning",
+            "与最",
+            "中优",
+            "义技",
+            "令编",
+            "件编",
+            "具和",
+            "内置",
+            "写与"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6a38580a9c8696a7",
+      "shared": [],
+      "suggestion": "独立保留",
+      "risks": [],
+      "sources": [
+        {
+          "path": "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程/sortspec.md",
+          "sha256": "0ae506398ca2dbe7a4598d2e922f8c67758adb43c79e17902f9d0f315d4efcd0",
+          "evidence": {
+            "line": 3,
+            "heading": "Sortspec - Claude Code 教程",
+            "excerpt": "sort_by: - method: frontmatter field: order asc: true - method: filename asc: true"
+          },
+          "distinct": {
+            "line": 34,
+            "heading": "Sortspec - Claude Code 教程",
+            "excerpt": "- index: 04 title: 高级功能 files: - 04-高级功能/Claude Code 高级功能 - 04-高级功能/Claude Code Slash Commands 完整参考 - 04-高级功能/Claude Code 定时任务自动化指南 - 04-高级功能/Claude MCP 使用指南 - 04-高级功能/如何编写Skills -"
+          },
+          "terms": [
+            "04",
+            "caching",
+            "claude",
+            "code",
+            "commands",
+            "dynamic",
+            "files",
+            "index",
+            "llm",
+            "mcp",
+            "md",
+            "prompt"
+          ]
+        }
+      ]
+    }
+  ],
+  "roots": [
+    "/Users/zhqznc/Documents/项目/AI学习/Claude Code 教程"
+  ]
+}

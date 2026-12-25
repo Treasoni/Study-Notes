@@ -1,0 +1,381 @@
+--- 整理前/Git/分支管理最佳实践.md
++++ 学习版/Git/分支管理最佳实践.md
+@@ -11,333 +11,69 @@
+ 
+ # 分支管理最佳实践
+ 
+-先问一个问题：**团队更需要简化日常合并，还是需要独立的发布准备分支？** 前者可以先看 [[#GitHub Flow]]；确实要维护发布和开发两条线，再看 [[#Git Flow]]。能频繁集成、自动测试也跟得上时，比较 [[#Trunk-Based Development|主干开发]]。不要只按团队人数选。
++分支像两份从同一张草稿开始的修改。只要最后要合到一起，Git 就得知道两份修改怎么组合；**同一行被改成两个不同结果时，决定权在你，不在 Git。** 先在练习仓库把这件事做一遍，再谈团队流程。
+ 
+-## 📑 目录
++## 第 3 次练习：同一行被改了两次
+ 
+-- **选一套分支流程**：从 [[#模型对比]] 开始，再按需读 [[#常见分支模型|三个模型的流程和代价]]。
+-- **今天就要开分支或提 PR**：[[#团队协作工作流|日常步骤和评审模板]] · [[#分支命名规范]] · [[#分支生命周期管理]]。
+-- **已经遇到冲突**：只想知道下一条命令，去 [[Git/Git 命令速查#合并或变基冲突了怎么办？|冲突速查]]；需要团队处理流程，读 [[#解决冲突]] 和 [[#常见问题 Q&A]]。
++使用前两课的 `git-study-lab`，不要在真实仓库操作。先跑 `git status -sb`：确认你在 `main`、没有文件改动，且 `ideas.md` 已被提交。如果不是这个状态，先回 [[Git/Git 命令速查#第 2 次练习：撤掉暂存，不丢改动|第二次练习的收尾]]。
+ 
+----
++### 先做两种不同的决定
+ 
+-# 常见分支模型
++在分支 `practice/title` 上，把唯一一行改成 `Today: Git lab`；回到 `main`，把同一行改成 `Today: Obsidian notes`。只对练习文件执行以下操作，`printf` 会替换这个文件的内容：
+ 
+-## GitHub Flow
+-
+-> 🎯 **最适合场景**： 持续部署的 SaaS 产品、 小型团队、快速迭代
+-
+-
+-### 流程图
+-
+-```mermaid
+-flowchart LR
+-    A[main 分支<br>始终可部署] --> B[创建分支]
+-    B --> C[提交更改]
+-    C --> D[创建 Pull Request]
+-    D --> E[Code review]
+-    E --> F{通过?}
+-    F -->|是| G[合并到 main]
+-    F -->|否| C
+-    G --> A
++```bash
++git switch -c practice/title
++printf 'Today: Git lab\n' > ideas.md
++git add -- ideas.md
++git commit -m "Choose Git title"
++git switch main
++printf 'Today: Obsidian notes\n' > ideas.md
++git add -- ideas.md
++git commit -m "Choose Obsidian title"
++git merge practice/title
+ ```
+ 
+-### 特点对比
+-
+-| 优点 | 缺点 |
+-|------|------|
+-| 简单易学 | 缺乏发布版本管理 |
+-| main 始终可部署 | 大型项目发布管理困难 |
+-| 适合 CI/CD | - |
+-
+-### 工作流程
+-
+-```bash
+-# 1. 从 main 创建功能分支
+-git checkout main
+-git pull
+-git checkout -b feature/user-auth
+-
+-# 2. 开发并提交
+-git add .
+-git commit -m "feat: 添加用户认证功能"
+-# 3. 推送并创建 PR
+-git push -u origin feature/user-auth
+-# 在 GitHub 上创建 Pull Request
+-# 4. 审核通过后合并
+-# 通过 GitHub UI 合并
+-# 5. 删除本地分支
+-git checkout main
+-git pull
+-git branch -d feature/user-auth
+-```
+-
+----
+-
+-## Git Flow
+-
+-> 🎯 **最适合场景**: 有明确发布周期的项目、 需要维护多个版本、 大型团队
+-
+-### 分支结构
+-
+-```mermaid
+-flowchart TB
+-    A[main<br>生产环境] --> B[develop<br>开发集成]
+-    B --> C[feature/*<br>功能开发]
+-    B --> D[release/*<br>发布准备]
+-    D --> A
+-    A --> E[hotfix/*<br>紧急修复]
+-    E --> A
+-    E --> B
+-```
+-
+-### 分支说明
+-
+-| 分支类型 | 命名 | 生命周期 | 说明 |
+-|----------|------|----------|------|
+-| **main** | `main` / `master` | 永久 | 生产环境代码，每个提交都是可部署的版本 |
+-| **develop** | `develop` | 永久 | 开发集成分支，包含下一个版本的所有功能 |
+-| **feature** | `feature/功能名` | 临时 | 功能开发，完成后合并到 develop |
+-| **release** | `release/版本号` | 临时 | 发布准备,修复 bug，更新版本号 |
+-| **hotfix** | `hotfix/问题描述` | 临时 | 生产环境紧急修复 |
+-
+-### 工作流程
+-
+-```bash
+-# ========== 功能开发 ==========
+-# 1. 从 develop 创建功能分支
+-git checkout develop
+-git pull
+-git checkout -b feature/user-auth
+-# 2. 开发完成，合并回 develop
+-git checkout develop
+-git merge feature/user-auth
+-git branch -d feature/user-auth
+-# ========== 发布版本 ==========
+-# 3. 从 develop 创建发布分支
+-git checkout develop
+-git checkout -b release/1.2.0
+-# 4. 发布分支只修复 bug,更新版本号
+-vim CHANGELOG.md
+-git commit -m "chore: bump version to 1.2.0"
+-# 5. 合并到 main 和 develop
+-git checkout main
+-git merge release/1.2.0
+-git tag -a v1.2.0 -m "Release 1.2.0"
+-git checkout develop
+-git merge release/1.2.0
+-git branch -d release/1.2.0
+-# ========== 紧急修复 ==========
+-# 6. 从 main 创建 hotfix 分支
+-git checkout main
+-git checkout -b hotfix/critical-bug
+-# 7. 修复后合并到 main 和 develop
+-git checkout main
+-git merge hotfix/critical-bug
+-git tag -a v1.2.1 -m "Hotfix 1.2.1"
+-git checkout develop
+-git merge hotfix/critical-bug
+-git branch -d hotfix/critical-bug
+-```
+----
+-
+-## Trunk-Based Development
+-
+-> 🎯 **最适合场景**: 大型互联网公司、 有完善自动化测试的团队、 微服务架构
+-
+-### 核心思想
+-
+-所有开发直接在主干（trunk）或短生命周期分支上进行。
+-
+-### 特点对比
+-
+-| 优点 | 缺点 |
+-|------|------|
+-| 最简化的分支策略 | 需要完善的 CI/CD |
+-| 减少长时间分叉带来的冲突 | 需要频繁集成 |
+-| 快速迭代 | 对团队纪律要求高 |
+-
+-### 工作流程
+-
+-```bash
+-# 方式1：直接在主干开发（小型更改）
+-git checkout main
+-git pull
+-# 进行小改动
+-git add .
+-git commit -m "fix: small bug"
+-git push
+-# 方式2：短生命周期分支（大型功能）
+-git checkout main
+-git checkout -b feature-large
+-# 开发...
+-git checkout main
+-git merge feature-large
+-git branch -d feature-large
+-```
+----
+-
+-# 分支命名规范
+-
+-## 推荐命名格式
+-
+-| 类型 | 格式 | 示例 | 说明 |
+-|------|------|------|------|
+-| 新功能 | `feature/功能名` | `feature/user-login` | 新功能开发 |
+-| Bug 修复 | `bugfix/问题描述` | `bugfix/login-timeout` | 一般 bug 修复 |
+-| 紧急修复 | `hotfix/问题描述` | `hotfix/security-patch` | 生产环境紧急修复 |
+-| 重构 | `refactor/模块名` | `refactor/auth-module` | 代码重构 |
+-| 测试 | `test/测试内容` | `test/integration-tests` | 添加测试 |
+-| 文档 | `docs/内容` | `docs/api-readme` | 文档更新 |
+-| 性能优化 | `perf/优化内容` | `perf/database-query` | 性能优化 |
+-| 样式调整 | `style/调整内容` | `style/button-design` | 样式修改 |
+-| 构建/工具 | `chore/工具名` | `chore/update-deps` | 构建、依赖更新 |
+-## 命名注意事项
+-
+-```bash
+-# ✅ 好的命名
+-feature/user-oauth-login
+-bugfix/memory-leak-in-parser
+-hotfix/security-vulnerability-cve-2024-12345
+-refactor/payment-gateway-integration
+-# ❌ 不好的命名
+-fix             # 太模糊
+-new-feature     # 不具体
+-stuff           # 无意义
+-update          # 不清楚更新什么
+-temp            # 临时分支应该有描述性名称
+-```
+----
+-
+-# 分支生命周期管理
+-
+-## 创建分支
+-
+-先确认团队以 `main` 还是 `develop` 为起点。切换到正确的基线，按团队方式同步到最新，再选下面**一种**命令创建功能分支：
+-
+-```bash
+-git switch -c feature/new-feature
+-# 旧版 Git 可以改用：git checkout -b feature/new-feature
+-```
+-
+-需要共享时用 `git push -u origin feature/new-feature`。
+-
+-## 开发过程中的最佳实践
+-
+-小步提交，每次用 `git diff --staged` 检查准备提交的内容。同步基线前先用 `git fetch`；共享分支不要自行变基，应按团队约定合并。只有个人分支且团队允许时，才用变基整理自己的提交。
+-
+-## 完成分支
+-
+-先通过团队规定的 PR 或合并流程入库，确认远程已经接收改动后再考虑清理分支。删除本地分支用 `git branch -d <分支>`，它会检查分支是否已合并；遇到拒绝时先核对，不改用强制删除。远程源分支通常由平台或团队规则清理；`git fetch --prune` 只清理本地过期的远程跟踪引用，不会删除服务器上的分支。
+-
+----
+-
+-# 团队协作工作流
+-
+-## 日常开发流程
+-
+-1. **开始前**：`git status -sb` 看当前分支和改动，`git fetch` 获取远端信息。确认任务应从哪个基线派生。
+-2. **开发时**：在任务分支小步提交；要同步基线时按共享状态和团队约定选择合并或变基，别照抄同一种命令。
+-3. **交付前**：跑测试，检查改动和提交，提交 PR/MR（合并请求），按下方清单写清楚变更和验证方法。
+-4. **合并后**：确认变更已入库，再按团队规则清理分支。
+-
+-## code review 流程
+-### PR/MR 创建清单
+-- [ ] 代码已通过本地测试
+-- [ ] 提交信息清晰规范
+-- [ ] 分支已同步最新主分支
+-- [ ] PR 描述清晰（包含目的、更改内容、测试情况）
+-- [ ] 没有包含调试代码（console.log、debugger 等）
+-- [ ] 没有包含注释掉的代码
+-- [ ] 代码符合团队规范
+-### PR 描述模板
+-```markdown
+-## 变更类型
+-- [ ] 新功能
+-- [ ] Bug 修复
+-- [ ] 重构
+-- [ ] 文档更新
+-- [ ] 性能优化
+-## 变更说明
+-简要描述这次 PR 的目的和实现方式。
+-## 测试情况
+-- [ ] 本地测试通过
+-- [ ] 单元测试通过
+-- [ ] 手动测试场景
+-## 相关 Issue
+-Closes #123
+-## 截图（如适用）
+-添加截图或录屏
+-```
+----
+-
+-# 避免冲突的技巧
+-## 预防冲突
+-
+-- 缩小每次提交和 PR 的范围；要改多人共用的文件，先约定顺序和负责人。
+-- 频繁同步基线可以缩短分叉时间，但不能保证没有冲突。共享分支的同步策略应由团队统一。
++最后一行停在 `CONFLICT` 是**预期结果**。先别重跑合并，也别用重置把现场清掉。
+ 
+ ## 解决冲突
+ 
+-先用 `git status` 看正在执行的是合并还是变基，不要另发起第二个操作。碰到同一段代码双方都改过时，找相关人确认最终行为，解决后测试，再使用 [[Git/Git 命令速查#合并或变基冲突了怎么办？|对应的继续或中止命令]]。
++`git status --short` 会把冲突文件显示成 `UU ideas.md`。打开文件，你会看到类似：
+ 
+----
++  ```text
++  <<<<<<< HEAD
++  Today: Obsidian notes
++  =======
++  Today: Git lab
++  >>>>>>> practice/title
++  ```
+ 
+-# 模型对比
++这次你想两件事都保留。手工删除冲突标记，把整个文件改成下面一行并保存：
+ 
+-| 你的团队更看重什么 | 可考虑的模型 | 采用前先确认 |
+-| --- | --- | --- |
+-| 短分支、PR 审查、合并后持续交付 | GitHub Flow | 主分支的测试、保护规则和发布流程能否跟上 |
+-| 开发和发布准备需要并行，有单独的发布或修复分支 | Git Flow | 团队是否愿意管理更多长短分支和回合并成本 |
+-| 极短分支或直接集成到主干 | Trunk-Based | CI 是否足够快而可靠，是否能隔离未完成功能 |
++```text
++Today: Git lab and Obsidian notes
++```
+ 
+----
++```bash
++git add -- ideas.md
++git commit -m "Merge practice title"
++git status --short
++git log -1 --oneline
++```
+ 
+-# 常见问题 Q&A
++状态没有输出、历史里出现合并记录，就完成了。`git add` 表示「我已经处理好这个文件」，不代表 Git 替你判断了内容对不对。真项目里还要检查结果并跑测试。
+ 
+-## Q1: 应该使用 merge 还是 rebase？
++**自测**：为什么不能只删掉 `<<<<<<<` 等标记就算完？因为你还得决定保留哪一边，或者像这次一样写出合并后的正确结果。**想退出而不是继续**，先看 [[Git/Git 命令速查#合并或变基冲突了怎么办？|合并和变基各自的中止命令]]。
+ 
+-需要保留已有提交历史，或有人已经基于当前分支开发时，优先遵循团队的合并策略。个人尚未共享的提交，才考虑按约定用变基整理。拉取远端信息本身只需要 `git fetch`；整合方式不是由 `fetch` 决定的。
++## 常见分支模型
+ 
+-## Q2: 什么时候删除分支？
+-```bash
+-# 本地分支：合并后即可删除
+-git branch -d feature-name
+-# 远程分支：先确认无人依赖并符合团队清理规则，再删除
+-git push origin --delete feature-name
+-# 定期清理已删除的远程分支跟踪
+-git remote prune origin
+-```
+-## Q3: 如何处理紧急情况？
+-```bash
+-# 1. 保存当前工作
+-git stash
+-# 2. 切换到 hotfix 分支
+-git checkout main
+-git checkout -b hotfix/critical-issue
+-# 3. 修复并推送
+-git add .
+-git commit -m "hotfix: 修复紧急问题"
+-git push
+-# 4. 审核后合并到 main 和 develop
+-# 见 Git Flow 章节的 hotfix 流程
+-# 5. 恢复原工作
+-git checkout feature-name
+-git stash pop
+-```
+-## Q4: 多人同时修改同一文件怎么办？
+-1. **沟通优先**： 修改前在团队内同步
+-2. **模块化**: 尽量拆分到不同文件
+-3. **频繁同步**: 定期拉取主分支更改
+-4. **使用 PR** : 通过 code review 及时发现冲突
+----
++团队已有规则时先遵守。还没定流程时，不用先争哪个模型高级，先看要解决什么问题：
+ 
+-# 📎 相关文档
++| 团队的实际情况 | 可考虑 |
++| --- | --- |
++| 做完一个小功能 → 审查 → 合进主分支 | **GitHub Flow**：短分支加合并请求，先跑通这一条线。 |
++| 开发和发版必须独立推进，要专门维护发布和紧急修复 | **Git Flow**：发布分支更明确，但合并管理更复杂。 |
++| 自动测试可靠，希望每次改动尽快集成 | **主干开发**：改动小、分支活得短，不能指望长时间各改各的。 |
+ 
+-- [[Git/Git MOC]]：回到整个 Git 目录的阅读入口。
+-- [[Git/Git 入门教程#6. 分支管理|分支操作基础]] · [[Git/Git 命令速查#合并或变基冲突了怎么办？|冲突速查]] · [[Git/Git 高级技巧#1. Rebase 变基|变基细节]]。
+-- 延伸阅读：[Pro Git 中文版](https://git-scm.com/book/zh/v2)、[Atlassian Git 教程](https://www.atlassian.com/git/tutorials)、[Atlassian Git Cheatsheet](https://www.atlassian.com/dam/jch/blog/git-cheatsheet)。
++## 团队协作工作流
+ 
+-## 更新记录
+-
+-- 2026-12-24：把选型和日常协作放到前面，修复目录、表格和冲突指引。
++开始：确认从哪条分支派生。提交前：用 `git diff --staged` 检查内容。合并前：提交 PR（合并请求），写清「为什么改、改了什么、怎么验证」。冲突解决后重跑相关测试。**不要自行改写别人已经使用的共享分支历史。**

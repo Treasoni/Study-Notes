@@ -6,250 +6,60 @@ tags:
   - cheat-sheet
 cssclass: git-cheatsheet
 created: 2026-03-02
-updated: 2026-04-05
+updated: 2026-12-24
 ---
 
 # Git 命令速查表
 
-> 🔍 快速查找 Git 命令，无需记忆
->
-> 💡 **使用方式**：按 `Ctrl+F` / `Cmd+F` 搜索关键词，或直接浏览下方的分类命令表
+**想撤销之前，先问一句：我要撤掉的是「待提交的选择」，还是文件内容本身？** 两者不是一次操作。先用下面的小实验看出差别，再用表格处理真项目里的问题。
 
----
+## 第 2 次练习：撤掉暂存，不丢改动
 
-## ⚡ 常用命令速查
-
-| 操作 | 命令 | 说明 |
-|------|------|------|
-| **初始化** | `git init` | 创建新仓库 |
-| **克隆** | `git clone <url>` | 克隆远程仓库 |
-| **状态** | `git status` | 查看当前状态 |
-| **添加** | `git add .` | 添加所有修改 |
-| **提交** | `git commit -m "msg"` | 提交更改 |
-| **推送** | `git push` | 推送到远程 |
-| **拉取** | `git pull --rebase` | 拉取并合并 |
-| **日志** | `git log --oneline` | 查看提交历史 |
-| **差异** | `git diff` | 查看未暂存差异 |
-| **分支** | `git branch` | 查看分支 |
-| **切换** | `git checkout -b <name>` | 创建并切换分支 |
-| **合并** | `git merge <branch>` | 合并分支 |
-
----
-
-## 📂 按场景分类
-
-### 🏠 仓库初始化
+继续使用[[Git/Git 入门教程#10 分钟做出第一次提交|第一课的练习仓库]]。先确认已经提交过，并且 `git status --short` 没有输出。打开 `ideas.md`，额外加一行 `Draft: not ready` 并保存。
 
 ```bash
-git init                    # 初始化新仓库
-git clone <url>             # 克隆远程仓库
-git remote add origin <url> # 添加远程仓库
-git remote -v               # 查看远程仓库
+git add -- ideas.md
+git status --short
+git restore --staged -- ideas.md
+git status --short
+git diff -- ideas.md
 ```
 
-### 📄 文件操作
+**预期**：先看到 `M  ideas.md`，撤掉暂存后变成 ` M ideas.md`（`M` 从第一列到了第二列），最后依然能从差异里看到 `Draft: not ready`。说明你把它移出了提交清单，**没有删除那一行**。
 
-```bash
-git add <file>              # 添加文件到暂存区
-git add .                   # 添加所有修改
-git add -u                  # 只添加已跟踪文件的修改
-git reset <file>            # 取消暂存
-git rm <file>               # 删除文件
-git mv <old> <new>          # 重命名文件
-```
+**自测**：把命令里的 `--staged` 去掉，还是同一件事吗？不是。只写 `git restore -- ideas.md` 会用暂存区的内容覆盖工作区文件，可能把未暂存的文字丢掉。所以不靠试错来学这个区别。
 
-### 💾 提交操作
+**收尾**：用编辑器只删掉刚加的练习行，保存。`git status --short` 重新无输出后，去 [[Git/分支管理最佳实践#第 3 次练习：同一行被改了两次|第 3 次练习]]。
 
-```bash
-git commit -m "message"     # 提交更改
-git commit -am "message"    # 添加并提交已跟踪文件
-git commit --amend          # 修改最后一次提交
-git commit --amend -m "new" # 修改提交信息
-```
+## 先按问题找答案
 
-### 📜 查看历史
+### 我改了什么？
 
-```bash
-git log                     # 完整日志
-git log --oneline           # 简洁日志
-git log -n 5                # 最近 5 条
-git log --graph             # 图形化显示
-git log <file>              # 某个文件的历史
-git show <commit>           # 查看某次提交
-```
+| 你想知道 | 看这里 |
+| --- | --- |
+| 哪些文件有动静 | `git status --short`；第一列看暂存，第二列看工作区，`??` 是还没跟踪的新文件。 |
+| 下次提交已经选了哪些内容 | `git diff --staged` |
+| 还有哪些已跟踪内容没选 | `git diff`；新文件的内容要直接打开看。 |
+| 最近存了哪些版本 | `git log -5 --oneline` |
 
-### 🔍 查看差异
+### 我想撤销，但不想丢改动
 
-```bash
-git diff                    # 工作区 vs 暂存区
-git diff --staged           # 暂存区 vs HEAD
-git diff HEAD               # 工作区 vs HEAD
-git diff <file>             # 某个文件的差异
-git diff --name-only        # 只看改了哪些文件
-```
+| 现在在哪一步 | 先做什么 |
+| --- | --- |
+| 已暂存但未提交 | 已有提交时，用 `git restore --staged -- <文件>`。文件留在原处。 |
+| 最近一笔仅自己拥有，漏了文件 | 先添加漏掉的文件，检查 `git diff --staged` 没混入别的内容，再用 `git commit --amend --no-edit`。 |
+| 已经共享，或者不确定是否共享 | 漏文件就另做一次提交；要抵消一笔普通提交，在干净的工作区用 `git revert <提交编号>`。不改别人已经拿到的历史。 |
+| 找不到旧提交 | 先看 [[Git/Git 高级技巧#9. Reflog 恢复]]，定位后再建恢复分支。不要直接硬重置。 |
 
-### 🌿 分支操作
+尖括号里的是要换成真实文件名或编号的占位文字，不是照抄到终端的内容。
 
-```bash
-git branch                  # 查看本地分支
-git branch -a               # 查看所有分支
-git branch <name>           # 创建分支
-git checkout -b <name>      # 创建并切换
-git switch -c <name>        # 创建并切换（新命令）
-git checkout <name>         # 切换分支
-git switch <name>           # 切换分支（新命令）
-git branch -d <name>        # 删除已合并分支
-git branch -D <name>        # 强制删除分支
-```
+### 合并或变基冲突了怎么办？
 
-### 🔀 合并操作
+先用 `git status` 判断当前操作。读清两边改动，手动保留正确结果，测试后用 `git add -- <文件>` 标为已解决。
 
-```bash
-git merge <branch>          # 合并分支
-git merge --abort           # 取消合并
-git rebase <branch>         # 变基
-git rebase -i HEAD~3        # 交互式变基
-git rebase --abort          # 取消变基
-```
+| 当前操作 | 继续 | 要放弃这次操作 |
+| --- | --- | --- |
+| 合并（merge） | `git merge --continue` | `git merge --abort` |
+| 变基（rebase） | `git rebase --continue` | `git rebase --abort` |
 
-### 🌐 远程操作
-
-```bash
-git fetch                   # 获取远程更新
-git pull                    # 拉取并合并
-git pull --rebase           # 拉取并变基
-git push                    # 推送到远程
-git push -u origin <branch> # 首次推送
-git push origin --delete <branch>  # 删除远程分支
-```
-
-### ↩️ 撤销操作
-
-```bash
-git checkout -- <file>      # 撤销工作区修改
-git reset HEAD <file>       # 取消暂存
-git reset --soft HEAD~1     # 撤销提交（保留暂存）
-git reset --mixed HEAD~1    # 撤销提交（保留工作区）
-git reset --hard HEAD~1     # 撤销提交（丢弃修改）
-git revert <commit>         # 反转某次提交
-```
-
-### 📦 暂存操作
-
-```bash
-git stash                   # 暂存当前修改
-git stash save "message"    # 带消息的暂存
-git stash list              # 查看暂存列表
-git stash pop               # 恢复并删除
-git stash apply             # 恢复但不删除
-git stash drop              # 删除暂存
-git stash clear             # 清空所有暂存
-```
-
-### 🏷 标签操作
-
-```bash
-git tag                     # 查看所有标签
-git tag <name>              # 创建标签
-git tag -a <name> -m "msg"  # 创建注释标签
-git tag -d <name>           # 删除标签
-git push origin <name>      # 推送标签
-git push origin --tags      # 推送所有标签
-```
-
----
-
-## 🎬 常见场景速查
-
-### 场景 1：日常开发流程 🔄
-
-```bash
-git checkout main
-git pull
-git checkout -b feature/new-feature
-# ... 开发 ...
-git add .
-git commit -m "feat: 添加新功能"
-git push -u origin feature/new-feature
-```
-
-### 场景 2：提交后发现漏了文件 📝
-
-```bash
-git add forgotten-file
-git commit --amend --no-edit  # 不修改提交信息
-git push --force  # 谨慎使用
-```
-
-### 场景 3：临时切换分支 🔀
-
-```bash
-git stash                    # 保存当前工作
-git checkout other-branch     # 切换分支
-# ... 做其他事 ...
-git checkout feature-branch   # 切回原分支
-git stash pop                 # 恢复工作
-```
-
-### 场景 4：撤销最近一次提交 ⏪
-
-```bash
-git reset --soft HEAD~1       # 保留修改
-# 或
-git reset --hard HEAD~1       # 丢弃修改
-```
-
-### 场景 5：解决合并冲突 ⚔️
-
-```bash
-git merge feature-branch      # 出现冲突
-# 编辑冲突文件
-git add <resolved-files>
-git commit
-```
-
-### 场景 6：查看某文件历史 📋
-
-```bash
-git log --follow <file>       # 包含重命名历史
-git log -p <file>            # 显示每次修改的内容
-```
-
-### 场景 7：清理无用分支 🧹
-
-```bash
-git branch -d $(git branch --merged | grep -v "main\|develop")  # 删除已合并的本地分支
-git remote prune origin       # 清理已删除的远程分支引用
-```
-
----
-
-## 🔧 常用参数速查
-
-| 参数 | 含义 | 示例 |
-|------|------|------|
-| `-a` | 所有 | `git commit -a` |
-| `-m` | 消息 | `git commit -m "msg"` |
-| `-u` | 上游 | `git push -u origin main` |
-| `-v` | 详细 | `git log -v` |
-| `--amend` | 修改 | `git commit --amend` |
-| `--hard` | 强制 | `git reset --hard` |
-| `--soft` | 软 | `git reset --soft` |
-| `--force` | 强制推送 | `git push --force` |
-| `--no-verify` | 跳过钩子 | `git commit --no-verify` |
-
----
-
-## 📎 相关文档
-
-| 想要... | 查看文档 |
-|--------|----------|
-| 学习 Git 基础 | [[Git 入门教程]] |
-| 学习高级技巧 | [[Git 高级技巧]] |
-| 团队协作策略 | [[分支管理最佳实践]] |
-| 解决 Git 错误 | ~~Git 常见错误解决方案~~ *(已删除)* |
-| 知识体系索引 | [[Git MOC]] |
-
----
-
-**最后更新**：2026-04-05
+先另存想保留的冲突处理成果再中止。还没亲手见过冲突？看 [[Git/分支管理最佳实践#解决冲突|练习中的文件对照]]，不用拿真项目试错。
