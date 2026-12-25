@@ -3,10 +3,13 @@
   "addToContextMenu": true,
   "createInstanceNearExistingOnes": true,
   "errorNoticeTimeout": 0,
+  "experiments": {},
   "exposeInternalModules": true,
   "focusOnNewInstance": true,
   "hideStatusBar": "focused",
   "showTerminalTabPrefix": false,
+  "tabStatus": "animated",
+  "showProgramIcon": true,
   "interceptKeysWhenFocused": true,
   "interceptLogging": true,
   "keymappings": [
@@ -129,6 +132,26 @@
       "meta": false,
       "platform": "darwin",
       "shift": false
+    },
+    {
+      "action": "sendToObsidian",
+      "actionArg": null,
+      "alt": false,
+      "ctrl": true,
+      "key": "p",
+      "meta": false,
+      "platform": "win32",
+      "shift": false
+    },
+    {
+      "action": "sendToObsidian",
+      "actionArg": null,
+      "alt": false,
+      "ctrl": false,
+      "key": "p",
+      "meta": true,
+      "platform": "darwin",
+      "shift": false
     }
   ],
   "language": "",
@@ -140,6 +163,7 @@
   "pinNewInstance": true,
   "preferredRenderer": "webgl",
   "prewarmConPty": true,
+  "windowsTerminalConsoleHost": true,
   "pythonExecutable": "",
   "profiles": {
     "darwinExternalDefault": {
@@ -297,5 +321,6 @@
   "defaultProfile": null,
   "terminalOptions": {
     "documentOverride": null
-  }
+  },
+  "keymappingDefaultsVersion": 1
 }
