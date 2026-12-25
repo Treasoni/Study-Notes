@@ -12,22 +12,24 @@ topic: "GitHub Actions"
 project_slug: "github-actions"
 created_at: "2026-12-25"
 last_updated: "2026-12-25"
-current_phase: P5
-current_status: in_progress
+current_phase: done
+current_status: complete
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0,P1,P2,P3,P4"
+auto_reviewed_phases: "P0,P1,P2,P3,P4,P5,P6"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "2399ce346770ae924afbc23ce5a76df51a031e5021073f049c870faf9e428571"
+reviewed_snapshot: "b425bed6774a937613c2dd16cad8edb99ec0b5b9678451408c745edbbc16fa00"
 approved_sample: "90a4f78ba4fec0c17163de4ef838d80ec19c488e4896f670911594ea1539fd3b"
 approved_outline: "99fe3843054da81f2303d6aa5568d1c5877a82f603d8ebe774124f2bc4916e44"
 approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么关系.md\":\"578b9ecec5bf9507de455a1c34c04b4b721af4de1243a9fe6475e1f60b2493c9\",\"02_它能干什么，六类典型用途与具体例子.md\":\"cd6366520c7186c91f79ae9662db4d07f0ac76df3094ac30a287bb20173e6243\",\"03_七个核心概念如何配合，把一次运行串起来.md\":\"62e317c9096d4bbab0c57ea776634adfcc66ec8d5bcfbc46b16e6fcb2c937779\",\"04_一个最小 workflow 文件，逐段读懂官方示例.md\":\"ce7209181495900ca4041079379cdb5103b3597b6ac712bd167b4e2330a44a1c\",\"05_免费额度、硬限制与常见误区，什么情况不适合用.md\":\"5f5c2da7f58b082caeece4627ac77df0317a352fea0b161e47a3a9f1b8048252\"}"
+approved_publication: "workspace-only"
+published_draft: "84522feea16ca7259715b960f5ada508f9c56c4f7cb336942847674191b444e9"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -37,7 +39,7 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 > 运行标识：github-actions
 > 项目标识：github-actions
 > 创建时间：2026-12-25
-> 当前阶段：阶段 5
+> 当前阶段：完成
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -113,7 +115,7 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 
 - [ ] 单独保存 `output/learning_review.md` 并请用户核对核心问题与知识缺口
 
-> [P5] 🔲 进行中
+> [P5] ✅ 已完成
 
 ---
 
@@ -123,7 +125,7 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 - [ ] frontmatter、标签、Callout、双链已按 Obsidian 规则处理
 - [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或记录 `workspace-only`
 
-> [P6] ⬜ 未开始
+> [P6] ✅ 已完成
 
 ---
 
@@ -133,7 +135,7 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 - [ ] 已去重并更新摘要/标签
 - [ ] MOC 只保留索引，不复制正文，核对结果写入 `output/moc-report.md`
 
-> [P7] ⬜ 未开始
+> [P7] ⏭️ 跳过
 
 ---
 
@@ -141,6 +143,8 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P6 | 工作区交付：final_note.md 已加 frontmatter 与标签，统一 summary/tip/warning Callout，目录改为本页锚点双链，note:check 0 错误 0 警告，未指定发布位置不写入 vault (workspace-only) | 2026-12-25 20:42 |
+| P5 | 成稿按大纲顺序保留五章正文并合并参考来源，全文4709汉字在4000-6000内；learning_review含核心问题回顾、知识缺口与四条验收映射，字数经脚本复核，PR页面检查说法已按来源修正 | 2026-12-25 20:42 |
 | P4 | 5章按大纲顺序写完并逐章回源复核，reviewed.md 登记齐全，标题与大纲逐字一致，数字标注检索日，workflow:check P4 通过 | 2026-12-25 20:38 |
 | P3 | 已核对5章覆盖5个核心问题、篇幅5550在区间内、素材ID可回查、样稿382字符合入门风格，二次查重维持CREATE | 2026-12-25 20:30 |
 | P2 | 已核对5个核心问题均有官方锚点与来源ID，数字标注检索日期，缺口与推断单独标明，模式选定大纲 | 2026-12-25 20:28 |
@@ -159,6 +163,7 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 
 | 阶段 | 确认内容 | 原因 | 时间 |
 |------|----------|------|------|
+| P7 | 按自动模式跳过 | 用户未要求同步 MOC，且未指定 Obsidian 发布位置；本次仅交付工作区成稿 | 2026-12-25 20:42 |
 | | | | |
 
 ---
@@ -167,6 +172,7 @@ approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么�
 
 | 时间 | 阶段 | 问题描述 | 处理方式 |
 |------|------|---------|---------|
+| 2026-12-25 20:42 | P7 | 跳过阶段：用户未要求同步 MOC，且未指定 Obsidian 发布位置；本次仅交付工作区成稿 | 继续推进到下一未完成阶段 |
 | | | | |
 
 ---
