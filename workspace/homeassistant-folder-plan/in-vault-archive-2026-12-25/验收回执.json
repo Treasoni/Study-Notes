@@ -1,0 +1,29 @@
+{
+  "status": "complete",
+  "before_notes": 64,
+  "after_notes": 5,
+  "archived": 59,
+  "archive": "归档/Home Assistant 旧笔记 2026-12-25/",
+  "backup": "/Users/zhqznc/Documents/Home Assistant 旧笔记备份 2026-12-25.zip",
+  "writebacks": [
+    "AI学习/Hermes Agent/Hermes × Home Assistant 实战/README.md",
+    "homeassistant/Home Assistant MOC.md",
+    "homeassistant/Home Assistant 三种部署方式对比与选型.md",
+    "homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md",
+    "homeassistant/ha-command/Home Assistant ha 命令使用.md",
+    "homeassistant/ha-integration/HA集成开发指南.md"
+  ],
+  "image": "homeassistant/haos-deploy/assets/08_故障排查手册与长期运维/file-20260807000941023.png",
+  "workspace_protected": 30,
+  "in_vault_archive_files_with_link_updates": 11,
+  "obsidian": {
+    "root": "/Users/zhqznc/Documents/项目",
+    "archiveCount": 59,
+    "oldCount": 0,
+    "live": [],
+    "moc": true,
+    "hermes": true,
+    "caseHeading": true,
+    "image": true
+  }
+}

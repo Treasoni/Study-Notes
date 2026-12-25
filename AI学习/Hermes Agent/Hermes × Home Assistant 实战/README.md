@@ -45,4 +45,4 @@ source_project: hermes-home-assistant
 - [[AI学习/Hermes Agent/Hermes Tool 配置指南/README|Hermes Tool 配置指南]] —— 工具怎么配、MCP 怎么接、Tool Gateway 与权限审批。
 - [[AI学习/Hermes Agent/Hermes Agent MOC|Hermes Agent MOC]] —— Hermes 系列全部分册的索引。
 - [[homeassistant/Home Assistant MOC|Home Assistant MOC]] —— HA 侧的部署、集成与自动化笔记。
-- [[homeassistant/ai-smart-home-system/06_AI智能体FastAPI与DeepSeek|自建 AI 智能体（FastAPI + DeepSeek）]] —— 除 Hermes 与 HA 内建 LLM 之外的第三条 agent 路线，可作第 2 章对照轴的实例。
+- [[homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统#案例：FastAPI + DeepSeek 自建智能体|自建 AI 智能体（FastAPI + DeepSeek）]] —— 除 Hermes 与 HA 内建 LLM 之外的第三条 agent 路线，可作第 2 章对照轴的实例。

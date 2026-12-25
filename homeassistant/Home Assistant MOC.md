@@ -8,11 +8,10 @@ updated: 2026-12-25
 
 从部署开始，日常问题查运维；需要写集成或做跨品牌项目时，再看进阶笔记。
 
-## 部署指南
+## 部署与运维
 
-- [[homeassistant/Home Assistant 三种部署方式对比与选型|部署选型与首次安装]] — 选 HAOS 或 Container，完成第一次登录。
-- [[homeassistant/ha-command/Home Assistant ha 命令使用|日常运维与排障速查]] — CLI、HACS、备份恢复和故障表。
-- [[homeassistant/haos-deploy/部署 HAOS 详细教程|HAOS 原教程]] · [[homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南|Docker 原教程]] — 查看具体平台和已有配置案例。
+- [[homeassistant/Home Assistant 三种部署方式对比与选型|部署选型与首次安装]] — 完成选型、安装、首次登录与迁移。
+- [[homeassistant/ha-command/Home Assistant ha 命令使用|日常运维与排障速查]] — 查命令、备份恢复、HACS 和常见故障。
 
 ## 开发集成
 
@@ -21,7 +20,7 @@ updated: 2026-12-25
 
 ## 客户项目
 
-- [[customers/客户A/客户A MOC|客户A · 智能家居项目]] - 全包 + 长期维护 · 大平层/别墅 · 绿联 DXP4800 Plus + HAOS VM #智能家居/项目
+- 客户A · 智能家居项目（笔记待补；原链接：`customers/客户A/客户A MOC`） - 全包 + 长期维护 · 大平层/别墅 · 绿联 DXP4800 Plus + HAOS VM #智能家居/项目
 
 ## Inbox
 
