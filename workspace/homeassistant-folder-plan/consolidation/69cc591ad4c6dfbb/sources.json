@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/01_为什么是Docker版_部署架构与能力边界.md",
+      "action": "supplement",
+      "unique": "保留无 Supervisor、无 ha CLI 与自管服务边界；不把独立容器说成官方 Apps 或断言 Container 完全不能备份。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/02_快速起跑_docker-run部署与config目录结构.md",
+      "action": "merge",
+      "unique": "将 docker run 参数转为主篇现有最小 Compose；保留旧实例查持久化目录、.storage 与配置生成和首次验证。不重复附带全特权的启动命令。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/03_工程化部署_docker-compose完整配置与三大关键决策.md",
+      "action": "merge",
+      "unique": "保留 host/bridge、by-id、蓝牙、镜像仓库与浮动标签五个上线判断；具体镜像站、组名和广泛权限不作为默认配置。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/04_DockerContainer详解.md",
+      "action": "merge",
+      "unique": "折叠模板、适用环境、启动日志和持久化；升级视为重建而非回滚。小众 ARM 旧错误码与版本相关，只在原文留待运维组核对。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/08_部署实操附录.md",
+      "action": "supplement",
+      "unique": "只吸收 Container 和首启流程的共通操作；PVE、实体机部分交叉核对 HAOS 补充节；已弃用的脚本及完整 PVE 命令留在原文，不复制到 Container 小节。"
+    }
+  ],
+  "conflicts": "01_为什么是Docker版_部署架构与能力边界 将无 Supervisor 等同于无备份，03_工程化部署 L28 起、04_DockerContainer详解 L52 起及 08_部署实操附录 L26 起把 privileged、蓝牙与 USB 一起放入模板。沿用原主篇已经区分的最小模板，只在有具体需求时补相应权限。原文有 ttyUSB0 与 by-id 两种写法，优先有稳定路径时只映射目标设备。原文互有默认 Docker 版本、Docker Desktop、启动耗时、空目录自动生成的绝对结论，本次只保留 Linux 模板的适用条件和现场检查。旧附录以改旧标签代表无损回滚，本文不作此保证。升级/甄别源与具体 ARM 旧参数不作为首装条件；未做运行实测或全库入链核验，本组仅工作区补充节。",
+  "risks": [
+    "版本或参数差异待核实：1ms、3 分钟、v1",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

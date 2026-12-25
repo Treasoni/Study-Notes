@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/01_绪论.md",
+      "action": "supplement",
+      "unique": "保留首次启动可能受下载、DNS 或时间同步影响的检查顺序；Apps 与集成的区别已放选型组。固定大小、速度和双路线站点不作为安装步骤。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/02_部署前置准备.md",
+      "action": "merge",
+      "unique": "保留官方镜像按平台选、校验、SSD、网络与通用 x86-64 引导前提；资源数据只作旧 VM 案例规划参考，不作为硬性通则。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/03_官方原版HAOS安装实战.md",
+      "action": "merge",
+      "unique": "分实体机、VM 及首次验收，保留 VMware 解压 VMDK/EFI、PVE 导入与启动盘、群晖 VMM 控制器和虚拟交换机。旧盘符命令和固定等待时间不直搬。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/03_HAOS虚拟机详解.md",
+      "action": "merge",
+      "unique": "合并镜像格式、EFI、USB、平台边界；PVE 的 VirtIO SCSI 和 SATA 写成不同既有方案。社区脚本、CPU/气球、快照与扩容命令不进入首装最短路径，继续留原文供专项回查。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/部署 HAOS 详细教程.md",
+      "action": "link",
+      "unique": "专题页暂保留入口，首装选镜像到首次验证由新节覆盖；下游换源、稳定性与 HACS 章节尚未整理，不能移除此入口。"
+    }
+  ],
+  "conflicts": "03_官方原版HAOS安装实战 L120–159 把 PVE 的 i440fx/SATA 与 q35/VirtIO SCSI 给作不同做法，03_HAOS虚拟机详解 L133 起的社区方案则使用 EFI 变量盘和 SCSI。草稿只保留共同的 UEFI、挂载和实际启动盘核对，不把 EFI 变量盘选项/总线写成普适硬要求。02_部署前置准备 L39 起的固定写入频率、03_官方原版HAOS安装实战的下载量/首次等待时间及 03_HAOS虚拟机详解中的固定更新周期不作承诺。引导统一明确 8123，不沿用原文无端口 URL。附件和旧命令仍在原位置，未核验全库标题和块引用；本组只交补充节，不指定正式归档动作。",
+  "risks": [
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "review": "50d8eee5602e7c5822c6410424e3fa09d8f0758e3434c427f0631b2dec69fd6c",
+  "reason": "五份来源逐篇核对，保留原最小 Compose 和首次启动检查，融合持久化、宿主网络、设备及仓库边界；历史版本、全特权和回滚保证不作默认，无写回。",
+  "warnings": [
+    "版本或参数差异待核实：1ms、3 分钟、v1",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

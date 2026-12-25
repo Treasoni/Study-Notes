@@ -1,0 +1,9 @@
+{
+  "review": "833c33a0d6134e1122a3d0bb6a08a3db35044c9550f8b03bef6f3fc15bfcefcc",
+  "reason": "五份来源核对：保留实体机和各虚拟平台关键步骤及首次登录，不把旧控制器组合、EFI 盘选项、时间和容量推广到全部环境，无写回。",
+  "warnings": [
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}
