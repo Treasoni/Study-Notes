@@ -12,6 +12,8 @@
 
 默认 normalize，旧状态 standard 保持兼容。用户指定主题、目录或文件要做知识整合时，P0 选择 consolidate。遵循 `.ai/guides/consolidation.md`，用候选分组评审替换 P2 的规范化计划，P3 逐组审阅草稿、来源映射与差异，P4 按需核验，P5 另行确认发布及目录。以下规范化专用路径仅适用于 normalize。
 
+整理文件夹并减少篇数时，使用[文件夹整理](../../guides/consolidation.md#整理文件夹并减少笔记数量)。P0 确认内容范围和全库查链范围，P2 仅选 workspace-only。P3 将各来源去向写入受审阅保护的 sources.json，逐组复核后先 inspect。P4 仅整理时另行提醒过时项。P5 仍验收工作区成果，完成后单独用 knowledge:organize 预览、获准后写回并验证。普通整合仍保留来源。
+
 ## 阶段定义
 
 ### 阶段 0: 导入意图确认

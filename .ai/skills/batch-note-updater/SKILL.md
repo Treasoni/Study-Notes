@@ -27,6 +27,7 @@ codexcli:
 - 每篇笔记必须有独立 stale map、更新计划和更新报告。
 - 多篇笔记共享同一更新目标时，先建立共享资料包，再让单篇 `note-updater` 只读取相关片段。
 - 如果用户只是想统一格式或导入旧库，改用 `legacy-note-importer`。
+- 文件夹去重或减少篇数交 legacy-note-importer 的 consolidate 模式。仅要求整理结构时不执行时效更新。
 - 如果用户只指定一篇笔记，改用 `note-updater`。
 
 ## Inputs

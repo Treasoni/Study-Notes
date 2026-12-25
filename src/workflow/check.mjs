@@ -75,7 +75,13 @@ async function check(state, phase, action, choice) {
   const current = phase || (meta.current_phase === 'done' ? 'P' + (spec.length - 1) : meta.current_phase)
   const end = Number(current?.slice(1))
   requireValue(/^P\d+$/.test(current) && spec[end], '阶段参数无效')
-  if (action) requireValue(current === meta.current_phase, '当前阶段不匹配')
+  const organizing = action==='--organize'
+  if (organizing) {
+    requireValue(modern && flow==='legacy-note-import-flow' && meta.mode==='consolidate' &&
+      current==='P5' && meta.current_phase==='done' && meta.current_status==='complete' &&
+      (reviewed('P5') || meta.confirmed_phases?.split(',').includes('P5')),
+      '文件夹整理需要已完成的新版整合运行')
+  } else if (action) requireValue(current === meta.current_phase, '当前阶段不匹配')
   const slug = meta.project_slug
   requireValue(typeof slug === 'string' && /^[\p{L}\p{N}_-]+$/u.test(slug), '请先渲染有效的 project_slug')
   const workspace = realpathSync(dirname(dirname(resolve(state))))
@@ -107,6 +113,7 @@ async function check(state, phase, action, choice) {
   const statuses = [...text.replace(/\r\n/g,'\n').matchAll(/^> \[(P\d+)\] (.+)$/gm)]
   requireValue(statuses.length === spec.length && statuses.every((m, i) => m[1] === 'P' + i),
     '阶段标记缺失、重复或顺序错误')
+  if (organizing) requireValue(statuses[5][2].startsWith('✅'),'尚未完成 P5')
   const batch = flow==='batch-note-update-flow'
   const planned = strict && !learning && !consolidating && !migrating
   let titles, approvalHash, ids, entries, scope, outputs
@@ -290,7 +297,7 @@ async function check(state, phase, action, choice) {
     }
   }
   const digest = snapshot.digest('hex')
-  if (action === 'complete' || (action==='prepublish' && !preparing)) {
+  if (organizing || action === 'complete' || (action==='prepublish' && !preparing)) {
     const expected = reviewed(current) ? meta.reviewed_snapshot : meta.confirmed_snapshot
     requireValue(expected === digest, '产物或模式在审阅后有变动，请重新展示并 confirm 或重新自动审阅')
   }

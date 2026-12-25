@@ -40,10 +40,10 @@
 | 技能 | 触发场景 | 关键触发词 |
 |------|----------|-----------|
 | `batch-note-updater` | 多篇既有学习笔记的批量更新编排。用于用户想一次更新一个目录、文件列表、Obsidian vault 子目录或多篇旧笔记 | 批量更新笔记、批量更新这些笔记、多篇笔记过时了、把一组笔记更新到新版本、refresh multiple notes |
-| `legacy-note-importer` | 旧笔记批量导入、盘点、规范化和知识整合。迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes 使用 migrate。整合笔记… | 导入笔记、整合笔记、迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes、旧笔记导入、已有笔记、一堆笔记、批量整理、迁移到这个项目、按项目规范、import existing notes、normalize notes |
+| `legacy-note-importer` | 旧笔记批量导入、盘点、规范化和知识整合。整理文件夹去重、减少笔记数量时按阅读需求分组 | 导入笔记、整合笔记、迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes、旧笔记导入、已有笔记、一堆笔记、批量整理、迁移到这个项目、按项目规范、import existing notes、normalize notes |
 | `moc-organizer` | 为 Obsidian 生成或更新 MOC（Map of Content）目录笔记。 | 生成 MOC、整理目录、把新笔记加入目录、每次加入笔记自动更新索引 |
 | `note-beautifier` | Obsidian 笔记智能美化与发布。用于将最终学习笔记处理成 Obsidian Markdown，补 frontmatter、标签、Callout、双链 | 美化笔记、美化、Obsidian、优化格式、笔记美化、发布到 vault、beautify |
-| `note-updater` | 整理或更新一篇已有学习笔记。整理笔记可重编全文，更新笔记将案例、纠错、新资料和阅读感悟融入上下文。 | 整理笔记、更新笔记、更新这篇笔记、这篇笔记过时了、根据新资料刷新旧笔记、同步到 Obsidian 旧笔记 |
+| `note-updater` | 更新笔记时全面检查、局部更新，自然替换过时内容。整理笔记时按要求修改原文，整理文件夹需要去重合并时转跨篇整合。 | 整理笔记、更新笔记、更新这篇笔记、这篇笔记过时了、根据新资料刷新旧笔记、同步到 Obsidian 旧笔记 |
 | `workflow-orchestrator` | 继续笔记时按主题或编号恢复未完成的运行。新任务使用工作流实例化器。由 planner 技能调用 | 继续笔记 |
 
 #### 自我学习

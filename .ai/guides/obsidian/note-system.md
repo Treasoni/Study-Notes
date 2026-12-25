@@ -16,7 +16,7 @@ moc_path: "{可选，MOC 文件，如 Maps/React MOC.md}"
 publish_mode: copy | overwrite | patch
 ```
 
-不要硬编码 Obsidian vault 路径。未提供时，先把最终笔记保存在项目工作区 `output/final_note.md`，并按工作区交付完成。
+不要硬编码 Obsidian vault 路径。用户已指定唯一原文件的单篇整理或更新，以该文件作为拟写回目标，按下文预览并确认。文件夹合并另按[全库查链与库外归档](../consolidation.md#整理文件夹并减少笔记数量)执行。新笔记未指定位置时，先把最终笔记保存在项目工作区 `output/final_note.md`，并按工作区交付完成。
 
 ## Obsidian Formatting
 

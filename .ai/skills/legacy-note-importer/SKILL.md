@@ -1,6 +1,6 @@
 ---
 name: legacy-note-importer
-description: 旧笔记批量导入、盘点、规范化和知识整合。迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes 使用 migrate。整合笔记、笔记整合、合并笔记、整合旧笔记、consolidate notes 使用 consolidate。用于用户已经有一堆 Markdown/Obsidian/零散学习笔记，想接入本项目工作区、按项目 Obsidian 规范补 frontmatter、标签、双链、Callout、MOC，并保留原始文件时使用。触发词：导入笔记、整合笔记、迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes、旧笔记导入、已有笔记、一堆笔记、批量整理、迁移到这个项目、按项目规范、import existing notes、normalize notes。
+description: 旧笔记批量导入、盘点、规范化和知识整合。整理文件夹去重、减少笔记数量时按阅读需求分组，审阅后预览全库链接修复和库外归档。迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes 使用 migrate。整合笔记、笔记整合、合并笔记、整合旧笔记、consolidate notes 使用 consolidate。用于用户已经有一堆 Markdown/Obsidian/零散学习笔记，想接入本项目工作区、按项目 Obsidian 规范补 frontmatter、标签、双链、Callout、MOC，并保留原始文件时使用。触发词：导入笔记、整合笔记、迁移旧项目、旧版本项目迁移、迁移笔记库、批量规范化笔记、migrate notes、旧笔记导入、已有笔记、一堆笔记、批量整理、迁移到这个项目、按项目规范、import existing notes、normalize notes。
 codexcli:
   interface:
     display_name: "Legacy Note Importer"
@@ -12,7 +12,9 @@ codexcli:
 
 请先读取 .ai/guides/obsidian/note-style.md。教程和概念稿采用入门优先，命令清单与速查表按参考类精简。验收时同时复核该文档的写作清单和本阶段交付要求。
 
-先核实模式。迁移旧项目、批量整理带附件的笔记库、要求断点恢复或回滚时，选择 `migrate`。使用同一个 `legacy-note-import-flow`，启动 P0 后按 `.ai/guides/migration.md` 运行 `npm run study:migrate`。按该指南替代下文的规范化专用步骤。先展示来源范围、排除项和风险，获得真实用户确认后才按编号执行。禁止覆盖原件、自动激活旧配置、代为批准迁移或回滚。
+整理文件夹时，若用户希望减少篇数、去重或合并互补知识，在 P0 选择 `consolidate`，按仓库根目录下 `.ai/guides/consolidation.md` 的“整理文件夹并减少笔记数量”处理。P0–P5 保留原件，正式写回、全库链接修复及库外归档只走单独授权的 `knowledge:organize`。仅整理时不顺带更新知识，另行提醒。
+
+明确要求迁移旧项目或旧库时，选择 `migrate`。使用同一个 `legacy-note-import-flow`，启动 P0 后按 `.ai/guides/migration.md` 运行 `npm run study:migrate`。按该指南替代下文的规范化专用步骤。先展示来源范围、排除项和风险，获得真实用户确认后才按编号执行。禁止覆盖原件、自动激活旧配置、代为批准迁移或回滚。
 
 旧运行 standard 和新运行默认 normalize 沿用下文。用户要整合多个来源时，在 P0 选择 consolidate，按 `.ai/guides/consolidation.md` 替代规范化步骤，保留原始文件，按问题组织主笔记和独立案例双链。仅需更新时使用 note-updater 或 batch-note-updater。
 

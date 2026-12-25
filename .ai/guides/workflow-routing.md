@@ -17,8 +17,8 @@ workspace/workflow-runs/*.workflow.md                   # active run state
 | 固定入口 | 怎么用 | 对应技能 |
 | --- | --- | --- |
 | `写笔记` | 从一个新主题开始学习 | `research-planner` |
-| `整理笔记` | 重编一篇已有笔记，改善学习顺序和讲解 | `note-updater` |
-| `更新笔记` | 把新理解、案例或纠错融入相关章节 | `note-updater` |
+| `整理笔记` | 按要求修改原笔记，文件夹去重时按阅读需求合并 | `note-updater` |
+| `更新笔记` | 全面核查时效，局部替换过时内容并衔接上下文 | `note-updater` |
 | `批量更新笔记` | 按同一目标更新多篇笔记或一个目录 | `batch-note-updater` |
 | `整合笔记` | 按问题合并多篇笔记，保留原件 | `legacy-note-importer` |
 | `导入笔记` | 接入和规范化旧笔记 | `legacy-note-importer` |
@@ -26,7 +26,9 @@ workspace/workflow-runs/*.workflow.md                   # active run state
 | `整理目录` | 创建或更新 MOC 目录笔记 | `moc-organizer` |
 | `继续笔记` | 按主题或运行编号恢复未完成的任务 | `workflow-orchestrator` |
 
-写笔记走 learning-note-flow，批量更新笔记走 batch-note-update-flow，整合笔记和导入笔记分别走 legacy-note-import-flow 的 consolidate 和 normalize。明确要求迁移旧项目时选 migrate。继续笔记只恢复匹配的未完成运行，核对原 workflow_id、阶段及审阅模式，多个候选先澄清，找不到时报告，不新建。单篇整理、更新、美化和独立目录操作直接用表中技能，不创建命名运行。更新目标实际为多篇时转批量，整理多篇需区分逐篇重编和跨篇整合，意图不清一次问清。
+写笔记走 learning-note-flow，批量更新笔记走 batch-note-update-flow，整合笔记和导入笔记分别走 legacy-note-import-flow 的 consolidate 和 normalize。明确要求迁移旧项目时选 migrate。继续笔记只恢复匹配的未完成运行，核对原 workflow_id、阶段及审阅模式，多个候选先澄清，找不到时报告，不新建。单篇整理、更新、美化和独立目录操作直接用表中技能，不创建命名运行。更新目标实际为多篇时转批量，整理多篇时区分逐篇整改和跨篇整合，意图不清一次问清。
+
+`整理笔记` 指定文件夹并希望合并、去重、减少篇数或整合零散内容时，由 note-updater 转 Required 的 legacy-note-import-flow，使用 legacy-note-importer 的 consolidate 模式。按[文件夹整理](consolidation.md#整理文件夹并减少笔记数量)完成工作区审阅，再预览全库链接修复和库外归档。只要求逐篇整改时各自按单篇规则处理。独立的 `整合笔记` 默认保留原件。
 
 ## Available Workflows
 
@@ -35,7 +37,7 @@ workspace/workflow-runs/*.workflow.md                   # active run state
 | --- | --- | --- | --- | --- | --- | --- |
 | `batch-note-update-flow` | yes | 多篇既有笔记批量更新、逐篇融合修订 | 批量更新笔记；批量更新旧笔记；多篇笔记过时；更新一个目录的笔记；refresh multiple notes | 只更新单篇笔记；仅生成 MOC | `.ai/workflows/batch-note-update-flow/workflow.md` | `workspace/workflow-runs/update-{scope}.workflow.md` |
 | `learning-note-flow` | yes | 新主题学习笔记生产、资料收集、逐章写作、Obsidian 发布 | 写笔记；开始写笔记；启动写笔记；创建学习笔记；想学；帮我整理；研究一下；了解一下；不知道从哪开始；research planning；explore topic | 仅回答一般知识问题；导入旧笔记；仅整理或更新既有笔记；仅生成 MOC | `.ai/workflows/learning-note-flow/workflow.md` | `workspace/workflow-runs/{topic}.workflow.md` |
-| `legacy-note-import-flow` | yes | 旧笔记批量导入、盘点、旧项目迁移、知识整合、规范化、可选更新 | 整合笔记；导入笔记；迁移旧项目；旧版本项目迁移；批量规范化笔记；迁移笔记库；migrate notes；笔记整合；合并笔记；整合旧笔记；知识整合；consolidate notes；旧笔记导入；已有笔记；一堆笔记；批量整理；迁移到这个项目；按项目规范；import existing notes；normalize notes | 仅更新已有笔记内容；仅生成 MOC；开发或测试迁移工具 | `.ai/workflows/legacy-note-import-flow/workflow.md` | `workspace/workflow-runs/import-{source}.workflow.md` |
+| `legacy-note-import-flow` | yes | 旧笔记批量导入、盘点、旧项目迁移、知识整合、文件夹去重、规范化、可选更新 | 整合笔记；整理文件夹去重；合并相似笔记；减少笔记数量；导入笔记；迁移旧项目；旧版本项目迁移；批量规范化笔记；迁移笔记库；migrate notes；笔记整合；合并笔记；整合旧笔记；知识整合；consolidate notes；旧笔记导入；已有笔记；一堆笔记；批量整理；迁移到这个项目；按项目规范；import existing notes；normalize notes | 仅更新已有笔记内容；单篇或逐篇整改且不合并；仅生成 MOC；开发或测试迁移工具 | `.ai/workflows/legacy-note-import-flow/workflow.md` | `workspace/workflow-runs/import-{source}.workflow.md` |
 <!-- workflow-routing:generated:end -->
 
 ## Routing Rules

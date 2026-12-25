@@ -2,6 +2,8 @@
 
 ## 已完成
 
+[SN-05](tasks.md) 将 Study System 从 df8c87f 集成至 [c8dce5a](../study-notes.md#版本与回退)。单篇更新核查时效后局部替换，整理只改指定内容。文件夹合并可在工作区审阅、预览关联链接、授权写回和库外归档。本库继续使用仓库内工作区，查链排除草稿与工具目录。
+
 [SN-04](tasks.md) 将 Study System 从 a275d75 集成到 [df8c87f](../study-notes.md#版本与回退)。本库可运行 `npm run study:update` 只读检查上游，按分支集成。保留仓库内工作区、经验、笔记与原有 Git 绑定。
 
 [SN-03](tasks.md) 将本库集成的 Study System 从 0774f14 更新到 [a275d75](../study-notes.md#版本与回退)。加入九个[日常入口](../../README.md#日常使用入口)、自动草稿审阅、单篇整理与融合更新、覆盖前原文核对与备份。保留本库写作规范、采集复核、扩展技能、工作区和 Git 绑定。旧运行按原有方式确认。
@@ -35,6 +37,8 @@ AI-03 为仍调用旧 Stop 路径的 Codex 会话保留了兼容入口。新旧�
 AI-10 的客户端实测等待独立测试库注册。Windows 和 Linux 的实际结果待各自运行器给出。接手前请核实当前分支、暂存区和未跟踪文件。
 
 ## 验证记录
+
+- SN-05 通过离线 `ai:setup`、路由生成和检查、`ai:preview`、`ai:sync`、`ai:check`、升级范围的 `git diff --check` 和 `npm test`（57 项 Python、75 项 Node.js 及维护脚本）。`notes:verify` 核对 81 份文档和 112 个运行，`note:check` 检查 refresh 示例无告警。两种布局的模拟库均从 4 篇整理为 2 篇、修复 6 处链接并按原始字节恢复。另用 1,002 篇模拟稿预览，仅选中 2 篇来源与 100 篇关联笔记。上游检查返回 current。未向真实库写回，未实测客户端渲染或其他平台。无升级阻塞，重新加载项目后使用新入口。
 
 - SN-04 通过离线 `ai:setup`、`ai:preview`、`ai:sync`、`ai:check` 和 `git diff --check`。`npm test` 通过 57 项 Python、68 项 Node.js 测试及维护脚本。`notes:verify` 核对 81 份文档和 107 个运行。无参数和 JSON 预览均实测匹配上游 main。上游 df8c87f 的独立临时副本通过 `npm run test:distribution`，覆盖本地模拟升级、ZIP 合并和备份恢复。真实发行附件与跨平台升级待上游发布后验证，详见[已知问题](issues.md)。本库无升级阻塞。
 

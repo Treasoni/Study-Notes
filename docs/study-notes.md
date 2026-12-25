@@ -19,12 +19,16 @@ git config --local core.hooksPath .githooks
 
 `npm test` 检查工作流、工具和暂存区，`npm run notes:verify` 核对修复稿、指定链接和兼容记录。单独运行 `npm run audit:project` 检查完整工作树，`npm run audit:history` 检查历史。完整检查包括归档资料，CI 独立执行。提交前核对暂存范围。若审计告警涉及原始资料，保留证据，核对来源并在解决前暂缓上传。不要直接运行工作区内收集的第三方脚本。
 
+## 文件夹整理
+
+需要合并重复笔记时，指定文件夹和阅读需求，按[整理与恢复步骤](../.ai/guides/consolidation.md#整理文件夹并减少笔记数量)审阅。用仓库根作为库根时，查链会跳过工作区、工具和项目说明。归档目录位于库根旁，只有确认预览后才写入。请保留归档中的原件和回执，以便恢复。
+
 ## 版本与回退
 
-当前集成自 [Treasoni/study-system 的 df8c87f](https://github.com/Treasoni/study-system/commit/df8c87fdedc9f9a3b7bdb4c5f073b6d5f6f39ef3)。这是上游开发提交。入口、源码、依赖锁及可复用工具随 Study-Notes 维护。MIT 仅适用于对应软件，第三方许可见 [THIRD_PARTY](../THIRD_PARTY.md)。
+当前集成自 [Treasoni/study-system 的 c8dce5a](https://github.com/Treasoni/study-system/commit/c8dce5a9b5701ceb342e3513d595e4de18b2b249)。这是上游开发提交。入口、源码、依赖锁及可复用工具随 Study-Notes 维护。MIT 仅适用于对应软件，第三方许可见 [THIRD_PARTY](../THIRD_PARTY.md)。
 
 手动运行 `npm run study:update`，或用 `npm run --silent study:update -- --preview --json` 获取结构化结果。命令只读比较 [集成基线](../tools/study-system.commit) 与上游 main，不检查本地文件是否被编辑。返回 `current` 表示提交号相同，`different` 表示需要核对 `compare` 中的差异。网络失败时保留原状。
 
 用户要求更新后，从当前提交创建新分支，在独立目录比较两个上游提交，按文件合入工具、文档和测试。保留本库技能、写作约定、工作区、经验与 Git 绑定，更新基线并同步双端入口。运行 `npm test`、`npm run notes:verify` 和版本检查。独立版的初始化、按预览编号安装和恢复流程仅用于[独立安装](distribution.md)，请勿在本库初始化外部数据目录。
 
-本次升级前的提交是 `3d39946a`，对应上游 `a275d75`。再上一版 `a3e8a0b5` 对应上游 `0774f14`。首次集成前的提交是 `49496260`。回退时先关闭本库自动同步并保存所有改动，在独立克隆检出该提交核对数据。不要在当前库直接强制切换，生成文件与旧版的已跟踪配置可能同名。需回退时先备份生成目录和本机设置，再用经核对的旧配置恢复。请勿重写远端历史。
+本次升级前的提交是 `24eddce9`，对应上游 `df8c87f`。此前的提交 `3d39946a`，对应上游 `a275d75`。再上一版 `a3e8a0b5` 对应上游 `0774f14`。首次集成前的提交是 `49496260`。回退时先关闭本库自动同步并保存所有改动，在独立克隆检出该提交核对数据。不要在当前库直接强制切换，生成文件与旧版的已跟踪配置可能同名。需回退时先备份生成目录和本机设置，再用经核对的旧配置恢复。请勿重写远端历史。

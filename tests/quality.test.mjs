@@ -287,3 +287,33 @@ test('worked update puts the new explanation between the example and review, ret
   assert.ok(after.indexOf(example)<after.indexOf('14.4') && after.indexOf('14.4')<after.indexOf('## 复习'))
   assert.match(after,/## 复习[\s\S]*各骑 30 分钟/)
 })
+
+test('update replaces stale instructions, reorganize moves only the prerequisite, both publish one note',t=>{
+  const root=mkdtempSync(join(tmpdir(),'single-note edits '))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const example=readFileSync('examples/learning/editing/refresh.md','utf8')
+  const [original,updated,reordered,report]=example.split(/^## .+$/m).slice(1).map(s=>s.trim())
+  const prerequisite='开始前要把练习数据放进项目目录。'
+  assert.equal(reordered,prerequisite+'\n\n'+original.slice(0,-prerequisite.length))
+  assert.match(report,/另行提醒/)
+  assert.doesNotMatch(updated,/lesson check|记住先检查|更新记录/)
+  assert.match(updated,/lesson start[\s\S]+第一次打开项目[\s\S]+lesson start/)
+  const vault=join(root,'vault')
+  mkdirSync(vault)
+  const target=join(vault,'练习.md'),draft=join(root,'updated_note.md'),baseline=join(root,'original.md')
+  writeFileSync(baseline,original)
+  for (const body of [updated,reordered]) {
+    writeFileSync(target,original)
+    writeFileSync(draft,body)
+    const publish=(...args)=>spawnSync(process.execPath,['src/publishing/publish.mjs',draft,'--baseline',baseline,
+      '--to',target,...args],{encoding:'utf8'})
+    const preview=publish()
+    assert.equal(preview.status,0,preview.stderr)
+    assert.equal(readFileSync(target,'utf8'),original)
+    const result=publish('--confirm',preview.stdout.match(/--confirm (\w+)/)[1],
+      '--replace',preview.stdout.match(/--replace (\w+)/)[1])
+    assert.equal(result.status,0,result.stderr)
+    assert.deepEqual(readdirSync(vault),['练习.md'])
+    assert.equal(readFileSync(target,'utf8'),body)
+  }
+})

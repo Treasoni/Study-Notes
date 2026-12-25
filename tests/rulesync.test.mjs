@@ -303,7 +303,7 @@ test('daily chat entries agree across README, routing and skill descriptions',()
   const readme=read('README.md')
   for (const [prefix,skill] of Object.entries(entries)) {
     for (const text of [readme,read('.ai/guides/workflow-routing.md')]) {
-      const rows=text.split('\n').filter(line=>line.startsWith('| `'+prefix+'` |'))
+      const rows=text.split('\n').filter(line=>line.startsWith('|') && line.split('|')[1].trim()==='`'+prefix+'`')
       assert.equal(rows.length,1,prefix)
       assert.equal(rows[0].split('|')[3].trim(),'`'+skill+'`')
     }
@@ -311,6 +311,12 @@ test('daily chat entries agree across README, routing and skill descriptions',()
     assert.ok(markdown('.ai/skills/'+skill+'/SKILL.md').header.description.includes(prefix))
   }
   const updater=markdown('.ai/skills/note-updater/SKILL.md').body
-  for(const keyword of ['reorganize','integrate','通读复核','--baseline','update_report.md'])
+  for(const keyword of ['reorganize','integrate','通读复核','--baseline','update_report.md',
+    '全面检查，局部更新','最新权威资料','独立报告中提醒','patch-in-place','文件夹整理'])
     assert.ok(updater.includes(keyword))
+  const guide=read('.ai/guides/consolidation.md')
+  for (const action of ['inspect','preview','apply','verify','restore'])
+    assert.ok(guide.includes('npm run knowledge:organize -- '+action))
+  assert.match(read('.ai/guides/workflow-routing.md'),/整理笔记.+去重.+legacy-note-import-flow/)
+  assert.ok(readme.includes('整理笔记｜Docker/'))
 })

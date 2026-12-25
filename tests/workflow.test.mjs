@@ -2,15 +2,17 @@ import { python } from '../src/runtime.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
+import { cpSync, realpathSync, mkdtempSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { load } from 'js-yaml'
 import { withProject } from '../src/migration/workflow.mjs'
 import { tmpdir } from 'node:os'
 
-function runFixture(t, flow = 'learning-note-flow', mode = 'manual') {
-  const base = mkdtempSync(join(tmpdir(), 'workflow gates '))
-  t.after(() => rmSync(base, { recursive:true, force:true }))
+function runFixture(t, flow = 'learning-note-flow', mode = 'manual', integrated = false) {
+  const root = mkdtempSync(join(tmpdir(), 'workflow gates '))
+  t.after(() => rmSync(root, { recursive:true, force:true }))
+  const base = integrated ? join(root,'vault','workspace') : root
+  if (integrated) mkdirSync(base,{recursive:true})
   const state = join(base, 'workflow-runs/test.workflow.md')
   const topic = 'C/C++ & "引用" {date}'
   const create = () => spawnSync(process.execPath,['src/workflow/create.mjs',flow,topic,'lesson','test',...(mode?[mode]:[])],
@@ -773,4 +775,122 @@ test('new runs resolve review mode from task, local preference, writing preferen
   assert.equal(getMode('local'),'auto')
   assert.equal(getMode('override','manual'),'manual')
   assert.match(create('invalid','unknown').stderr,/review_mode/)
+})
+
+for (const integrated of [false,true])
+test('folder organize uses approved groups, updates vault backlinks and restores the original files '+(integrated?'(Study-Notes)':'(standalone)'),t=>{
+  const {save,run,start,approve,state,step}=runFixture(t,'legacy-note-import-flow','auto',integrated)
+  const workspace=dirname(dirname(state))
+  const vault=integrated?dirname(workspace):join(workspace,'test vault'), scope=join(vault,'Docker')
+  const cli=(action,code,fail,area=scope)=>{
+    const res=spawnSync(process.execPath,['src/knowledge/organize.mjs',action,'--state',state,
+      '--vault',vault,'--scope',area,...(code?['--confirm',code]:[])],{encoding:'utf8'})
+    if (fail) {
+      assert.notEqual(res.status,0)
+      return assert.match(res.stderr,fail)
+    }
+    assert.equal(res.status,0,res.stderr)
+    return JSON.parse(res.stdout.slice(res.stdout.lastIndexOf('\n{\n')+1))
+  }
+  const cmd=(...args)=>JSON.parse(execFileSync(python(),['-B','src/knowledge/consolidate.py',
+    ...args,'--project','lesson','--workspace',workspace],{encoding:'utf8'}))
+  const note=(name,body)=>realpathSync(save((integrated?'../../':'../test vault/')+name,body))
+  if (integrated) {
+    note('tools/study-system.commit','c8dce5a')
+    note('workspace/history/安装补记.md','[[安装后验证]]')
+    note('docs/guide.md','[[安装补记]]')
+  }
+  const main=note('Docker/Docker 安装.md','# 安装\n\n按步骤安装。\n')
+  const add=note('Docker/安装补记.md','注意权限。\r\n')
+  const verify=note('Docker/安装后验证.md','## 检查\n\n检查运行状态。 ^ok\n\n![[图.png]]')
+  const troubleshooting=note('Docker/启动失败排查.md','独立排查步骤')
+  const image=note('图.png','sample')
+  const log='---\nrelated: "[[安装后验证]]"\n---\n[[安装后验证]]，![[安装后验证#^ok]]\n'+
+    '[步骤](../Docker/安装后验证.md#检查) 和 [[Docker/安装补记|补记]]\n'+
+    '示例 '+String.fromCharCode(96)+'[[安装后验证]]'+String.fromCharCode(96)+'\n<!-- [[安装补记]] -->'
+  const other=note('其他/学习记录.md',log)
+  const moc=note('目录.md','- [[Docker/安装后验证#检查|跳到检查]]')
+  const originals=[main,add,verify,troubleshooting,moc,other,image].map(p=>[p,readFileSync(p)])
+  start(0)
+  run('mode',0,'consolidate')
+  save('00_import_intent.md','只合并 Docker，检查全库链接，旧稿归档到库外')
+  approve(0)
+  start(1)
+  save('01_inventory.md','安装、补记、验证、排查')
+  const paths=[main,add,verify,troubleshooting]
+  save('inventory.csv','id,relative_path\n'+paths.map((p,i)=>i+',"'+p+'"').join('\n'))
+  approve(1)
+  start(2)
+  const id=cmd('group','--files',...paths).groups[0].id
+  save('02_migration_plan.md',id+' 安装、补记与验证合并，排查保留')
+  save('delivery_plan.json','{"mode":"workspace-only"}')
+  approve(2)
+  start(3)
+  const dir=cmd('group','--prepare',id).review
+  const file=join(dir,'sources.json')
+  const mapping=JSON.parse(readFileSync(file,'utf8'))
+  for (const r of mapping.sources) {
+    r.role=r.path===main?'main':r.path===troubleshooting?'keep':'archive'
+    r.action=r.role==='keep'?'link':'merge'
+    r.unique='已核对步骤、权限、图片和独立案例'
+    if (r.role==='archive') r.section=r.path===add?'安装':'安装后验证'
+    if (r.path===verify) r.anchors={'检查':'安装后验证'}
+  }
+  mapping.conflicts='无冲突'
+  writeFileSync(file,JSON.stringify(mapping))
+  const draft='# 安装\n\n安装前注意权限。\n\n## 安装后验证\n\n检查运行状态。 ^ok\n\n![[图.png]]\n\n[[启动失败排查]] · [[目录]]'
+  writeFileSync(join(dir,'merge_draft.md'),draft)
+  cmd('check','--group',id,'--diff')
+  cmd('check','--group',id,'--auto-review','--reason','逐篇核对内容和去向','--state',state)
+  save('03_batch_log.md',id)
+  assert.equal(cli('inspect').confirm,undefined)
+  approve(3)
+  start(4)
+  run('skip',4,'过时内容另行提醒')
+  cli('preview',null,/已完成/)
+  step(5,'04_import_report.md')
+  cli('preview',null,/范围/,dirname(other))
+  const preview=cli('preview')
+  if (integrated) {
+    cli('preview',null,/范围/,workspace)
+    assert.equal(dirname(preview.archive),dirname(realpathSync(vault)))
+    assert.equal(preview.files.some(f=>/^(workspace|docs)\//.test(f.name)),false)
+  }
+  assert.equal(preview.files.filter(f=>f.kind==='archive').length,2)
+  assert.equal(preview.changedLinks.length,6)
+  for (const [p,data] of originals) assert.deepEqual(readFileSync(p),data)
+  cli('apply',null,/缺少确认/)
+  writeFileSync(image,'changed')
+  cli('apply',preview.confirm,/过期/)
+  writeFileSync(image,'sample')
+  writeFileSync(other,log+'改动')
+  cli('apply',preview.confirm,/过期/)
+  writeFileSync(other,log)
+  writeFileSync(file,JSON.stringify(mapping)+' ')
+  cli('apply',preview.confirm,/变化|变动/)
+  writeFileSync(file,JSON.stringify(mapping))
+  const done=cli('apply',preview.confirm)
+  assert.equal(done.archived,2)
+  assert.equal(cli('verify').status,'complete')
+  assert.deepEqual(readdirSync(scope).sort(),['Docker 安装.md','启动失败排查.md'].sort())
+  assert.equal(readFileSync(main,'utf8'),draft)
+  assert.equal(readFileSync(troubleshooting,'utf8'),'独立排查步骤')
+  const fixed=readFileSync(other,'utf8')
+  assert.match(fixed,/related: "\[\[Docker\/Docker 安装#安装后验证\|安装后验证\]\]"/)
+  assert.match(fixed,/!\[\[Docker\/Docker 安装#\^ok\]\]/)
+  assert.ok(fixed.includes('../Docker/Docker%20'+encodeURIComponent('安装')+'.md#'+encodeURIComponent('安装后验证')))
+  assert.ok(fixed.endsWith(log.slice(log.indexOf('示例'))))
+  assert.equal(readFileSync(moc,'utf8'),'- [[Docker/Docker 安装#安装后验证|跳到检查]]')
+  assert.deepEqual(readFileSync(join(done.archive,'originals/Docker/安装补记.md')),originals[1][1])
+  cli('apply',preview.confirm,/已有归档/)
+  const restore=cli('restore')
+  assert.equal(restore.restore.length,5)
+  writeFileSync(other,fixed+'人工修改')
+  cli('restore',restore.confirm,/后续改动/)
+  assert.equal(readFileSync(other,'utf8'),fixed+'人工修改')
+  writeFileSync(other,fixed)
+  cli('restore',preview.confirm,/过期/)
+  assert.equal(cli('restore',restore.confirm).status,'restored')
+  assert.equal(cli('verify').status,'restored')
+  for (const [p,data] of originals) assert.deepEqual(readFileSync(p),data)
 })

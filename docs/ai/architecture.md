@@ -51,6 +51,14 @@ Rulesync 同步[本库技能](../../.ai/guides/common/skill-invocation.md)，包
 
 `src/study_paths.py` 统一解析个人路径，供工作流、经验 Hook、审计、检索与采集共用。Study-Notes 保留仓库内工作区与经验。独立版用 `study:init` 创建仓库外数据目录，并在本机记录初始摘要。见[分发约定](../distribution.md)。
 
+### 文件夹整理
+
+集成版以 `tools/study-system.commit` 识别库根，允许状态和草稿留在根下的 `workspace/`。查链排除工作区和项目工具，原件和回执在库根旁独立保存。预览码绑定归档路径。
+
+同一个 `consolidate` 运行可先交付工作区稿，再由 [knowledge:organize](../../.ai/guides/consolidation.md#整理文件夹并减少笔记数量) 检查原址写回。P3 的 `sources.json` 记录主笔记、归档来源和标题映射。P5 完成后仍按其审阅摘要核对原文和草稿。旧版独立交付和批量发布约束不变。
+
+`src/knowledge/organize.mjs` 使用现有项目锁，限制主笔记和归档来源所在的目录。`links.mjs` 复用 Markdown 解析器，按整个库生成受影响的反向链接清单，核对主稿目标、标题、块和附件。`archive.mjs` 在库外先保留原件和回执，写回后复查引用，再移出已合并的文件。写入后用独立回执验收和恢复，避免依赖已移出的原件。
+
 ## 运行环境与分发
 
 `src/cli.mjs` 和 `src/runtime.mjs` 统一探测 Python 版本、设置 UTF-8 并调用本地 Rulesync。`study:doctor` 在数据盘用临时目录实测文件锁及硬链接，`study:init` 在安装前运行诊断。`src/research/environment.py` 区分 Windows、Unix 虚拟环境路径与 Conda。磁盘使用本机路径，Markdown 引用及计划内的相对文件名使用 `/`。

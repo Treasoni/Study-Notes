@@ -118,7 +118,7 @@ function destinations(blocks) {
 }
 
 // Change local destinations only. Keep labels, anchors, titles and example code.
-export function rewriteReferences(body, rewrite, {tokens,addLanguage=false}={}) {
+export function rewriteReferences(body, rewrite, {tokens,addLanguage=false,preserveWikiLabels=false}={}) {
   const {prefix,lines,visible} = document(body,tokens,addLanguage)
   const offset = prefix.split('\n').length
   const spans = new WeakMap()
@@ -151,7 +151,7 @@ export function rewriteReferences(body, rewrite, {tokens,addLanguage=false}={}) 
       const row = first+line
       const at = visible[row].indexOf(raw(parts[line]),cell ? cursor : 0)
       if (at<0) throw Error('无法定位引用，请复核 L'+(row+offset))
-      edits.push({row,start:at+raw(parts[line].slice(0,start-pos)).length,value:raw(value),embed,wiki})
+      edits.push({row,start:at+raw(parts[line].slice(0,start-pos)).length,value:raw(value),embed,wiki,cell})
     }
     if (cell) {
       const content = raw(block.content)
@@ -200,8 +200,13 @@ export function rewriteReferences(body, rewrite, {tokens,addLanguage=false}={}) 
     const canonical = path=>key({url:wiki ? path : parser.normalizeLink(path),wiki})
     changed.set(canonical(url),canonical(result))
     if (url===result) continue
-    lines[row] = lines[row].slice(0,start)+result+lines[row].slice(end)
-    delta += result.length-original.length
+    let replacement = result
+    if (preserveWikiLabels && wiki && !embed && lines[row].startsWith(']]',end)) {
+      const label = original.split('/').pop().replace(/\.md(?=#|$)/i,'').replace(/^#/,'')
+      if (label) replacement += (edit.cell ? '\\|' : '|')+label
+    }
+    lines[row] = lines[row].slice(0,start)+replacement+lines[row].slice(end)
+    delta += replacement.length-original.length
   }
   if (new Set(rendered).size!==changed.size || rendered.some(ref=>!changed.has(ref)))
     throw Error('Markdown 引用与实际渲染目标不符，请复核附件')

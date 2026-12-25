@@ -21,6 +21,7 @@
     "study:release": "node src/cli.mjs study:release",
     "knowledge:group": "node src/cli.mjs knowledge:group",
     "knowledge:check": "node src/cli.mjs knowledge:check",
+    "knowledge:organize": "node src/knowledge/organize.mjs",
     "ai:setup": "node src/cli.mjs ai:setup",
     "ai:preview": "node src/cli.mjs ai:preview",
     "ai:sync": "node src/cli.mjs ai:sync",
