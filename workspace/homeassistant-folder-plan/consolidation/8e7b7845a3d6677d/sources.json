@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/Home Assistant 三种部署方式对比与选型.md",
+      "action": "",
+      "unique": ""
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/01_三种部署方式全景.md",
+      "action": "",
+      "unique": ""
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/02_核心对比表.md",
+      "action": "",
+      "unique": ""
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/06_选型决策树与建议.md",
+      "action": "",
+      "unique": ""
+    }
+  ],
+  "conflicts": "",
+  "risks": [
+    "版本或参数差异待核实：0%、2%、2.5%、20%、3%、3.3%、4%、5%、6%、7%、8%、80%",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

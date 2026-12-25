@@ -13,7 +13,7 @@ project_slug: "homeassistant-folder-plan"
 created_at: "2026-12-25"
 last_updated: "2026-12-25"
 current_phase: P3
-current_status: ready
+current_status: in_progress
 mode: consolidate
 review_mode: auto
 auto_reviewed_phases: "P0,P1,P2"
@@ -91,7 +91,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 - [ ] 规范化结果已保存到 `./normalized/` 或用户指定位置
 - [ ] 批处理日志已追加：`./03_batch_log.md`
 
-> [P3] ⬜ 未开始
+> [P3] 🔲 进行中
 
 ---
 
