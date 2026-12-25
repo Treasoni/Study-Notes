@@ -12,19 +12,22 @@ topic: "GitHub Actions"
 project_slug: "github-actions"
 created_at: "2026-12-25"
 last_updated: "2026-12-25"
-current_phase: P3
+current_phase: P5
 current_status: in_progress
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0,P1,P2"
+auto_reviewed_phases: "P0,P1,P2,P3,P4"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "25f5610530138dc55b0130f15bd6917a59d1c04231877038ef347ab0e08b1ec4"
+reviewed_snapshot: "2399ce346770ae924afbc23ce5a76df51a031e5021073f049c870faf9e428571"
+approved_sample: "90a4f78ba4fec0c17163de4ef838d80ec19c488e4896f670911594ea1539fd3b"
+approved_outline: "99fe3843054da81f2303d6aa5568d1c5877a82f603d8ebe774124f2bc4916e44"
+approved_chapters: "{\"01_GitHub Actions 是什么，它和 GitHub 平台什么关系.md\":\"578b9ecec5bf9507de455a1c34c04b4b721af4de1243a9fe6475e1f60b2493c9\",\"02_它能干什么，六类典型用途与具体例子.md\":\"cd6366520c7186c91f79ae9662db4d07f0ac76df3094ac30a287bb20173e6243\",\"03_七个核心概念如何配合，把一次运行串起来.md\":\"62e317c9096d4bbab0c57ea776634adfcc66ec8d5bcfbc46b16e6fcb2c937779\",\"04_一个最小 workflow 文件，逐段读懂官方示例.md\":\"ce7209181495900ca4041079379cdb5103b3597b6ac712bd167b4e2330a44a1c\",\"05_免费额度、硬限制与常见误区，什么情况不适合用.md\":\"5f5c2da7f58b082caeece4627ac77df0317a352fea0b161e47a3a9f1b8048252\"}"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +37,7 @@ reviewed_snapshot: "25f5610530138dc55b0130f15bd6917a59d1c04231877038ef347ab0e08b
 > 运行标识：github-actions
 > 项目标识：github-actions
 > 创建时间：2026-12-25
-> 当前阶段：阶段 3
+> 当前阶段：阶段 5
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -86,7 +89,7 @@ reviewed_snapshot: "25f5610530138dc55b0130f15bd6917a59d1c04231877038ef347ab0e08b
 - [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已按模式审阅
 - [ ] 大纲已保存：`./03_outline.md`
 
-> [P3] 🔲 进行中
+> [P3] ✅ 已完成
 
 ---
 
@@ -95,7 +98,7 @@ reviewed_snapshot: "25f5610530138dc55b0130f15bd6917a59d1c04231877038ef347ab0e08b
 
 **进度**：见本模式的章节清单，总数来自已确认的大纲。
 
-> [P4] ⬜ 未开始
+> [P4] ✅ 已完成
 
 ---
 
@@ -110,7 +113,7 @@ reviewed_snapshot: "25f5610530138dc55b0130f15bd6917a59d1c04231877038ef347ab0e08b
 
 - [ ] 单独保存 `output/learning_review.md` 并请用户核对核心问题与知识缺口
 
-> [P5] ⬜ 未开始
+> [P5] 🔲 进行中
 
 ---
 
@@ -138,6 +141,8 @@ reviewed_snapshot: "25f5610530138dc55b0130f15bd6917a59d1c04231877038ef347ab0e08b
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P4 | 5章按大纲顺序写完并逐章回源复核，reviewed.md 登记齐全，标题与大纲逐字一致，数字标注检索日，workflow:check P4 通过 | 2026-12-25 20:38 |
+| P3 | 已核对5章覆盖5个核心问题、篇幅5550在区间内、素材ID可回查、样稿382字符合入门风格，二次查重维持CREATE | 2026-12-25 20:30 |
 | P2 | 已核对5个核心问题均有官方锚点与来源ID，数字标注检索日期，缺口与推断单独标明，模式选定大纲 | 2026-12-25 20:28 |
 | P1 | 候选来源覆盖三个视角，官方 T1 为主，方向按 P0 选定概念+用途并用边界补充 | 2026-12-25 20:27 |
 | P0 | 已明确概念笔记/入门/零基础/工作区成稿，核心问题、排除项、篇幅与验收齐全，首次查重记录 CREATE | 2026-12-25 20:27 |

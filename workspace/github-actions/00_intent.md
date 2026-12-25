@@ -89,6 +89,7 @@
 - **候选**: 仅 1 个文件 `workspace/fuwari-astro-github-deploy/output/final_note.md`（8 处命中，主题是 Astro 博客自动部署，GitHub Actions 仅作发布链路中一环被提及，不是 Actions 的概念讲解）
 - **选择**: **CREATE 新建**。理由：候选主题不同、不覆盖「GitHub Actions 是什么/能干什么」；该稿可作为后续 P1/P2 的真实案例素材参考，但不合并、不引用为知识来源。
 - **处理**: 新建独立笔记，不修改候选文件。
+- **P3 第二次查重（outline）**: 报告见 `overlap_outline.md`。命中 3 个候选项（deeptutor、new-api-relay-station、虚拟机的概念和使用），均只匹配「github」「核心概念」「工作」等泛词，与 GitHub Actions 主题无关。决定维持 **CREATE 新建**，不合并、不引用，不修改候选文件。
 
 ## 备注
 
