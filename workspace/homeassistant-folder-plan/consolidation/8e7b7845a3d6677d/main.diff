@@ -1,0 +1,49 @@
+--- homeassistant/Home Assistant 三种部署方式对比与选型.md
++++ merge_draft.md
+@@ -18,15 +18,32 @@
+ 
+ ## 先选安装方式：你愿意自己管多少东西？
+ 
+-把 Home Assistant（HA）想成家里的中控室。**Core** 是中控程序，负责设备状态和自动化；**Supervisor** 是管理员，负责调度系统更新和 Apps；**HAOS** 把操作系统、管理员和中控程序装成一套。装进虚拟机（VM）相当于在现有服务器里给 HAOS 一台独立电脑，它仍是 HAOS。
++选型先看你想把多少维护工作交给 HA，再看手头有没有合适的设备。新装只在 **Home Assistant OS（HAOS）** 和 **Home Assistant Container** 之间选；HAOS 裸机和 HAOS 虚拟机是同一种安装方式的两种落地形态。
+ 
+-| 你的情况 | 建议 | 要承担的维护 |
+-| --- | --- | --- |
+-| 新手、独占小主机，想用图形界面管理 | HAOS 裸机 | 主机硬件、备份和家中网络 |
+-| 有 Proxmox 等虚拟化平台，还想用 Apps | HAOS 虚拟机 | 虚拟网卡、磁盘、USB 直通 |
+-| 已有 Linux Docker 主机，愿意管理伴生服务 | Home Assistant Container | Linux、容器重建、配置和独立服务的数据 |
++### Core、Supervisor 和 Apps 分别做什么
+ 
+-旧资料的「三种」把 HAOS 虚拟机、Container 与 Supervised 放在一起比较。现在只把 **HAOS 和 Container** 当作新装选择：Core（独立 Python 安装方式）和 Supervised 从 **2025.12** 起不再获官方支持。这里说的 Core 安装方式，不是指系统里的 Core 程序消失了。[安装方式说明](https://www.home-assistant.io/installation/how-home-assistant-runs/) · [2025.12 支持变更](https://www.home-assistant.io/blog/2025/12/03/release-202512/#core-and-supervised-installation-methods-and-32-bit-systems)
++把 Home Assistant（HA）想成家里的中控室。**Core** 是中控程序，负责设备状态和自动化；**Supervisor** 是管家，负责管理 HAOS 的更新和 **Apps**（旧称 Add-ons）。Apps 是由管家启动和管理的配套服务，不是运行在 Core 里的设备集成。HAOS 把系统、管家和中控程序装在一起；Container 则是在你自己管理的 Linux 宿主上运行 Core。
++
++### 三种常见部署形态对比
++
++| 比较项 | HAOS 裸机 | HAOS 虚拟机 | Home Assistant Container |
++| --- | --- | --- | --- |
++| 适合什么环境 | 有专用设备，不想维护虚拟化或 Docker | 有 Proxmox、VMware 等平台，要让物理机继续跑其他服务 | 已有常开的 Linux Docker 主机，愿意自行运维 |
++| Supervisor 和 Apps | 有 | 有 | 无；需要配套服务时另行部署和维护 |
++| 系统与更新 | HAOS 内管理更新；自己维护硬件和网络 | HAOS 内管理更新；还要维护虚拟化宿主、磁盘和网卡 | 自己维护 Linux、镜像和容器重建 |
++| 备份与恢复 | 做 HA 备份并留一份异机副本 | 同左；虚拟机快照可辅助手动回退，不替代异机备份 | 备份 HA 配置与持久化数据；独立服务的数据也要另管 |
++| 无线设备与协调器 | 先确认设备兼容，接入需要的硬件与服务 | 同左；USB 协调器还要做直通并验证 | 不自带托管服务；用到 Thread 或 Z-Wave 时，先确认外部服务、网络和硬件接法 |
++| 资源和共存 | 占用一台物理设备 | 为 HAOS 分配虚拟机资源；其他服务仍可跑在同一物理机上 | 与其他容器共存；给 HA 和配套服务一起留容量 |
++
++### 按三步做选择
++
++1. **先问：我是否依赖 HA 自己管理的 Apps？** 依赖，或是不想维护配套服务，就选 HAOS。有专用设备选裸机；要复用现有服务器并保留宿主控制权，选 HAOS 虚拟机。不要把「宿主要跑别的业务」误当成排除 HAOS 虚拟机的理由。
++2. **否则再问：我是否已经会维护 Docker？** 有常开的 Linux 主机，而且愿意管网络、设备映射、备份和更新，就选 Container。若只是想省事，不必为 HA 额外引入 Docker。
++3. **最后查：这个方案能否接设备、能否恢复？** 先验证手上的协调器能接入，再确认备份从哪里取、如何还原。资源紧张时按实际负载和配套服务估算，不拿旧文的空闲内存数字当配置门槛。
++
++### 旧 Supervised 怎么处理
++
++旧资料把 HAOS、Container 与 Supervised 放在一起比较。Supervised 曾在用户自己管理的 Linux 上同时提供 Core 和 Supervisor；按原笔记所引的支持变更，Supervised 与 Core 的独立 Python 安装方式从 **2025.12** 起不再获官方支持，不作为新装选项。这里的 Core 指一种旧安装方式，不是说中控程序消失了。已有 Supervised 的读者可先看下方「迁移和国内网络」一节。[安装方式说明](https://www.home-assistant.io/installation/how-home-assistant-runs/) · [2025.12 支持变更](https://www.home-assistant.io/blog/2025/12/03/release-202512/#core-and-supervised-installation-methods-and-32-bit-systems)
+ 
+ ## 路线 A：安装 HAOS，首次能登录就算过关
+ 
+@@ -80,4 +97,5 @@
+ 
+ ## 深入查原文
+ 
+-[旧版选型决策树](%E4%B8%89%E7%A7%8D%E9%83%A8%E7%BD%B2%E6%96%B9%E5%BC%8F%E5%AF%B9%E6%AF%94%E4%B8%8E%E9%80%89%E5%9E%8B/06_%E9%80%89%E5%9E%8B%E5%86%B3%E7%AD%96%E6%A0%91%E4%B8%8E%E5%BB%BA%E8%AE%AE.md) · [HAOS 各平台安装原文](haos-deploy/%E9%83%A8%E7%BD%B2%20HAOS%20%E8%AF%A6%E7%BB%86%E6%95%99%E7%A8%8B.md) · [Container 深入教程](docker-ha/Docker%20%E9%83%A8%E7%BD%B2%20Home%20Assistant%20%E5%AE%8C%E5%85%A8%E6%8C%87%E5%8D%97.md)
++- [[部署 HAOS 详细教程|HAOS 各平台安装原文]]
++- [[Docker 部署 Home Assistant 完全指南|Container 深入教程]]
