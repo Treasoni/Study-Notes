@@ -91,7 +91,7 @@ dig @1.1.1.1 www.example.com A
 | 权威正确，递归答案仍旧或报错 | 比对缓存、不同解析视图或 DNSSEC 验证状态；公共解析器不一定更新得更快 |
 | DNS 正确，网站仍打不开 | 检查到入口的连接、反代上游和证书；DNS 查到地址不代表站点已上线 |
 
-Windows 可用 `nslookup -type=NS example.com` 看当前解析上下文，或用 `nslookup www.example.com <DNS 服务器地址>` 对比不同回答；它不等同于逐级追踪。完整读法见 [[../../../../网络与部署/域名完全上手/DNS 查询与排障|第 1 章]]。
+Windows 可用 `nslookup -type=NS example.com` 看当前解析上下文，或用 `nslookup www.example.com <DNS 服务器地址>` 对比不同回答；它不等同于逐级追踪。完整读法见 [[网络与部署/域名完全上手/01_dns-principles|第 1 章]]。
 
 ## 4.4 域名转移规则
 

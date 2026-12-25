@@ -1,0 +1,374 @@
+diff --git a/workspace/domain-name-learning-overwrite/00_batch_update_intent.md b/workspace/domain-name-learning-overwrite/00_batch_update_intent.md
+index 10520c1e..68cc9e65 100644
+--- a/workspace/domain-name-learning-overwrite/00_batch_update_intent.md
++++ b/workspace/domain-name-learning-overwrite/00_batch_update_intent.md
+@@ -15,11 +15,11 @@ moc_path: ""
+ - 使用 [[workspace/domain-name-learning-study-edit/03_batch_update_log.md|已审阅的 8 份整理稿与逐篇差异]]；这次改变的是发布方式，不改变上一轮工作区稿、计划或审阅记录。
+ - 只覆盖分册原目录内下列 8 个 Markdown；不增删或移动文件，不更新分册以外的索引与笔记，不改历史。首页属于这 8 个目标之一。
+   - [[网络与部署/域名完全上手/域名完全上手.md]]
+-  - [[网络与部署/域名完全上手/01_dns-principles.md]]
++  - [[../../网络与部署/域名完全上手/DNS 查询与排障]]
+   - [[网络与部署/域名完全上手/02_domain-registration.md]]
+   - [[网络与部署/域名完全上手/03_icp-filing.md]]
+-  - [[网络与部署/域名完全上手/04_dns-hosting-security.md]]
++  - [[../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]]
+   - [[网络与部署/域名完全上手/05_https-reverse-proxy.md]]
+   - [[网络与部署/域名完全上手/06_no-public-ip.md]]
+-  - [[网络与部署/域名完全上手/07_compliance-checklist.md]]
++  - [[../../网络与部署/域名完全上手/域名上线检查清单]]
+ - 发布前对照上一轮原文摘要和当前文件，预览每份实际覆盖差异并单独取得授权。若原文已另有改动、出现歧义双链或旧标题锚点风险，先报告冲突，不自行覆盖。发布后核对 8 个目标和回执。
+diff --git a/workspace/domain-name-learning-overwrite/01_update_inventory.md b/workspace/domain-name-learning-overwrite/01_update_inventory.md
+index 6ce43e07..31d5c960 100644
+--- a/workspace/domain-name-learning-overwrite/01_update_inventory.md
++++ b/workspace/domain-name-learning-overwrite/01_update_inventory.md
+@@ -5,13 +5,13 @@ P1：核对上一轮已审稿与现存原文的对应关系。当前仅盘点，
+ | ID | 现有正式笔记 | 已审稿 | 差异 | 核对状态 |
+ | --- | --- | --- | --- | --- |
+ | index | [[网络与部署/域名完全上手/域名完全上手.md]] | [[workspace/domain-name-learning-study-edit/updates/index/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/index/diff.md\|原有差异]] | 原文未变 |
+-| 01 | [[网络与部署/域名完全上手/01_dns-principles.md]] | [[workspace/domain-name-learning-study-edit/updates/01/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/01/diff.md\|原有差异]] | 原文未变 |
++| 01 | [[../../网络与部署/域名完全上手/DNS 查询与排障]] | [[workspace/domain-name-learning-study-edit/updates/01/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/01/diff.md\|原有差异]] | 原文未变 |
+ | 02 | [[网络与部署/域名完全上手/02_domain-registration.md]] | [[workspace/domain-name-learning-study-edit/updates/02/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/02/diff.md\|原有差异]] | 原文未变 |
+ | 03 | [[网络与部署/域名完全上手/03_icp-filing.md]] | [[workspace/domain-name-learning-study-edit/updates/03/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/03/diff.md\|原有差异]] | 原文未变 |
+-| 04 | [[网络与部署/域名完全上手/04_dns-hosting-security.md]] | [[workspace/domain-name-learning-study-edit/updates/04/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/04/diff.md\|原有差异]] | 原文未变 |
++| 04 | [[../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]] | [[workspace/domain-name-learning-study-edit/updates/04/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/04/diff.md\|原有差异]] | 原文未变 |
+ | 05 | [[网络与部署/域名完全上手/05_https-reverse-proxy.md]] | [[workspace/domain-name-learning-study-edit/updates/05/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/05/diff.md\|原有差异]] | 原文未变 |
+ | 06 | [[网络与部署/域名完全上手/06_no-public-ip.md]] | [[workspace/domain-name-learning-study-edit/updates/06/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/06/diff.md\|原有差异]] | 原文未变 |
+-| 07 | [[网络与部署/域名完全上手/07_compliance-checklist.md]] | [[workspace/domain-name-learning-study-edit/updates/07/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/07/diff.md\|原有差异]] | 原文未变 |
++| 07 | [[../../网络与部署/域名完全上手/域名上线检查清单]] | [[workspace/domain-name-learning-study-edit/updates/07/updated_note.md\|稿件]] | [[workspace/domain-name-learning-study-edit/updates/07/diff.md\|原有差异]] | 原文未变 |
+ 
+ ## 覆盖边界
+ 
+diff --git a/workspace/domain-name-learning-overwrite/02_batch_update_plan.md b/workspace/domain-name-learning-overwrite/02_batch_update_plan.md
+index 88337e09..e0aff437 100644
+--- a/workspace/domain-name-learning-overwrite/02_batch_update_plan.md
++++ b/workspace/domain-name-learning-overwrite/02_batch_update_plan.md
+@@ -5,11 +5,11 @@
+ | 批次 | ID | 动作 | 覆盖目标 |
+ | --- | --- | --- | --- |
+ | 1 | index | 原位更新 | [[网络与部署/域名完全上手/域名完全上手.md]] |
+-| 1 | 01 | 原位更新 | [[网络与部署/域名完全上手/01_dns-principles.md]] |
+-| 1 | 04 | 原位更新 | [[网络与部署/域名完全上手/04_dns-hosting-security.md]] |
++| 1 | 01 | 原位更新 | [[../../网络与部署/域名完全上手/DNS 查询与排障]] |
++| 1 | 04 | 原位更新 | [[../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]] |
+ | 2 | 02 | 原位更新 | [[网络与部署/域名完全上手/02_domain-registration.md]] |
+ | 2 | 03 | 原位更新 | [[网络与部署/域名完全上手/03_icp-filing.md]] |
+-| 2 | 07 | 原位更新 | [[网络与部署/域名完全上手/07_compliance-checklist.md]] |
++| 2 | 07 | 原位更新 | [[../../网络与部署/域名完全上手/域名上线检查清单]] |
+ | 3 | 05 | 原位更新 | [[网络与部署/域名完全上手/05_https-reverse-proxy.md]] |
+ | 3 | 06 | 原位更新 | [[网络与部署/域名完全上手/06_no-public-ip.md]] |
+ 
+diff --git a/workspace/domain-name-learning-restructure/01_inventory.md b/workspace/domain-name-learning-restructure/01_inventory.md
+index b52fc018..40e57bce 100644
+--- a/workspace/domain-name-learning-restructure/01_inventory.md
++++ b/workspace/domain-name-learning-restructure/01_inventory.md
+@@ -5,13 +5,13 @@
+ | ID / 原文 | 结构特征 | 需要核对的交叉内容 |
+ | --- | --- | --- |
+ | index · [[网络与部署/域名完全上手/域名完全上手.md]] | 7 个标题，0 个有语言标记的代码块，0 个疑似嵌入 | 七章索引及跳读规则；适合保留为入口 |
+-| 01 · [[网络与部署/域名完全上手/01_dns-principles.md]] | 15 个标题，8 个有语言标记的代码块，0 个疑似嵌入 | 记录类型、TTL、dig 三步定位；查询命令和示例输出是实战材料 |
++| 01 · [[../../网络与部署/域名完全上手/DNS 查询与排障]] | 15 个标题，8 个有语言标记的代码块，0 个疑似嵌入 | 记录类型、TTL、dig 三步定位；查询命令和示例输出是实战材料 |
+ | 02 · [[网络与部署/域名完全上手/02_domain-registration.md]] | 6 个标题，0 个有语言标记的代码块，0 个疑似嵌入 | 价格、用途、注册商、后缀；购买决策与备案条件交叉 |
+ | 03 · [[网络与部署/域名完全上手/03_icp-filing.md]] | 8 个标题，0 个有语言标记的代码块，0 个疑似嵌入 | 实名、接入条件、备案流程及 CDN；与第 7 章合规速查看法重复 |
+-| 04 · [[网络与部署/域名完全上手/04_dns-hosting-security.md]] | 16 个标题，5 个有语言标记的代码块，0 个疑似嵌入 | 改记录、换 NS、子域委派与安全基线；改动验收与第 1、7 章重叠 |
++| 04 · [[../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]] | 16 个标题，5 个有语言标记的代码块，0 个疑似嵌入 | 改记录、换 NS、子域委派与安全基线；改动验收与第 1、7 章重叠 |
+ | 05 · [[网络与部署/域名完全上手/05_https-reverse-proxy.md]] | 8 个标题，5 个有语言标记的代码块，0 个疑似嵌入 | 证书挑战、Caddy 和 Certbot；与第 6 章自建代理共用原理，示例条件不同 |
+ | 06 · [[网络与部署/域名完全上手/06_no-public-ip.md]] | 7 个标题，9 个有语言标记的代码块，0 个疑似嵌入 | 包含三套不同接入配置；各自有前置、公开范围和技术边界，不能混成一套 |
+-| 07 · [[网络与部署/域名完全上手/07_compliance-checklist.md]] | 5 个标题，0 个有语言标记的代码块，0 个疑似嵌入 | 合规对照、症状排查、上线清单混在一篇；两处旧标题锚点待跟踪 |
++| 07 · [[../../网络与部署/域名完全上手/域名上线检查清单]] | 5 个标题，0 个有语言标记的代码块，0 个疑似嵌入 | 合规对照、症状排查、上线清单混在一篇；两处旧标题锚点待跟踪 |
+ 
+ ## 保护原文
+ 
+diff --git a/workspace/domain-name-learning-restructure/consolidation/groups.md b/workspace/domain-name-learning-restructure/consolidation/groups.md
+index 69979003..d59360a9 100644
+--- a/workspace/domain-name-learning-restructure/consolidation/groups.md
++++ b/workspace/domain-name-learning-restructure/consolidation/groups.md
+@@ -35,7 +35,7 @@
+ 风险：版本或参数差异待核实：V2、v2、v4；含否定或限制条件，核对是否存在冲突
+ 
+ ### /Users/zhqznc/Documents/项目/网络与部署/域名完全上手/06_no-public-ip.md
+-- 重合候选 · L14  · > [!abstract] 本章导航 > [[05_https-reverse-proxy|← 第5章 HTTPS 反代实战]] · [[域名完全上手|📖 返回目录]] · [[07_compliance-checklist|第7章 合规速查与串联 →]]
++- 重合候选 · L14  · > [!abstract] 本章导航 > [[05_https-reverse-proxy|← 第5章 HTTPS 反代实战]] · [[域名完全上手|📖 返回目录]] · [[../../../网络与部署/域名完全上手/域名上线检查清单|第7章 合规速查与串联 →]]
+ - 独有内容候选 · L264 6.5 选型与边界提醒 · - **把「功能承诺」和「大陆现实」分开看。** Cloudflare Tunnel 官方承诺的是「出站-only 接入、无需公网 IP/入站端口、CDN/WAF/DDoS 自动生效」[^c6-1]；但这不等于「大陆访问快」，也不等于「免备案」。大陆访问质量是社区经验层面的事[^c6-6]，合规判定看的是**源站物理位置**，套隧道/套 CF 都改变不了这个
+ 
+ ## b8e04e571a269a06 · 独立保留
+@@ -43,7 +43,7 @@
+ 风险：含否定或限制条件，核对是否存在冲突
+ 
+ ### /Users/zhqznc/Documents/项目/网络与部署/域名完全上手/05_https-reverse-proxy.md
+-- 重合候选 · L14  · > [!abstract] 本章导航 > [[04_dns-hosting-security|← 第4章 解析托管与域名安全]] · [[域名完全上手|📖 返回目录]] · [[06_no-public-ip|第6章 无公网 IP 接入 →]]
++- 重合候选 · L14  · > [!abstract] 本章导航 > [[../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|← 第4章 解析托管与域名安全]] · [[域名完全上手|📖 返回目录]] · [[06_no-public-ip|第6章 无公网 IP 接入 →]]
+ - 独有内容候选 · L146 本章小结 · - 本章面向「有公网 IP + 自有域名」；缺公网 IP 的读者掌握 5.2/5.3 的心智模型后直接去第 6 章。 - 证书自动化的核心是 ACME 控域验证：HTTP-01（80）/TLS-ALPN（443）验证单台服务器可达，DNS-01 验证整个域、是通配符证书的唯一途径。 - Caddy 最小反代 = 一个站点块 + `reverse_proxy`
+ 
+ ## 399e468ae00e9a5d · 独立保留
+@@ -52,4 +52,4 @@
+ 
+ ### /Users/zhqznc/Documents/项目/网络与部署/域名完全上手/域名完全上手.md
+ - 重合候选 · L14  · > [!abstract] 本分册 > 七章独立成册，可顺序阅读或按「建议学习顺序」跳读。
+-- 独有内容候选 · L26 本分册内容（7 章） · 1. [[01_dns-principles|第1章 域名与 DNS 原理]]：层级、解析链、TTL、记录类型与 `dig` 排障（长） 2. [[02_domain-registration|第2章 域名选购与注册]]：续费陷阱、注册商职责、大陆后缀红线（短） 3. [[03_icp-filing|第3章 实名与 ICP 备案]]：备案判定、实名、流程与免
++- 独有内容候选 · L26 本分册内容（7 章） · 1. [[../../../网络与部署/域名完全上手/DNS 查询与排障|第1章 域名与 DNS 原理]]：层级、解析链、TTL、记录类型与 `dig` 排障（长） 2. [[02_domain-registration|第2章 域名选购与注册]]：续费陷阱、注册商职责、大陆后缀红线（短） 3. [[03_icp-filing|第3章 实名与 ICP 备案]]：备案判定、实名、流程与免
+diff --git a/workspace/domain-name-learning-study-edit/01_update_inventory.md b/workspace/domain-name-learning-study-edit/01_update_inventory.md
+index 6372c009..0591f273 100644
+--- a/workspace/domain-name-learning-study-edit/01_update_inventory.md
++++ b/workspace/domain-name-learning-study-edit/01_update_inventory.md
+@@ -5,12 +5,12 @@
+ | ID／原笔记 | 目录主题／关键词 | 初判 | 理由 |
+ | --- | --- | --- | --- |
+ | `index` · [[网络与部署/域名完全上手/域名完全上手.md\|分册入口]] | 七章导航、前置要求、建议学习顺序 | ready · 高 | 已有默认顺序与局部跳读提示；可以把部署地、有没有公网 IP、当前遇到的问题变成明确的选路入口。 |
+-| `01` · [[网络与部署/域名完全上手/01_dns-principles.md\|域名与 DNS 原理]] | 域名层级、解析链、TTL、记录、`dig`、中文域名 | ready · 高 | 前半和概念入门重叠；本章独有的 `dig` 查询与排障、记录细节值得保留。 |
++| `01` · [[../../网络与部署/域名完全上手/DNS 查询与排障\|域名与 DNS 原理]] | 域名层级、解析链、TTL、记录、`dig`、中文域名 | ready · 高 | 前半和概念入门重叠；本章独有的 `dig` 查询与排障、记录细节值得保留。 |
+ | `02` · [[网络与部署/域名完全上手/02_domain-registration.md\|选购与注册]] | 首年／续费、选型、注册商、部署地与后缀 | candidate · 中 | 适合提炼注册前的决策顺序；现行后缀规则、价格等不要仅凭标题改写。 |
+ | `03` · [[网络与部署/域名完全上手/03_icp-filing.md\|实名与 ICP 备案]] | 场景判断、实名认证、前置条件、流程、跨境部署与 CDN | needs-review · 中 | 学习重点是区分实名、备案与部署条件；如需改动具体规则，先核对适用范围及一手来源。 |
+-| `04` · [[网络与部署/域名完全上手/04_dns-hosting-security.md\|解析托管与域名安全]] | 注册与解析分离、切 NS、子域委派、排查、转移与加固 | ready · 高 | 「改 A 记录」与「换 NS」是不同操作；值得加前置判断及验证标准，保留原有安全细节。 |
++| `04` · [[../../网络与部署/域名完全上手/DNS 托管、委派与域名安全\|解析托管与域名安全]] | 注册与解析分离、切 NS、子域委派、排查、转移与加固 | ready · 高 | 「改 A 记录」与「换 NS」是不同操作；值得加前置判断及验证标准，保留原有安全细节。 |
+ | `05` · [[网络与部署/域名完全上手/05_https-reverse-proxy.md\|HTTPS 与反向代理]] | 场景、ACME、Caddy、Nginx+certbot、通配符、续期 | candidate · 中 | 适合区分第一次跑通与进阶用法；具体配置原样保留，除非有充分依据需要修正。 |
+ | `06` · [[网络与部署/域名完全上手/06_no-public-ip.md\|没有公网 IP 时的接入]] | Cloudflare Tunnel、frp+Caddy、Tailscale Funnel、选型 | candidate · 中 | 应先让读者选一条，再看配置；产品限制、支持的域名和访问方式需按官方资料核实再更新。 |
+-| `07` · [[网络与部署/域名完全上手/07_compliance-checklist.md\|合规与上线清单]] | 部署判断、访问失败定位、0→1 上线检查 | needs-review · 中 | 可突出上线验收并减少与第 3 章重复；不从单一网络现象推断原因，合规与访问可达性分开。 |
++| `07` · [[../../网络与部署/域名完全上手/域名上线检查清单\|合规与上线清单]] | 部署判断、访问失败定位、0→1 上线检查 | needs-review · 中 | 可突出上线验收并减少与第 3 章重复；不从单一网络现象推断原因，合规与访问可达性分开。 |
+ 
+ `ready` 表示结构问题明确；`candidate` 表示适合整理但需进一步核对正文；`needs-review` 表示含需查证的断言，不是排除学习范围。本轮没有范围外笔记，也没有提前决定逐篇动作或发布位置。
+diff --git a/workspace/domain-name-learning-study-edit/updates/01/update_plan.md b/workspace/domain-name-learning-study-edit/updates/01/update_plan.md
+index 1a96da3e..763b4800 100644
+--- a/workspace/domain-name-learning-study-edit/updates/01/update_plan.md
++++ b/workspace/domain-name-learning-study-edit/updates/01/update_plan.md
+@@ -1,6 +1,6 @@
+ # 整理方案：01_dns-principles.md
+ 
+-- 原文：[[网络与部署/域名完全上手/01_dns-principles.md]]
++- 原文：[[../../../../网络与部署/域名完全上手/DNS 查询与排障]]
+ - 处理：压缩重复基础，改成按委派、权威与递归结果定位问题
+ - 验收：读者能区分权威旧值与递归旧值，并识别域名存在但没有所查类型
+ - 边界：只交付工作区草稿，不执行部署，不改原件。
+diff --git a/workspace/domain-name-learning-study-edit/updates/01/update_report.md b/workspace/domain-name-learning-study-edit/updates/01/update_report.md
+index 783ea60f..b9d0a920 100644
+--- a/workspace/domain-name-learning-study-edit/updates/01/update_report.md
++++ b/workspace/domain-name-learning-study-edit/updates/01/update_report.md
+@@ -1,6 +1,6 @@
+ # 整理报告：01_dns-principles.md
+ 
+-- 原文：[[网络与部署/域名完全上手/01_dns-principles.md]]
++- 原文：[[../../../../网络与部署/域名完全上手/DNS 查询与排障]]
+ - 原文 SHA-256：`69a8c949d1653ad244da430f00b53bbb8c700061256e6ed3662310d5e834684e`
+ - 已完成：压缩重复基础，改成按委派、权威与递归结果定位问题
+ - 保留：原章节锚点、记录表、@ / *、dig 查询示例与 IDN
+diff --git a/workspace/domain-name-learning-study-edit/updates/01/updated_note.md b/workspace/domain-name-learning-study-edit/updates/01/updated_note.md
+index 6c23c220..2104d3a0 100644
+--- a/workspace/domain-name-learning-study-edit/updates/01/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/01/updated_note.md
+@@ -198,7 +198,7 @@ IDN 不是小打小闹：截至 2021 年，已有 37 种语言、23 种文字、
+ - **看哪列**：状态码、记录名称 / 类型 / 值、TTL 和回答服务器。没有某类记录不等于名字不存在。
+ - **先怎么查**：查默认递归答复，再确认委派并直问当前权威。DNS 正确后，按服务连接和 HTTPS 继续排查。
+ 
+-下一章用这些概念检查注册与管理条件；要改记录，可直接看 [[网络与部署/域名完全上手/04_dns-hosting-security|第 4 章]]。
++下一章用这些概念检查注册与管理条件；要改记录，可直接看 [[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|第 4 章]]。
+ 
+ ---
+ 
+diff --git a/workspace/domain-name-learning-study-edit/updates/02/updated_note.md b/workspace/domain-name-learning-study-edit/updates/02/updated_note.md
+index fb9a5cea..2374f0c6 100644
+--- a/workspace/domain-name-learning-study-edit/updates/02/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/02/updated_note.md
+@@ -12,7 +12,7 @@ source_project: domain-name-learning
+ ---
+ 
+ > [!abstract] 本章导航
+-> [[网络与部署/域名完全上手/01_dns-principles|← 第1章 域名与 DNS 原理]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/03_icp-filing|第3章 实名与 ICP 备案 →]]
++> [[../../../../网络与部署/域名完全上手/DNS 查询与排障|← 第1章 域名与 DNS 原理]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/03_icp-filing|第3章 实名与 ICP 备案 →]]
+ 
+ # 第2章 域名选购与注册——后缀怎么选、钱花在哪
+ 
+@@ -61,7 +61,7 @@ source_project: domain-name-learning
+ 
+ ---
+ 
+-[[网络与部署/域名完全上手/01_dns-principles|← 第1章 域名与 DNS 原理]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/03_icp-filing|第3章 实名与 ICP 备案 →]]
++[[../../../../网络与部署/域名完全上手/DNS 查询与排障|← 第1章 域名与 DNS 原理]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/03_icp-filing|第3章 实名与 ICP 备案 →]]
+ 
+ ## 更新记录
+ 
+diff --git a/workspace/domain-name-learning-study-edit/updates/03/updated_note.md b/workspace/domain-name-learning-study-edit/updates/03/updated_note.md
+index 5c9d48ff..f61adce7 100644
+--- a/workspace/domain-name-learning-study-edit/updates/03/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/03/updated_note.md
+@@ -12,7 +12,7 @@ source_project: domain-name-learning
+ ---
+ 
+ > [!abstract] 本章导航
+-> [[网络与部署/域名完全上手/02_domain-registration|← 第2章 域名选购与注册]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/04_dns-hosting-security|第4章 解析托管与域名安全 →]]
++> [[网络与部署/域名完全上手/02_domain-registration|← 第2章 域名选购与注册]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|第4章 解析托管与域名安全 →]]
+ 
+ # 第3章 实名与 ICP 备案——大陆上线的硬门槛
+ 
+@@ -58,7 +58,7 @@ source_project: domain-name-learning
+ 
+ 境外部署是一种部署选择，不是“对任何服务都免手续”的结论。对比时把三列分开：**源站位置和服务内容、实际接入或加速区域、用户侧连通性**。以阿里云的代备案说明为例，只解析到非中国内地服务器的情形和内地接入条件不同；如果同时用了某些覆盖中国内地的 CDN 产品，又要单独检查加速域名要求。[^c3-6][^c3-10]
+ 
+-稳定性和访问速度是测试问题，不由是否取得备案号决定。上线验收去 [[网络与部署/域名完全上手/07_compliance-checklist|第 7 章]]。
++稳定性和访问速度是测试问题，不由是否取得备案号决定。上线验收去 [[../../../../网络与部署/域名完全上手/域名上线检查清单|第 7 章]]。
+ 
+ ## 3.6 「套 CDN 免备案」误区提示
+ 
+@@ -80,7 +80,7 @@ source_project: domain-name-learning
+ 
+ ---
+ 
+-[[网络与部署/域名完全上手/02_domain-registration|← 第2章 域名选购与注册]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/04_dns-hosting-security|第4章 解析托管与域名安全 →]]
++[[网络与部署/域名完全上手/02_domain-registration|← 第2章 域名选购与注册]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|第4章 解析托管与域名安全 →]]
+ 
+ ## 更新记录
+ 
+diff --git a/workspace/domain-name-learning-study-edit/updates/04/update_plan.md b/workspace/domain-name-learning-study-edit/updates/04/update_plan.md
+index d987b0d0..dca118ab 100644
+--- a/workspace/domain-name-learning-study-edit/updates/04/update_plan.md
++++ b/workspace/domain-name-learning-study-edit/updates/04/update_plan.md
+@@ -1,6 +1,6 @@
+ # 整理方案：04_dns-hosting-security.md
+ 
+-- 原文：[[网络与部署/域名完全上手/04_dns-hosting-security.md]]
++- 原文：[[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]]
+ - 处理：拆开改记录、整域换 NS 与子域委派，补验证顺序及 DNSSEC 迁移边界
+ - 验收：能说明去哪处改记录及如何核对父区、权威、递归和 DS
+ - 边界：只交付工作区草稿，不执行部署，不改原件。
+diff --git a/workspace/domain-name-learning-study-edit/updates/04/update_report.md b/workspace/domain-name-learning-study-edit/updates/04/update_report.md
+index 82e63168..2b5aa3f0 100644
+--- a/workspace/domain-name-learning-study-edit/updates/04/update_report.md
++++ b/workspace/domain-name-learning-study-edit/updates/04/update_report.md
+@@ -1,6 +1,6 @@
+ # 整理报告：04_dns-hosting-security.md
+ 
+-- 原文：[[网络与部署/域名完全上手/04_dns-hosting-security.md]]
++- 原文：[[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]]
+ - 原文 SHA-256：`27acb8e94c4ccb119104d2b49f7a251364a1f75806d9e7f490ffded9932a01fd`
+ - 已完成：拆开改记录、整域换 NS 与子域委派，补验证顺序及 DNSSEC 迁移边界
+ - 保留：原章节锚点、DNS 迁移、注册商转移、安全层级及 Cloudflare 案例
+diff --git a/workspace/domain-name-learning-study-edit/updates/04/updated_note.md b/workspace/domain-name-learning-study-edit/updates/04/updated_note.md
+index 0267564a..a12e758e 100644
+--- a/workspace/domain-name-learning-study-edit/updates/04/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/04/updated_note.md
+@@ -91,7 +91,7 @@ dig @1.1.1.1 www.example.com A
+ | 权威正确，递归答案仍旧或报错 | 比对缓存、不同解析视图或 DNSSEC 验证状态；公共解析器不一定更新得更快 |
+ | DNS 正确，网站仍打不开 | 检查到入口的连接、反代上游和证书；DNS 查到地址不代表站点已上线 |
+ 
+-Windows 可用 `nslookup -type=NS example.com` 看当前解析上下文，或用 `nslookup www.example.com <DNS 服务器地址>` 对比不同回答；它不等同于逐级追踪。完整读法见 [[网络与部署/域名完全上手/01_dns-principles|第 1 章]]。
++Windows 可用 `nslookup -type=NS example.com` 看当前解析上下文，或用 `nslookup www.example.com <DNS 服务器地址>` 对比不同回答；它不等同于逐级追踪。完整读法见 [[../../../../网络与部署/域名完全上手/DNS 查询与排障|第 1 章]]。
+ 
+ ## 4.4 域名转移规则
+ 
+diff --git a/workspace/domain-name-learning-study-edit/updates/05/updated_note.md b/workspace/domain-name-learning-study-edit/updates/05/updated_note.md
+index daa9d8f7..707a939f 100644
+--- a/workspace/domain-name-learning-study-edit/updates/05/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/05/updated_note.md
+@@ -12,7 +12,7 @@ source_project: domain-name-learning
+ ---
+ 
+ > [!abstract] 本章导航
+-> [[网络与部署/域名完全上手/04_dns-hosting-security|← 第4章 解析托管与域名安全]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/06_no-public-ip|第6章 无公网 IP 接入 →]]
++> [[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|← 第4章 解析托管与域名安全]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/06_no-public-ip|第6章 无公网 IP 接入 →]]
+ 
+ # 第5章 把域名接上 HTTPS——Caddy 与 Nginx+certbot 反向代理实战
+ 
+@@ -143,7 +143,7 @@ sudo certbot renew --deploy-hook "nginx -s reload"
+ [^c5-3]: certbot.eff.org 指令页（官方）：https://certbot.eff.org/instructions
+ ---
+ 
+-[[网络与部署/域名完全上手/04_dns-hosting-security|← 第4章 解析托管与域名安全]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/06_no-public-ip|第6章 无公网 IP 接入 →]]
++[[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|← 第4章 解析托管与域名安全]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/06_no-public-ip|第6章 无公网 IP 接入 →]]
+ 
+ ## 更新记录
+ 
+diff --git a/workspace/domain-name-learning-study-edit/updates/06/updated_note.md b/workspace/domain-name-learning-study-edit/updates/06/updated_note.md
+index e75a0369..908cc7da 100644
+--- a/workspace/domain-name-learning-study-edit/updates/06/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/06/updated_note.md
+@@ -12,7 +12,7 @@ source_project: domain-name-learning
+ ---
+ 
+ > [!abstract] 本章导航
+-> [[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/07_compliance-checklist|第7章 合规速查与串联 →]]
++> [[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[../../../../网络与部署/域名完全上手/域名上线检查清单|第7章 合规速查与串联 →]]
+ 
+ # 第6章 没有公网 IP 也能用域名——Cloudflare Tunnel / frp+Caddy / Tailscale Funnel
+ 
+@@ -250,7 +250,7 @@ Funnel 的硬边界（务必记牢）：
+ 
+ **只选一条适合当前访问范围的路线**：私有访问先看私有网络方案；自有域名公开、托管入口可选 Tunnel；自管 VPS 可用 frp + Caddy；公开演示且接受 `ts.net` 时才考虑 Funnel。做完应能验证“预期的人进得来，不该访问的人进不来，入口可以撤回”。
+ 
+-下一步到 [[网络与部署/域名完全上手/07_compliance-checklist|第 7 章]] 把域名、证书、应用和权限逐项验收。
++下一步到 [[../../../../网络与部署/域名完全上手/域名上线检查清单|第 7 章]] 把域名、证书、应用和权限逐项验收。
+ 
+ [^c6-1]: Cloudflare Tunnel 官方文档（C2）：https://developers.cloudflare.com/tunnel/
+ [^c6-2]: Tailscale Funnel 官方文档（C3）：https://tailscale.com/docs/features/tailscale-funnel
+@@ -262,7 +262,7 @@ Funnel 的硬边界（务必记牢）：
+ 
+ ---
+ 
+-[[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/07_compliance-checklist|第7章 合规速查与串联 →]]
++[[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[../../../../网络与部署/域名完全上手/域名上线检查清单|第7章 合规速查与串联 →]]
+ 
+ ## 更新记录
+ 
+diff --git a/workspace/domain-name-learning-study-edit/updates/07/update_plan.md b/workspace/domain-name-learning-study-edit/updates/07/update_plan.md
+index 539d153b..e8e15ce1 100644
+--- a/workspace/domain-name-learning-study-edit/updates/07/update_plan.md
++++ b/workspace/domain-name-learning-study-edit/updates/07/update_plan.md
+@@ -1,6 +1,6 @@
+ # 整理方案：07_compliance-checklist.md
+ 
+-- 原文：[[网络与部署/域名完全上手/07_compliance-checklist.md]]
++- 原文：[[../../../../网络与部署/域名完全上手/域名上线检查清单]]
+ - 处理：把合规和技术验收分开，按 DNS、连接、证书和应用顺序找失败点
+ - 验收：能指到实际没通过的一层，而非从单个症状判断原因
+ - 边界：只交付工作区草稿，不执行部署，不改原件。
+diff --git a/workspace/domain-name-learning-study-edit/updates/07/update_report.md b/workspace/domain-name-learning-study-edit/updates/07/update_report.md
+index 95661319..45c35ff0 100644
+--- a/workspace/domain-name-learning-study-edit/updates/07/update_report.md
++++ b/workspace/domain-name-learning-study-edit/updates/07/update_report.md
+@@ -1,6 +1,6 @@
+ # 整理报告：07_compliance-checklist.md
+ 
+-- 原文：[[网络与部署/域名完全上手/07_compliance-checklist.md]]
++- 原文：[[../../../../网络与部署/域名完全上手/域名上线检查清单]]
+ - 原文 SHA-256：`3d81e10d15042823e2752278540d83fbcc128d827910104e08223a09c8672b36`
+ - 已完成：把合规和技术验收分开，按 DNS、连接、证书和应用顺序找失败点
+ - 保留：原章节入口、上线前逐项检查及访问失败排查
+diff --git a/workspace/domain-name-learning-study-edit/updates/index/updated_note.md b/workspace/domain-name-learning-study-edit/updates/index/updated_note.md
+index df3c2935..114b733b 100644
+--- a/workspace/domain-name-learning-study-edit/updates/index/updated_note.md
++++ b/workspace/domain-name-learning-study-edit/updates/index/updated_note.md
+@@ -30,13 +30,13 @@ source_project: domain-name-learning
+ 
+ ## 本分册内容（7 章）
+ 
+-1. [[网络与部署/域名完全上手/01_dns-principles|域名与 DNS 原理]]：看委派、缓存和各种记录；用 `dig` 区分权威与递归答案。
++1. [[../../../../网络与部署/域名完全上手/DNS 查询与排障|域名与 DNS 原理]]：看委派、缓存和各种记录；用 `dig` 区分权威与递归答案。
+ 2. [[网络与部署/域名完全上手/02_domain-registration|域名选购与注册]]：先查用途和部署条件，再比续费、注册商和管理能力。
+ 3. [[网络与部署/域名完全上手/03_icp-filing|实名与 ICP 备案]]：实名和备案是不同手续；按部署地、接入方式和业务类型核对。
+-4. [[网络与部署/域名完全上手/04_dns-hosting-security|解析托管、NS 委派与域名安全]]：决定在哪改 A 记录、什么时候该换 NS，怎么确认没有把邮件或旧服务弄断。
++4. [[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|解析托管、NS 委派与域名安全]]：决定在哪改 A 记录、什么时候该换 NS，怎么确认没有把邮件或旧服务弄断。
+ 5. [[网络与部署/域名完全上手/05_https-reverse-proxy|把域名接上 HTTPS]]：Caddy 与 Nginx + Certbot 任选一路，理解签发与续期。
+ 6. [[网络与部署/域名完全上手/06_no-public-ip|没有公网 IP 也能接入服务]]：先分私用与公开，再比较 Cloudflare Tunnel、frp + Caddy、Tailscale Funnel。
+-7. [[网络与部署/域名完全上手/07_compliance-checklist|合规速查与上线清单]]：逐项检查解析、连通、证书、应用与访问权限，合规单独核对。
++7. [[../../../../网络与部署/域名完全上手/域名上线检查清单|合规速查与上线清单]]：逐项检查解析、连通、证书、应用与访问权限，合规单独核对。
+ 
+ ## 前置要求
+ 
+diff --git a/workspace/domain-name-learning/output/README.md b/workspace/domain-name-learning/output/README.md
+index 3e0a36a4..97ab26c1 100644
+--- a/workspace/domain-name-learning/output/README.md
++++ b/workspace/domain-name-learning/output/README.md
+@@ -7,13 +7,13 @@
+ 
+ ## 本分册内容（7 章）
+ 
+-1. [[01_dns-principles|第1章 域名与 DNS 原理]]：层级、解析链、TTL、记录类型与 `dig` 排障（长）
++1. [[../../../网络与部署/域名完全上手/DNS 查询与排障|第1章 域名与 DNS 原理]]：层级、解析链、TTL、记录类型与 `dig` 排障（长）
+ 2. [[02_domain-registration|第2章 域名选购与注册]]：续费陷阱、注册商职责、大陆后缀红线（短）
+ 3. [[03_icp-filing|第3章 实名与 ICP 备案]]：备案判定、实名、流程与免备案误区（中）
+-4. [[04_dns-hosting-security|第4章 解析托管、NS 委派与域名安全]]：切 NS、排障、转移与安全基线（中）
++4. [[../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全|第4章 解析托管、NS 委派与域名安全]]：切 NS、排障、转移与安全基线（中）
+ 5. [[05_https-reverse-proxy|第5章 把域名接上 HTTPS]]：Caddy 与 Nginx+certbot 签发与续期（中）
+ 6. [[06_no-public-ip|第6章 没有公网 IP 也能用域名]]：CF Tunnel / frp+Caddy / Tailscale Funnel 三方案（长）
+-7. [[07_compliance-checklist|第7章 大陆合规速查与 0→1 上线]]：合规决策、两种「打不开」、串联清单（短）
++7. [[../../../网络与部署/域名完全上手/域名上线检查清单|第7章 大陆合规速查与 0→1 上线]]：合规决策、两种「打不开」、串联清单（短）
+ 
+ ## 前置要求
+ 
