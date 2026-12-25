@@ -1,0 +1,38 @@
+services:
+  # Home Assistant：真实设备接入与自动化
+  # 注：network_mode: host 适合 Linux 生产；macOS 开发请改为 ports: ["8123:8123"]
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    privileged: true
+    network_mode: host
+    volumes:
+      - ./ha-config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    environment:
+      - TZ=Asia/Shanghai
+
+  # Home Shell：外壳后端 + 静态前端（单容器）
+  home-shell:
+    build: ./home-shell
+    container_name: home-shell
+    restart: unless-stopped
+    ports:
+      - "${SHELL_PORT:-8080}:8000"
+    environment:
+      - HA_URL=${HA_URL}
+      - HA_TOKEN=${HA_TOKEN}
+      - SHELL_CONFIG=/data/config.json
+      - STATIC_DIR=/app/static
+    volumes:
+      - ./config/home.example.json:/data/config.json:ro
+      - ./data:/data/runtime
+    depends_on:
+      - homeassistant
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

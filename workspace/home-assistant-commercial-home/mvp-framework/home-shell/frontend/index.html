@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Shell · MVP 骨架</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "PingFang SC", sans-serif; margin: 24px; color: #1f2937; }
+    header { display: flex; align-items: baseline; gap: 12px; }
+    #status { color: #6b7280; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
+    .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; }
+    .card h2 { margin: 0 0 8px; font-size: 16px; }
+    .state { color: #059669; font-weight: 600; }
+    .placeholder { margin-top: 24px; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 32px; text-align: center; color: #64748b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Home Shell</h1>
+    <span id="status">连接中…</span>
+  </header>
+
+  <div id="cards" class="grid"></div>
+
+  <div class="placeholder" id="3d">
+    3D 户型占位区（阶段 3 接入 Three.js 或开源 3D 项目）
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

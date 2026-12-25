@@ -1,0 +1,19 @@
+name: Home Shell
+version: "0.1.0"
+slug: home_shell
+description: Simplified control panel with 3D view (skeleton)
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:home
+panel_title: Home Shell
+options:
+  ha_url: "http://homeassistant:8123"
+  ha_token: ""
+schema:
+  ha_url: str
+  ha_token: password
