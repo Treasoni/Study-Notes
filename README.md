@@ -4,6 +4,8 @@
 
 用 Obsidian 打开仓库根目录。使用 Codex 或 Claude Code 时，从根目录运行 `npm run ai:setup`，重载客户端后即可使用工作区。首次安装前请审阅项目脚本与 Hook。
 
+运行 `npm run study:update` 可只读检查 Study System 上游提交。发现差异时，按[版本与回退](docs/study-notes.md#版本与回退)在新分支集成。
+
 > 持续积累的知识库，记录我在技术、学习和思考中的点滴收获。
 
 ## 日常使用入口

@@ -1,6 +1,6 @@
 # Study System
 
-本仓库用于学习笔记生产和 Obsidian 发布。入口由 Rulesync 从 `.ai/rules/00-project.md` 生成。修改公共源后依次执行 `npm run ai:preview`、`npm run ai:sync`、`npm run ai:check`。本仓库使用 `npm run ai:setup`。在根目录使用 workspace/、.learnings/ 和本库正式笔记。保留原 Git 绑定。独立发行版的 study:init、study:update 和 study:release 不用于本库。所有配置仅限项目，保留客户端私有配置。三平台均用 npm 命令，示例中的 <状态文件> 等占位符替换为实际路径。
+本仓库用于学习笔记生产和 Obsidian 发布。入口由 Rulesync 从 `.ai/rules/00-project.md` 生成。修改公共源后依次执行 `npm run ai:preview`、`npm run ai:sync`、`npm run ai:check`。本仓库使用 `npm run ai:setup`。在根目录使用 workspace/、.learnings/ 和本库正式笔记。保留原 Git 绑定。仅在用户要求时运行 `npm run --silent study:update -- --preview --json` 只读检查上游，按 docs/study-notes.md 在新分支集成。独立发行版的 study:init、study:release 和模板写入流程不用于本库。所有配置仅限项目，保留客户端私有配置。三平台均用 npm 命令，示例中的 <状态文件> 等占位符替换为实际路径。
 
 ## 任务开始前
 

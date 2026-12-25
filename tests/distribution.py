@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 ENV={k:v for k,v in os.environ.items() if k not in ("WORKSPACE_PATH","GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE")}
@@ -39,6 +40,13 @@ def exercise(scratch):
     git("add","--all")
     git("commit","-qm","Public fixture")
     npm("study:release","--","--public",cwd=origin)
+    mirror=scratch/"mirror"
+    ENV["STUDY_RELEASE_DIR"]=str(mirror)
+    def publish():
+        npm("study:release","--","--bundle",mirror/("v"+json.loads((origin/"package.json").read_bytes())["version"]),cwd=origin)
+        (mirror/"releases.json").write_text(json.dumps([dict(tag_name=p.name,fixture_origin=str(origin),published_at="2026-01-01",
+             prerelease=False,draft=False) for p in mirror.iterdir() if p.is_dir()]))
+    publish()
     git("clone","-q",origin,install)
     personal=install/".agents/skills/my-local-skill/SKILL.md"
     personal.parent.mkdir(parents=True)
@@ -82,11 +90,16 @@ def exercise(scratch):
             content["packages"][""]["version"]=new
         file.write_bytes((json.dumps(content,indent=2,ensure_ascii=False)+"\n").encode())
     (origin/"CHANGELOG.md").write_bytes(f"# Releases\n\n## v{new}\n\nLocal smoke test\n".encode())
-    git("add","package.json","package-lock.json","CHANGELOG.md")
+    role = ".ai/subagents/chapter-writer.md"
+    with (origin/role).open("ab") as stream:
+        stream.write(b"\nOfficial fixture change.\n")
+    git("add","package.json","package-lock.json","CHANGELOG.md",role)
     git("commit","-qm","Candidate")
     git("tag","-a","v"+new,"-m","Fixture only")
-    npm("study:update","--","--preview")
-    npm("study:update")
+    publish()
+    proposal=json.loads(npm("study:update","--","--preview","--json",capture=True))
+    assert proposal["mode"]=="fast-forward",proposal["mode"]
+    npm("study:update","--","--apply",proposal["preview"])
     assert git("rev-parse","HEAD",cwd=install)==git("rev-parse","HEAD")
     assert before==[f.read_bytes() for f in files]
     migrate("resume","--run",plan["run"])
@@ -97,6 +110,24 @@ def exercise(scratch):
     assert not git("status","--porcelain",cwd=install)
     npm("ai:check")
     print("Clean public snapshot, install and local stable upgrade passed.")
+    # Exercise the actual release ZIP without any checkout or local origin.
+    unpacked = scratch/"zip install"
+    with zipfile.ZipFile(mirror/("v"+old)/"study-system.zip") as archive:
+        archive.extractall(unpacked)
+    npm("study:init","--","--data-dir",scratch/"zip data",cwd=unpacked)
+    custom = unpacked/role
+    custom.write_bytes(custom.read_bytes().replace(b"## Your Role", b"## Your Role\n\nLocal preference."))
+    npm("ai:sync",cwd=unpacked)
+    proposal = json.loads(npm("study:update","--","--preview","--json",cwd=unpacked,capture=True))
+    assert proposal["mode"]=="files" and proposal["actions"][role]=="merge"
+    result = json.loads(npm("study:update","--","--apply",proposal["preview"],"--json",cwd=unpacked,capture=True))
+    assert result["status"]=="applied" and not (unpacked/".git").exists()
+    assert b"Local preference." in custom.read_bytes() and b"Official fixture" in custom.read_bytes()
+    restore = json.loads(npm("study:update","--","--restore",result["backup"],"--preview","--json",
+                             cwd=unpacked,capture=True))
+    npm("study:update","--","--apply",restore["preview"],cwd=unpacked)
+    assert b"Local preference." in custom.read_bytes() and b"Official fixture" not in custom.read_bytes()
+    print("Release ZIP merge and backup restore passed.")
 
 
 if __name__=="__main__":

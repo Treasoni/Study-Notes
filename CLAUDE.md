@@ -5,3 +5,5 @@
 根目录执行 npm run ai:setup。工作区和经验保留在 workspace 和 .learnings。正式笔记、MOC 和历史记录须原位保护。写作遵循 .ai/guides/obsidian/note-style.md。技能见 .ai/guides/common/skill-invocation.md。默认不读其他客户端的私有目录。通过 .ai 和 Rulesync 维护项目配置，依次执行 npm run ai:preview、npm run ai:sync、npm run ai:check。不得修改全局配置。
 
 开发前核对 Git 状态，读取 docs/ai/progress.md、docs/ai/tasks.md。按需读 docs/ai/overview.md、docs/ai/architecture.md、docs/ai/decisions.md、docs/ai/issues.md、docs/ai/changelog.md。按指南登记和交接。不得覆盖他人的改动、上传本机配置或未经许可提交、推送。
+
+仅在用户要求检查工具更新时运行 `npm run --silent study:update -- --preview --json`。本库按 docs/study-notes.md 比较上游提交，获准更新后在新分支集成，保留本库扩展与数据。普通笔记任务不检查版本。

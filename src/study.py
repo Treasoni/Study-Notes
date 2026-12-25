@@ -1,4 +1,4 @@
-"""Local installation, tagged fast-forward upgrades and release validation."""
+"""Local installation, reviewed template updates and release validation."""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,6 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-import tempfile
 
 from study_paths import settings, linked
 
@@ -214,6 +213,8 @@ def init(args):
             print("保留原迁移记录和副本，请勿移除",previous["migrations"])
         if "workspace" in raw:
             print("运行或计划绑定原路径，继续使用原工作区，请勿搬动",raw["workspace"])
+        from updates.plan import remember_install
+        remember_install(ROOT)
     print("初始化完成，当前工作区", settings()["workspace"])
     print("个人经验目录", settings()["learnings"])
 
@@ -244,12 +245,6 @@ def release(tag, public):
     print("版本检查通过 v"+current+"。没有创建标签或上传文件。")
 
 
-def ensure_clean():
-    require(git("branch","--show-current")=="main", "仅支持独立安装的 main 分支")
-    require(git("rev-parse","--abbrev-ref","@{upstream}")=="origin/main", "main 应跟踪 origin/main")
-    require(not git("status","--porcelain","--untracked-files=normal"), "工作区有本地改动，保留原状并停止")
-
-
 def active_runs(workspace, capabilities):
     runs = workspace/"workflow-runs"
     require(not linked(runs), "运行目录不能是链接")
@@ -271,133 +266,39 @@ def active_runs(workspace, capabilities):
     return pending
 
 
-def stable_target():
-    candidates = []
-    for line in git("ls-remote","--tags","--refs","origin","refs/tags/v*").splitlines():
-        oid, ref = line.split()
-        number = ref.removeprefix("refs/tags/v")
-        if SEMVER.fullmatch(number):
-            candidates.append((version(number),ref,oid))
-    require(candidates,"上游暂无稳定标签，未修改本地版本")
-    _, ref, expected = max(candidates)
-    git("fetch","--no-tags","origin",ref)
-    require(git("rev-parse","FETCH_HEAD")==expected,"标签在检查期间发生变化，请重试")
-    target = git("rev-parse","FETCH_HEAD^{commit}")
-    git("fetch","--no-tags","origin","refs/heads/main")
-    for left, right in [(target,"FETCH_HEAD"),("HEAD",target)]:
-        check = subprocess.run(["git","merge-base","--is-ancestor",left,right])
-        require(check.returncode==0,"上游标签不属于 main，或当前分支无法快进，已停止")
-    return ref.split("/")[-1],target
-
-
-def backup(config, old, target, runs):
-    parent = config["dataDir"]/"backups"
-    require(not linked(parent),"备份目录不能是链接")
-    parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    folder = Path(tempfile.mkdtemp(prefix="upgrade-",dir=parent))
-    shutil.copy2(CONFIG,folder/CONFIG.name)
-    for name in ("learnings","preferences"):
-        snapshot_copy(config["dataDir"]/name, folder/name)
-    snapshot_copy(config["workspace"]/"workflow-runs",folder/"workflow-runs")
-    (folder/"upgrade.json").write_text(json.dumps(dict(previous=old,target=target,pending=runs),
-                                                   ensure_ascii=False,indent=2),encoding="utf-8")
-    return folder
-
-
-def guard_collision(stage):
-    for name in RUNTIME:
-        local, candidate = ROOT/name, stage/name
-        require(local.resolve()==local,"生成路径含链接："+name)
-        if not candidate.is_dir():
-            continue
-        for path in candidate.iterdir():
-            target = local/path.name
-            if not target.exists() and not linked(target):
-                continue
-            require(not linked(target), "与个人链接同名："+str(target))
-            role = path.name.rsplit(".",1)[0]
-            owned = (ROOT/".ai/subagents"/(role+".md")).exists() if name.endswith("agents") else (
-                ROOT/".ai/skills"/path.name/"SKILL.md").exists()
-            require(owned, "新增资源与个人扩展同名，已停止："+str(target))
-
-
-def update(args):
-    ensure_clean()
-    config = settings()
-    data = config["dataDir"]
-    require(data, "请先执行 npm run study:init")
-    require(data.is_dir() and not data.is_relative_to(ROOT) and not ROOT.is_relative_to(data),
-            "个人数据目录缺失或与工具仓库重叠，已停止")
-    require(not (data/"backups").is_relative_to(config["workspace"]),
-            "备份目录不能位于工作区内")
-    old = git("rev-parse","HEAD")
-    tag, target = stable_target()
-    package = json.loads(git("show",target+":package.json"))
-    require("v"+package["version"]==tag,"标签与目标版本不一致")
-    current = json.loads((ROOT/"package.json").read_text(encoding="utf-8"))
-    require(version(package["version"])>=version(current["version"]), "拒绝降级")
-    require(not git("ls-tree","-r","--name-only",target,"--","study.local.json","workspace",
-                    ".cache",".env","study-data"),"目标版本包含本地数据路径")
-    require(package["study"]["dataVersion"]==1,"数据版本不兼容，需按发布说明单独迁移")
-    runs = active_runs(config["workspace"], package["study"])
-    log = git("show",target+":CHANGELOG.md")
-    require("\n## "+tag+"\n" in log, "缺少目标版本发布说明")
-    print(f"{old[:8]} → {tag} ({target[:8]})，未完成运行 {len(runs)} 个",flush=True)
-    print(log.split("\n## "+tag+"\n",1)[1].split("\n## ",1)[0].strip(),flush=True)
-    if target==old:
-        npm("ai:check")
-        print("已是最新稳定版")
-        return
-    if args.preview:
-        print("仅预览，未切换版本")
-        return
-    npm("ai:check")
-    with tempfile.TemporaryDirectory(prefix="study-upgrade-") as tmp:
-        stage = Path(tmp)
-        git("clone","--quiet","--no-checkout","--no-hardlinks",str(ROOT),tmp)
-        git("checkout","--quiet","--detach",target,cwd=stage)
-        npm("ai:setup",stage)
-        require(not git("status","--porcelain",cwd=stage),"候选版本生成后产生文件差异")
-        guard_collision(stage)
-    ensure_clean()
-    require(old==git("rev-parse","HEAD"),"升级期间分支已变化")
-    require(settings()==config and active_runs(config["workspace"],package["study"])==runs,
-            "个人配置或运行清单在检查期间变化，已停止")
-    folder = backup(config,old,target,runs)
-    print("升级备份",folder,flush=True)
-    try:
-        git("merge","--ff-only","--no-overwrite-ignore",target)
-        npm("ai:setup")
-        require(runs==active_runs(config["workspace"],package["study"]), "运行清单发生变化")
-        for name in runs:
-            rel = Path("workflow-runs")/name
-            require((folder/rel).read_bytes()==(config["workspace"]/rel).read_bytes(), "运行内容发生变化："+name)
-        ensure_clean()
-    except (ValueError,OSError,subprocess.CalledProcessError):
-        print(f"升级中断。请检查 git status 并重试 npm run ai:setup。原版本 {old}，备份 {folder}。"
-              "需要回退时在独立副本检出原版本，保留当前数据并核对备份。",file=sys.stderr)
-        raise
-    print("升级完成",tag,"。请重新加载客户端。")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command",required=True)
     sub.add_parser("init").add_argument("--data-dir",type=Path)
-    sub.add_parser("update").add_argument("--preview",action="store_true")
+    update = sub.add_parser("update")
+    if sys.argv[1:2] == ["update"]:
+        from updates.cli import arguments
+        arguments(update)
     check = sub.add_parser("release")
     check.add_argument("--tag")
     check.add_argument("--public",action="store_true")
+    check.add_argument("--bundle",type=Path)
     args = parser.parse_args()
     if args.command=="release":
-        release(args.tag,args.public)
+        release(args.tag,args.public or args.bundle)
+        if args.bundle:
+            from updates.releases import bundle
+            info = bundle(ROOT,args.bundle)
+            print("已生成发行附件",info["tag"],info["commit"],args.bundle)
     else:
         environment()
-        (init if args.command=="init" else update)(args)
+        if args.command=="init":
+            init(args)
+        else:
+            from updates.cli import execute
+            execute(args)
 
 
 if __name__=="__main__":
     try:
         main()
-    except (KeyError,OSError,ValueError,sqlite3.Error,subprocess.CalledProcessError) as error:
+    except (KeyError,OSError,ValueError,TypeError,sqlite3.Error,subprocess.SubprocessError) as error:
+        if "--json" in sys.argv:
+            print(json.dumps(dict(status="error",message=str(error)),ensure_ascii=False))
+            sys.exit(1)
         sys.exit("操作停止："+str(error))

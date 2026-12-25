@@ -21,6 +21,10 @@ git config --local core.hooksPath .githooks
 
 ## 版本与回退
 
-集成自 [Treasoni/study-system 的 a275d75](https://github.com/Treasoni/study-system/commit/a275d7540602a106538b0f24835d2a2cfb3f8b58)。入口、源码、依赖锁及可复用工具随 Study-Notes 维护。MIT 仅适用于对应软件，第三方许可见 [THIRD_PARTY](../THIRD_PARTY.md)。独立发行版的 study:init、study:update、study:release 与本仓库的资料跟踪方式不同。本库升级时在新分支比较上游代码，保留自有技能、工作区与 Git 绑定。
+当前集成自 [Treasoni/study-system 的 df8c87f](https://github.com/Treasoni/study-system/commit/df8c87fdedc9f9a3b7bdb4c5f073b6d5f6f39ef3)。这是上游开发提交。入口、源码、依赖锁及可复用工具随 Study-Notes 维护。MIT 仅适用于对应软件，第三方许可见 [THIRD_PARTY](../THIRD_PARTY.md)。
 
-本次升级前的提交是 `a3e8a0b5`，对应上游 `0774f14`。首次集成前的提交是 `49496260`。回退时先关闭本库自动同步并保存所有改动，在独立克隆检出该提交核对数据。不要在当前库直接强制切换，生成文件与旧版的已跟踪配置可能同名。需回退时先备份生成目录和本机设置，再用经核对的旧配置恢复。请勿重写远端历史。
+手动运行 `npm run study:update`，或用 `npm run --silent study:update -- --preview --json` 获取结构化结果。命令只读比较 [集成基线](../tools/study-system.commit) 与上游 main，不检查本地文件是否被编辑。返回 `current` 表示提交号相同，`different` 表示需要核对 `compare` 中的差异。网络失败时保留原状。
+
+用户要求更新后，从当前提交创建新分支，在独立目录比较两个上游提交，按文件合入工具、文档和测试。保留本库技能、写作约定、工作区、经验与 Git 绑定，更新基线并同步双端入口。运行 `npm test`、`npm run notes:verify` 和版本检查。独立版的初始化、按预览编号安装和恢复流程仅用于[独立安装](distribution.md)，请勿在本库初始化外部数据目录。
+
+本次升级前的提交是 `3d39946a`，对应上游 `a275d75`。再上一版 `a3e8a0b5` 对应上游 `0774f14`。首次集成前的提交是 `49496260`。回退时先关闭本库自动同步并保存所有改动，在独立克隆检出该提交核对数据。不要在当前库直接强制切换，生成文件与旧版的已跟踪配置可能同名。需回退时先备份生成目录和本机设置，再用经核对的旧配置恢复。请勿重写远端历史。

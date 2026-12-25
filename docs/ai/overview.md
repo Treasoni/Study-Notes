@@ -6,7 +6,7 @@
 
 ## 使用入口
 
-Study-Notes 的日常入口见 [使用说明](../study-notes.md)。工具与笔记共用根目录，使用 npm run ai:setup。下文中独立工具发行说明仅供上游维护参考。
+Study-Notes 的日常入口见[使用说明](../study-notes.md)。工具与笔记共用根目录，使用 `npm run ai:setup` 初始化。按需用 `npm run study:update` 检查上游，获准后在新分支集成。独立工具发行说明仅供上游维护参考。
 
 可用[日常使用入口](../../README.md#日常使用入口)或自然语言描述目标。新主题、旧笔记导入、多篇笔记更新分别由[路由表](../../.ai/guides/workflow-routing.md)选择流程。单篇整理可重编全文，更新按知识依赖融合到相关章节。默认自动完成工作区草稿，可选逐步确认。未指定 Obsidian 位置时，产物先留在工作区。
 

@@ -12,11 +12,13 @@ export GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_EMAIL=test@example.in
 origin="$scratch/origin"
 install="$scratch/install"
 mkdir "$origin"
-git archive HEAD | tar -x -C "$origin"
+npm run --silent study:export -- --output "$origin" > "$scratch/export.json"
 cd "$origin"
 git init -q -b main
 git add --all
 git commit -qm "Local installation fixture"
+export STUDY_RELEASE_DIR="$scratch/mirror"
+python3 -B tests/release_fixture.py "$STUDY_RELEASE_DIR"
 git clone -q "$origin" "$install"
 cd "$install"
 npm run study:init
@@ -52,9 +54,10 @@ PY
 git add package.json package-lock.json CHANGELOG.md
 git commit -qm "Candidate"
 git tag -a "v$(node -p 'require("./package.json").version')" -m "Fixture only"
+python3 -B tests/release_fixture.py "$STUDY_RELEASE_DIR"
 cd "$install"
-npm run study:update -- --preview
-npm run study:update
+npm run --silent study:update -- --preview --json > "$scratch/update.json"
+npm run study:update -- --apply "$(node -p 'require(process.argv[1]).preview' "$scratch/update.json")"
 test "$(git rev-parse HEAD)" = "$(git -C "$origin" rev-parse HEAD)"
 cmp "$state" "$scratch/before.md"
 npm run --silent study:migrate -- resume --run "$migration"

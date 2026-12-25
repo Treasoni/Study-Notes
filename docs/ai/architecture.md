@@ -49,13 +49,21 @@ Rulesync 同步[本库技能](../../.ai/guides/common/skill-invocation.md)，包
 
 旧笔记导入保留 standard 兼容，新运行默认 normalize，在 P0 选择 consolidate 可按问题整合。每个候选组以来源路径和内容指纹标识。P2 绑定提案和证据，P3 逐组保存映射、草稿、差异及审阅记录，P5 再次核对原件。程序只能识别词项线索和结构问题，主 Agent 逐组核实语义。新学习运行用 learning_review 标记开启独立的 P5 验收，未标记的历史运行保持原契约。
 
-`src/study_paths.py` 统一解析个人路径，供工作流、经验 Hook、审计、检索与采集共用。`study:init` 创建仓库外数据目录，`study:update` 从 origin 稳定标签预检并快进 main。见[分发约定](../distribution.md)。项目进度与个人笔记的阶段进度分别存放，Git 交接不包含个人工作区。
+`src/study_paths.py` 统一解析个人路径，供工作流、经验 Hook、审计、检索与采集共用。Study-Notes 保留仓库内工作区与经验。独立版用 `study:init` 创建仓库外数据目录，并在本机记录初始摘要。见[分发约定](../distribution.md)。
 
 ## 运行环境与分发
 
 `src/cli.mjs` 和 `src/runtime.mjs` 统一探测 Python 版本、设置 UTF-8 并调用本地 Rulesync。`study:doctor` 在数据盘用临时目录实测文件锁及硬链接，`study:init` 在安装前运行诊断。`src/research/environment.py` 区分 Windows、Unix 虚拟环境路径与 Conda。磁盘使用本机路径，Markdown 引用及计划内的相对文件名使用 `/`。
 
 `study:export` 按允许清单读取已提交版本，交接历史替换为公共模板。生产分发沿用独立公开仓库的历史。Rulesync 的版本升级、扩展和回退策略见[维护者指南](../distribution.md)。
+
+### 模板更新与恢复
+
+Study-Notes 用 `tools/study-system.commit` 记录集成基线。手动运行 `study:update` 时，`src/updates/cli.py` 只读查询上游 main，报告提交号及差异链接。独立发行快照不包含该文件，按以下流程更新。
+
+`src/updates/releases.py` 从独立发布仓库的已审阅提交生成 ZIP 和清单。客户端只读取正式稳定版，逐项验证附件和标签。`plan.py` 按安装路径隔离预览和官方原文，`merge.py` 比对原版、本地和目标版本。预览编号关联实际候选内容及本地状态。
+
+`cli.py` 提供交互和 JSON 入口。`apply.py` 在安装锁下复查预览、试装、备份并验证结果。合格的官方克隆快进，其他安装按清单写入。恢复按文件复查后续修改。`adopt.py` 将缺少可信原版或配置的旧安装接入独立副本，保留工作区绑定。
 
 ## 扩展与验证
 
