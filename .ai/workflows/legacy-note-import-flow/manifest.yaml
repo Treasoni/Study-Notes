@@ -1,0 +1,26 @@
+apiVersion: agent-platform/v1
+kind: Workflow
+metadata:
+  name: legacy-note-import-flow
+  version: 2.2.0
+  description: "Import, normalize, consolidate and optionally refresh legacy notes in recoverable batches."
+spec:
+  entrypoint: workflow.md
+  capabilities:
+    - notes.migrate
+    - notes.consolidate
+    - workflow.notes.legacy-import
+  permissions:
+    filesystem: write
+    network: allow
+    subprocess: allow
+    git: none
+  dependsOn:
+    - Skill/legacy-note-importer
+    - Skill/note-beautifier
+    - Skill/note-updater
+    - Skill/moc-organizer
+    - Skill/workflow-orchestrator
+  lifecycle:
+    discoverable: true
+    deprecated: false

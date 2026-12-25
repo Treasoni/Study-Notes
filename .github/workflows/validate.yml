@@ -1,0 +1,67 @@
+name: Validate Study System
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/Icon*
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: npm
+      - name: Install optional Unix maintenance tools
+        if: runner.os == 'Linux'
+        run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
+      - name: Install optional macOS maintenance tools
+        if: runner.os == 'macOS'
+        run: command -v rg || brew install ripgrep
+      - name: Check native Windows shell before dependency installation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: npm run study:doctor -- --json
+      - name: Check native Unix environment before dependency installation
+        if: runner.os != 'Windows'
+        run: npm run study:doctor -- --json
+      - name: Generate local agent files from a clean checkout
+        run: npm run ai:setup
+      - name: Reject stale source indexes and entry points
+        run: git diff --exit-code -- .ai AGENTS.md CLAUDE.md
+      - name: Run repository validation
+        run: npm test
+      - name: Verify the integrated workspace
+        run: npm run notes:verify
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check all tracked files, including archived research
+        run: npm run audit:project
+      - name: Audit history for previously exposed credentials
+        if: always()
+        run: npm run audit:history

@@ -1,0 +1,29 @@
+apiVersion: agent-platform/v1
+discovery:
+  kindDirectories:
+    Workflow: .ai/workflows
+    Skill: .ai/skills
+    Subagent: .ai/subagents
+    Hook: .ai/hooks
+policy:
+  hooksConfig: .codex/hooks.json
+  sessionEndConfig: .claude/settings.json
+  allowedPermissions:
+    filesystem:
+      - none
+      - read
+      - write
+    network:
+      - none
+      - allow
+    subprocess:
+      - none
+      - allow
+    git:
+      - none
+      - read
+      - write
+  hookEvents:
+    - SessionStart
+    - SessionEnd
+    - Stop

@@ -1,0 +1,21 @@
+apiVersion: agent-platform/v1
+kind: Skill
+metadata:
+  name: research-planner
+  version: 1.2.1
+  description: "Start or resume a learning note and clarify the research plan."
+spec:
+  entrypoint: SKILL.md
+  capabilities:
+    - notes.start
+    - research.plan
+  permissions:
+    filesystem: write
+    network: none
+    subprocess: allow
+    git: none
+  dependsOn:
+    - Skill/workflow-orchestrator
+  lifecycle:
+    discoverable: true
+    deprecated: false

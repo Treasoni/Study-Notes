@@ -6,7 +6,7 @@ tags:
   - Hermes
   - Docker
 created: 2026-08-28
-updated: 2026-08-29
+updated: 2026-10-24
 status: 完成
 source_project: hermes-docker-deploy
 ---
@@ -143,6 +143,44 @@ services:
 
 [!tip] 大白话：为什么容器可以随便删
 容器是**临时工**，干完活就换人，什么都不带走；`~/.hermes` 是**公司档案柜**，聊天记录、记忆、配置全锁在里面。辞退临时工（删容器）不影响档案柜，换个新临时工（新容器）照样上班。
+
+### `/opt/data` 不是"项目根"：个人助手的资料放哪
+
+个人助手场景最容易混淆的一点：`/opt/data` 是 **Hermes 的数据根（`HERMES_HOME`）**，不是某个代码项目的根目录。官方对它的定义是"所有可变 Hermes 状态的唯一来源"——config、`.env`、profiles、skills、memories、sessions、logs，**以及你交给 agent 管理的其他文件**，都放在这里 [D1 §持久化卷](https://hermes-agent.nousresearch.com/docs/user-guide/docker)。
+
+所以给自己配一个单人助手时，不必再造"项目目录"，直接在工作区里分资料区即可：
+
+```text
+~/.hermes/                     容器内 /opt/data/
+├── SOUL.md                    助手人设
+├── config.yaml
+├── .env
+├── memories/                  MEMORY.md / USER.md
+├── skills/                    个人技能
+└── workspace/                 个人资料区（新建）
+    ├── AGENTS.md              （可选）目录约定
+    ├── 资料/
+    ├── 收件箱/
+    └── 输出/
+```
+
+两个关键点：
+
+1. **不需要额外挂载**：`~/.hermes/workspace/` 在容器内就是 `/opt/data/workspace/`，天然落在 `HERMES_WRITE_SAFE_ROOT=/opt/data` 范围内，`write_file` / `patch` 不会被写安全根拦下。
+2. **让 gateway 从工作区启动**：gateway 的工作目录由 `config.yaml` 的 `terminal.cwd` 决定；未设置时用 home 目录（容器内是 `/opt/data/home`）。加一行即可：
+
+```yaml
+# ~/.hermes/config.yaml
+terminal:
+  cwd: /opt/data/workspace
+```
+
+这不是 compose 的 `working_dir`：后者管容器主进程，官方文档对 Docker 场景的工作目录默认值写的是"容器内用户 home"；CLI 会话则始终用启动 `docker run` 时所在的目录（可用 `-w` 指定）[官方 Configuration §Working Directory](https://hermes-agent.nousresearch.com/docs/user-guide/configuration#working-directory)。
+
+如果你希望资料与配置分开备份，也可以把宿主机目录挂到 `/opt/data/workspace`（嵌套挂载）。但**不要挂到 `/workspace` 就结束**——那不在 `HERMES_WRITE_SAFE_ROOT=/opt/data` 里，写文件会报 `outside HERMES_WRITE_SAFE_ROOT`；确需多个目录时，把前缀用 `:` 连起来一起列进该变量。
+
+> [!tip] 大白话
+> `/opt/data` 是 Hermes 的"员工工位 + 档案柜"，不是"某个项目的工地"。个人助手没必要给每份资料建一个项目，在工位下面分几个抽屉（`资料/`、`收件箱/`、`输出/`）就够了。只有涉及代码仓库、要按目录加载 `AGENTS.md` 时，才需要真正的"项目根"。
 
 ### environment：开关与密钥
 

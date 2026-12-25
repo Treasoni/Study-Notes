@@ -284,7 +284,7 @@ echo "sk-ant-你的API密钥"
 > - 删除 `~/.claude.json` 中的 `oauthAccount` 条目
 > - 嫌写脚本麻烦，直接用下面的「方式二」env 字段，纯 JSON 一步到位
 
-### 方式二：env 字段（走第三方 API，无需命令行）⭐ 最常用
+se### 方式二：env 字段（走第三方 API，无需命令行）⭐ 最常用
 
 不用每次 export，直接在 `~/.claude/settings.json` 的 `env` 字段配好就行。settings 文件里的 `env` **会覆盖** shell 里 export 的同名变量。
 

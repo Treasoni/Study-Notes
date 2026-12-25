@@ -1,0 +1,2069 @@
+{
+  "documents": [
+    {
+      "name": "修复稿·AI 助手辅助视频剪辑的方法与工作流.md",
+      "source": "workspace/ai-assisted-video-editing/output/final_note.md"
+    },
+    {
+      "name": "CDN 拯救被墙节点.md",
+      "source": "workspace/vps-node-cdn-rescue/output/final_note.md"
+    },
+    {
+      "name": "Codex 完整配置体系 —— 与 Claude Code 对照.md",
+      "source": "workspace/codex-config/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Debian 最小化安装后 sudo 权限配置.md",
+      "source": "workspace/debian-practice/output/final_note.md"
+    },
+    {
+      "name": "Debian 系统安装教程.md",
+      "source": "workspace/debian系统安装教程/output/final_note.md"
+    },
+    {
+      "name": "DeepSeek-Harness Agent Preset 实操：选、换、造.md",
+      "source": "workspace/deepseek-harness-agent-preset/output/final_note.md"
+    },
+    {
+      "name": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "source": "workspace/deepseek-harness-system-prompt-plugin/output/final_note.md"
+    },
+    {
+      "name": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "source": "workspace/deepseek-harness-plugin-from-scratch/output/final_note.md"
+    },
+    {
+      "name": "DeepSeek-Harness 插件实战 · 从脚手架到打包发布.md",
+      "source": "workspace/deepseek-harness-plugin-workshop/output/final_note.md"
+    },
+    {
+      "name": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "source": "workspace/deepseek-harness-config-guide/output/final_note.md"
+    },
+    {
+      "name": "Docker 与 Docker Compose 命令的使用.md",
+      "source": "workspace/docker-compose-commands/output/final_note.md"
+    },
+    {
+      "name": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "source": "workspace/docker-compose-linux-install/output/final_note.md"
+    },
+    {
+      "name": "Docker 部署 Home Assistant 完全指南：HACS、国内稳定运行与 Addon 实战.md",
+      "source": "workspace/docker-ha-tutorial/output/final_note.md"
+    },
+    {
+      "name": "Docker容器服务访问宿主机文件.md",
+      "source": "workspace/docker-container-host-file-access/output/final_note.md"
+    },
+    {
+      "name": "GHCR 推送镜像权限配置.md",
+      "source": "workspace/ghcr-push-permission/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Git 安装配置教程.md",
+      "source": "workspace/git安装配置教程/output/final_note.md"
+    },
+    {
+      "name": "GitHub 国内网络连接超时解决方案.md",
+      "source": "workspace/github-network-timeout-solution/output/final_note.md"
+    },
+    {
+      "name": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "source": "workspace/deeptutor/output/final_note.md"
+    },
+    {
+      "name": "Hermes Agent（Nous Research）上手实战.md",
+      "source": "workspace/hermes-agent/output/final_note.md"
+    },
+    {
+      "name": "Hermes 规则配置实战指南.md",
+      "source": "workspace/hermes-rules-config/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Home Assistant 三种部署方式对比与选型.md",
+      "source": "workspace/home-assistant-deployment-methods/output/final_note.md"
+    },
+    {
+      "name": "ISO 与 IMG 镜像烧录-写盘方法对比.md",
+      "source": "workspace/iso-img-flash-comparison/output/final_note.md"
+    },
+    {
+      "name": "Jev 决策模型：从概念到一次真实调用.md",
+      "source": "workspace/jev-decision-model/output/final_note.md"
+    },
+    {
+      "name": "修复稿·LLM 提示词缓存优化策略.md",
+      "source": "workspace/llm-提示词缓存优化策略/output/final_note.md"
+    },
+    {
+      "name": "Linux 常用命令实战手册.md",
+      "source": "workspace/linux-commands/output/final_note.md"
+    },
+    {
+      "name": "Linux 网络信息获取与概念.md",
+      "source": "workspace/linux-network-info-concepts/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "source": "workspace/matt-pocock-skills/output/final_note.md"
+    },
+    {
+      "name": "修复稿·ModelScope 模型文件类型.md",
+      "source": "workspace/modelscope-model-file-types/output/final_note.md"
+    },
+    {
+      "name": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "source": "workspace/modelscope-ollama-claude-code/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Node.js 基础概念零基础入门.md",
+      "source": "workspace/nodejs-ai-application/output/final_note.md"
+    },
+    {
+      "name": "Ollama 使用文档.md",
+      "source": "workspace/ollama-usage/output/final_note.md"
+    },
+    {
+      "name": "REA 学习笔记：零基础上手「把软件拆开看清楚」.md",
+      "source": "workspace/rea-reverse-engineering/output/final_note.md"
+    },
+    {
+      "name": "SearXNG 自托管与 Hermes 接入.md",
+      "source": "workspace/searxng-hermes/output/final_note.md"
+    },
+    {
+      "name": "Superpowers Agentic Skills Framework — 从源码学习搭建 Agent 框架.md",
+      "source": "workspace/superpowers/output/final_note.md"
+    },
+    {
+      "name": "TCP 协议基础：从心智模型到动手排查.md",
+      "source": "workspace/tcp-protocol/output/final_note.md"
+    },
+    {
+      "name": "Tailscale 使用教程.md",
+      "source": "workspace/tailscale-usage/output/final_note.md"
+    },
+    {
+      "name": "VPS 自建节点零基础全流程（面板流）.md",
+      "source": "workspace/vps-node-panel-tutorial/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Ventoy 多系统启动U盘实战指南.md",
+      "source": "workspace/ventoy-usage/output/final_note.md"
+    },
+    {
+      "name": "修复稿·Windows 文件系统、注册表与 PowerShell.md",
+      "source": "workspace/windows-file-system-registry-powershell/output/final_note.md"
+    },
+    {
+      "name": "修复稿·_part02.md",
+      "source": null
+    },
+    {
+      "name": "修复稿·_part03.md",
+      "source": null
+    },
+    {
+      "name": "修复稿·_part04.md",
+      "source": null
+    },
+    {
+      "name": "fnOS Docker 部署 Tailscale 子网路由器（Subnet Router）实战教程.md",
+      "source": "workspace/tailscale-subnet-router-fnos/output/final_note.md"
+    },
+    {
+      "name": "修复稿·git branch 与 worktree 实战指南.md",
+      "source": "workspace/git-branch-worktree/output/final_note.md"
+    },
+    {
+      "name": "修复稿·social-auto-upload 配置与使用指南.md",
+      "source": "workspace/social-auto-upload/output/final_note.md"
+    },
+    {
+      "name": "stremio-web 实战：从 1080p 采集源到 4K-Remux Debrid 观影路线.md",
+      "source": "workspace/stremio-web/output/final_note.md"
+    },
+    {
+      "name": "uv 常用命令速查手册.md",
+      "source": "workspace/uv-common-commands/output/final_note.md"
+    },
+    {
+      "name": "从零开发 Home Assistant 自定义集成（custom integration）.md",
+      "source": "workspace/home-assistant-integration/output/final_note.md"
+    },
+    {
+      "name": "从零搭建 DeepSeek-Harness 工程：项目脚手架与 skills-hooks-subagents-rules-AGENTS 配置实战.md",
+      "source": "workspace/harness-project-setup/output/final_note.md"
+    },
+    {
+      "name": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "source": "workspace/output/final_note.md"
+    },
+    {
+      "name": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "source": "workspace/matt-pocock-skills-usage-guide/output/final_note.md"
+    },
+    {
+      "name": "修复稿·内网穿透带宽性能分析.md",
+      "source": "workspace/intranet-penetration-bandwidth/output/final_note.md"
+    },
+    {
+      "name": "厚浪镜像（HLmirror）使用指南 —— 从机制到实操.md",
+      "source": "workspace/houlang-mirror-usage/output/final_note.md"
+    },
+    {
+      "name": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "source": "workspace/ubuntu-server-proxy-docker/output/final_note.md"
+    },
+    {
+      "name": "在飞牛 fnOS 上搭建 nastool 家庭影院（MoviePilot V3 + 不依赖 PT 的备选路）.md",
+      "source": "workspace/nastool-fnos-deploy/output/final_note.md"
+    },
+    {
+      "name": "域名概念入门：零基础搞懂域名与 DNS.md",
+      "source": "workspace/domain-name-concepts/output/final_note.md"
+    },
+    {
+      "name": "基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统（实战构建指南）.md",
+      "source": "workspace/ai-smart-home-system/output/final_note.md"
+    },
+    {
+      "name": "如何使用 Music Tag Web（自托管音乐标签编辑器）.md",
+      "source": "workspace/music-tag-web/output/final_note.md"
+    },
+    {
+      "name": "如何写 subagent（DeepSeek-Harness）.md",
+      "source": "workspace/deepseek-harness-subagent/output/final_note.md"
+    },
+    {
+      "name": "如何把影视网站导入到本地部署的 lunatv.md",
+      "source": "workspace/lunatv-import-sites/output/final_note.md"
+    },
+    {
+      "name": "如何用 uv 配置 Python 虚拟环境.md",
+      "source": "workspace/uv-python-virtualenv/output/final_note.md"
+    },
+    {
+      "name": "修复稿·如何用好 nature-skills（Codex 上手实战指南）.md",
+      "source": "workspace/nature-skills-usage/output/final_note.md"
+    },
+    {
+      "name": "小雅 fnOS 单容器部署（合并件）.md",
+      "source": "workspace/xiaoya-fnos-deploy/output/final_note.md"
+    },
+    {
+      "name": "把 SMB-CIFS 共享文件夹挂载到 Linux 服务器.md",
+      "source": "workspace/smb-cifs-mount-linux/output/final_note.md"
+    },
+    {
+      "name": "搭建并学会使用 AI API 中转站（new-api）.md",
+      "source": "workspace/new-api-relay-station/output/final_note.md"
+    },
+    {
+      "name": "修复稿·旁路由进阶使用详解.md",
+      "source": "workspace/bypass-router-advanced/output/final_note.md"
+    },
+    {
+      "name": "显存（VRAM）与本地部署大模型：本地跑大模型先搞懂显存.md",
+      "source": "workspace/vram-local-llm-deployment/output/final_note.md"
+    },
+    {
+      "name": "用 HAOS 上的 Tailscale 插件打通内网穿透与子路由（同网段 192.168.1.0-24 实战）.md",
+      "source": "workspace/haos-tailscale-subnet-router/output/final_note.md"
+    },
+    {
+      "name": "用 Hermes Agent 控制 Home Assistant：能力地图与实现路线.md",
+      "source": "workspace/hermes-home-assistant/output/final_note.md"
+    },
+    {
+      "name": "修复稿·用 academic-research-skills + nature-skills 完成软件类毕业设计（实操指南）.md",
+      "source": "workspace/academic-research-skills-graduation-guide/output/final_note.md"
+    },
+    {
+      "name": "修复稿·用命令文件下载（Linux-macOS）.md",
+      "source": "workspace/command-file-download/output/final_note.md"
+    },
+    {
+      "name": "第 1 章：什么叫 AI 破甲——定义、边界与三个近邻.md",
+      "source": "workspace/ai-jailbreak/output/final_note.md"
+    },
+    {
+      "name": "修复稿·经营小红书和抖音的开源项目与工具盘点.md",
+      "source": "workspace/xiaohongshu-douyin-tools/output/final_note.md"
+    },
+    {
+      "name": "修复稿·网盘影视播放与本地存储的取舍.md",
+      "source": "workspace/netdisk-streaming-vs-local/output/final_note.md"
+    },
+    {
+      "name": "自建代理节点：概念入门到上手实战.md",
+      "source": "workspace/self-hosted-proxy-node/output/final_note.md"
+    },
+    {
+      "name": "自托管 AI Agent 平台选型（Octop - OpenClaw - Hermes）.md",
+      "source": "workspace/ai-agent-platform-selection/output/final_note.md"
+    },
+    {
+      "name": "虚拟机固件选择 —— BIOS(Legacy-SeaBIOS) vs UEFI(OVMF-EFI).md",
+      "source": "workspace/vm-bios-uefi/output/final_note.md"
+    },
+    {
+      "name": "修复稿·虚拟机的概念和使用.md",
+      "source": "workspace/虚拟机的概念和使用/output/final_note.md"
+    },
+    {
+      "name": "部署 HAOS 详细教程：国内源 + 稳定运行.md",
+      "source": "workspace/haos-deploy-tutorial/output/final_note.md"
+    },
+    {
+      "name": "配置和使用 opencode：从 Claude Code 迁移到 opencode 实战指南.md",
+      "source": "workspace/opencode-config-and-usage/output/final_note.md"
+    },
+    {
+      "name": "飞牛上安装配置 iStoreOS（软路由）.md",
+      "source": "workspace/fnos-istoreos-install/output/final_note.md"
+    }
+  ],
+  "groups": [
+    {
+      "file": "Docker 与 Docker Compose 命令的使用.md",
+      "label": "Docker网络结构详解",
+      "lines": [
+        843
+      ],
+      "target": "workspace/update-docker/updates/network/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 命令的使用.md",
+      "label": "docker里的GID和UID",
+      "lines": [
+        252,
+        776
+      ],
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "label": "docker/DockerDesktop镜像加速器配置",
+      "lines": [
+        884
+      ],
+      "target": "workspace/update-docker/updates/mirror-config/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "label": "docker/Windows-DockerDesktop安装指南-国内网络版",
+      "lines": [
+        1540
+      ],
+      "target": "workspace/update-docker/updates/windows-install/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "label": "docker/镜像加速器vs代理-概念对比",
+      "lines": [
+        875,
+        1488,
+        1540
+      ],
+      "target": "workspace/update-docker/updates/compare/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker容器服务访问宿主机文件.md",
+      "label": "Docker MOC",
+      "lines": [
+        575
+      ],
+      "target": "workspace/update-docker/updates/docker-moc/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker容器服务访问宿主机文件.md",
+      "label": "docker里的GID和UID",
+      "lines": [
+        242,
+        573
+      ],
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "Agent",
+      "lines": [
+        42,
+        640,
+        670,
+        856
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "anchor": "6.1 Agent-Native 架构重写：为什么是\"单一 Agent 循环\""
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "Claude Code",
+      "lines": [
+        760
+      ],
+      "target": "AI学习/Claude Code 教程/Claude Code MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "Docker",
+      "lines": [
+        132,
+        138,
+        1037,
+        1115
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/Docker 与 Docker Compose 命令的使用.md",
+      "anchor": "第 1 章：初识 Docker：镜像与容器"
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "GraphRAG",
+      "lines": [
+        614,
+        951
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "anchor": "3.1.2 引擎与解析器：LlamaIndex 默认、PageIndex/GraphRAG/LightRAG 等；MinerU/Docling/markitdown 等解析器"
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "LlamaIndex",
+      "lines": [
+        491,
+        605,
+        614
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "anchor": "3.1.2 引擎与解析器：LlamaIndex 默认、PageIndex/GraphRAG/LightRAG 等；MinerU/Docling/markitdown 等解析器"
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "Ollama",
+      "lines": [
+        138,
+        298,
+        427,
+        1115
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/Ollama 使用文档.md",
+      "anchor": "第一章：Ollama 是什么 & 为什么用"
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "label": "RAG",
+      "lines": [
+        114,
+        275,
+        338,
+        454,
+        649,
+        726,
+        950
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "anchor": "6.3 多引擎 RAG：为什么不是一套检索打天下"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Agent Skill",
+      "lines": [
+        30
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "第 1 章：项目概览与设计哲学"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Bucketed Curation",
+      "lines": [
+        73,
+        122
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "2.1 Bucketed Curation 的核心思想"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Cognitive Load",
+      "lines": [
+        70,
+        245,
+        1021
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "3.3 认知负载 vs 上下文负载"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Completion Criterion",
+      "lines": [
+        1024
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "4.3 Completion Criterion（完成标准）"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Context Load",
+      "lines": [
+        71,
+        247,
+        1020
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "3.3 认知负载 vs 上下文负载"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Grilling",
+      "lines": [
+        502,
+        997
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "5.2 Grilling 核心原语详解"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Handoff",
+      "lines": [
+        584,
+        588,
+        1028
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "6.2 Handoff 机制详解"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Leading Word",
+      "lines": [
+        88,
+        364,
+        1022
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "4.4 Leading Words（引导词）"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Model-invoked",
+      "lines": [
+        207,
+        783
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "3.1 核心二分法"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "No-Op Test",
+      "lines": [
+        96,
+        406,
+        1026
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "4.6 六种失败模式"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Predictability",
+      "lines": [
+        72,
+        290,
+        1019
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "4.1 核心美德：可预测性"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Premature Completion",
+      "lines": [
+        338,
+        402,
+        1025
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "4.6 六种失败模式"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Progressive Disclosure",
+      "lines": [
+        801,
+        1023
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "Progressive Disclosure（渐进式披露）"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "Router",
+      "lines": [
+        245,
+        269
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "3.5 Router 模式"
+    },
+    {
+      "file": "修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "label": "User-invoked",
+      "lines": [
+        207,
+        783
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "3.1 核心二分法"
+    },
+    {
+      "file": "修复稿·ModelScope 模型文件类型.md",
+      "label": "GGUF",
+      "lines": [
+        219
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·ModelScope 模型文件类型.md",
+      "anchor": "2.4 GGUF — 本地推理的单文件事实标准"
+    },
+    {
+      "file": "修复稿·ModelScope 模型文件类型.md",
+      "label": "safetensors",
+      "lines": [
+        195
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·ModelScope 模型文件类型.md",
+      "anchor": "2.2 safetensors — 现代事实标准"
+    },
+    {
+      "file": "修复稿·ModelScope 模型文件类型.md",
+      "label": "量化",
+      "lines": [
+        262
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·ModelScope 模型文件类型.md",
+      "anchor": "2.6 量化入门：为什么 GGUF 默认带量化档"
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "label": "Docker MOC",
+      "lines": [
+        50
+      ],
+      "target": "workspace/update-docker/updates/docker-moc/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "label": "Docker网络结构详解",
+      "lines": [
+        47
+      ],
+      "target": "workspace/update-docker/updates/network/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "label": "docker容器如何更新",
+      "lines": [
+        49,
+        1762
+      ],
+      "target": "workspace/update-docker/updates/container-update/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "label": "docker里的GID和UID",
+      "lines": [
+        48,
+        562
+      ],
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "label": "ADR",
+      "lines": [
+        214,
+        328,
+        514,
+        625,
+        641,
+        783,
+        803,
+        964,
+        1284,
+        1293
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "2.4 ADR 目录"
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "label": "Agent Skill",
+      "lines": [
+        792,
+        878,
+        1188
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "第 1 章：项目概览与设计哲学"
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "label": "Agent Skills",
+      "lines": [
+        194
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "第 1 章：项目概览与设计哲学"
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "label": "CONTEXT.md",
+      "lines": [
+        205,
+        327,
+        514,
+        625,
+        640,
+        783,
+        802,
+        821,
+        911,
+        941,
+        964,
+        1137,
+        1180
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "CONTEXT.md（没有独立的文件，但概念贯穿）"
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "label": "Grilling",
+      "lines": [
+        524
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "5.2 Grilling 核心原语详解"
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "label": "Handoff",
+      "lines": [
+        1039
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·Matt Pocock Skills — Agent 框架设计深度解析.md",
+      "anchor": "6.2 Handoff 机制详解"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "CGNAT",
+      "lines": [
+        268,
+        511,
+        517
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "坑 1：打洞失败自动回退中继，带宽断崖"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "DERP",
+      "lines": [
+        262,
+        542
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/Tailscale 使用教程.md",
+      "anchor": "4.2 打洞机制与 DERP 回退"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "MTU",
+      "lines": [
+        565
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/Linux 网络信息获取与概念.md",
+      "anchor": "1.3 MTU：一个以太网帧能装多少数据"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "Mbps",
+      "lines": [
+        30
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "1.2 理解 Mbps：带宽、吞吐量、上行与下行"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "Moon",
+      "lines": [
+        560
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "5.3 进阶方向"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "NAS",
+      "lines": [
+        171
+      ],
+      "target": "硬盘教程和NAS硬盘知识讲解.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "NAT 打洞",
+      "lines": [
+        36,
+        511
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/Tailscale 使用教程.md",
+      "anchor": "4.2 打洞机制与 DERP 回退"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "P2P",
+      "lines": [
+        30,
+        258,
+        511
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "1.1 两类架构决定带宽来源"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "QoS",
+      "lines": [
+        535
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "坑 4：商业套餐的\"带宽\"≠实际吞吐"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "上行带宽",
+      "lines": [
+        30,
+        524
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "坑 2：家庭宽带上行被限，穿透流量全堵在上行"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "中继",
+      "lines": [
+        30,
+        548
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "3.2 直连与中继：带宽来源完全不同"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "共享带宽",
+      "lines": [
+        535
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "坑 4：商业套餐的\"带宽\"≠实际吞吐"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "吞吐量",
+      "lines": [
+        30,
+        53
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "1.2 理解 Mbps：带宽、吞吐量、上行与下行"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "对称 NAT",
+      "lines": [
+        511
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/Tailscale 使用教程.md",
+      "anchor": "4.2 打洞机制与 DERP 回退"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "带宽",
+      "lines": [
+        30,
+        52,
+        102
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "1.2 理解 Mbps：带宽、吞吐量、上行与下行"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "延迟",
+      "lines": [
+        203
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "2.6 别忘了延迟：带宽够 ≠ 体验好"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "码率",
+      "lines": [
+        126
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "2.1 各场景带宽需求总表"
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "label": "远程桌面",
+      "lines": [
+        110
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/修复稿·内网穿透带宽性能分析.md",
+      "anchor": "2.1 各场景带宽需求总表"
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "label": "docker/docker进行代理",
+      "lines": [
+        105,
+        912
+      ],
+      "target": "workspace/update-docker/updates/proxy/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "label": "docker/镜像加速器vs代理-概念对比",
+      "lines": [
+        106
+      ],
+      "target": "workspace/update-docker/updates/compare/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "label": "docker进行代理",
+      "lines": [
+        939
+      ],
+      "target": "workspace/update-docker/updates/proxy/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "搭建并学会使用 AI API 中转站（new-api）.md",
+      "label": "docker/docker容器如何更新",
+      "lines": [
+        802
+      ],
+      "target": "workspace/update-docker/updates/container-update/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "部署 HAOS 详细教程：国内源 + 稳定运行.md",
+      "label": "HAOS",
+      "lines": [
+        14,
+        36,
+        103,
+        216,
+        422,
+        440,
+        636,
+        829,
+        895,
+        992,
+        999,
+        1015,
+        1037,
+        1078
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/部署 HAOS 详细教程：国内源 + 稳定运行.md",
+      "anchor": "1.2 双路线总览与本文定位"
+    },
+    {
+      "file": "部署 HAOS 详细教程：国内源 + 稳定运行.md",
+      "label": "HAOS-CN",
+      "lines": [
+        14,
+        43,
+        62,
+        88,
+        485,
+        602,
+        627,
+        636,
+        770,
+        818,
+        1108
+      ],
+      "target": "workspace/import-study-notes/output/修复稿/部署 HAOS 详细教程：国内源 + 稳定运行.md",
+      "anchor": "第五章：HAOS-CN 极速版——一键国内化替代方案"
+    }
+  ],
+  "links": [
+    {
+      "file": "DeepSeek-Harness Agent Preset 实操：选、换、造.md",
+      "line": 14,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness Agent Preset 实操：选、换、造.md",
+      "line": 236,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness Agent Preset 实操：选、换、造.md",
+      "line": 236,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 14,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 16,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/12-实战-写自己的AgentPreset.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 24,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 54,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 242,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/12-实战-写自己的AgentPreset.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 244,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 244,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/12-实战-写自己的AgentPreset.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness system-prompt 插件实战：代码级加人格与指令.md",
+      "line": 250,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 56,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 65,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 207,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 常见坑与速查.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 228,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 423,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 536,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 557,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 常见坑与速查.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 595,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 809,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 常见坑与速查.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 1007,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 从零写插件：空目录手写全文件.md",
+      "line": 1112,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 插件实战 · 从脚手架到打包发布.md",
+      "line": 14,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 与ClaudeCode对照迁移.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 插件实战 · 从脚手架到打包发布.md",
+      "line": 16,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 安装与快速上手.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 插件实战 · 从脚手架到打包发布.md",
+      "line": 16,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 插件实战 · 从脚手架到打包发布.md",
+      "line": 16,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "line": 97,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "line": 130,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "line": 212,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "line": 212,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 与ClaudeCode对照迁移.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "line": 212,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "DeepSeek-Harness 配置实战：像 Claude Code 一样接入 skills-hooks-mcp-rules.md",
+      "line": 212,
+      "target": "AI学习/Claude Code 教程/Claude Code MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 命令的使用.md",
+      "line": 252,
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 命令的使用.md",
+      "line": 776,
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 命令的使用.md",
+      "line": 843,
+      "target": "workspace/update-docker/updates/network/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "line": 875,
+      "target": "workspace/update-docker/updates/compare/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "line": 884,
+      "target": "workspace/update-docker/updates/mirror-config/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "line": 1488,
+      "target": "workspace/update-docker/updates/compare/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "line": 1540,
+      "target": "workspace/update-docker/updates/windows-install/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 与 Docker Compose 安装（国内环境）.md",
+      "line": 1540,
+      "target": "workspace/update-docker/updates/compare/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker 部署 Home Assistant 完全指南：HACS、国内稳定运行与 Addon 实战.md",
+      "line": 408,
+      "target": "workspace/docker-ha-tutorial/02_deep_research.md",
+      "anchor": "1. HACS 是什么 + 官方脚本做了什么"
+    },
+    {
+      "file": "Docker 部署 Home Assistant 完全指南：HACS、国内稳定运行与 Addon 实战.md",
+      "line": 428,
+      "target": "workspace/docker-ha-tutorial/02_deep_research.md",
+      "anchor": "2. Docker 三种安装路径"
+    },
+    {
+      "file": "Docker 部署 Home Assistant 完全指南：HACS、国内稳定运行与 Addon 实战.md",
+      "line": 494,
+      "target": "workspace/docker-ha-tutorial/02_deep_research.md",
+      "anchor": "3. 国内加速方案（截至 2026）"
+    },
+    {
+      "file": "Docker 部署 Home Assistant 完全指南：HACS、国内稳定运行与 Addon 实战.md",
+      "line": 501,
+      "target": "workspace/docker-ha-tutorial/02_deep_research.md",
+      "anchor": "6. 国内高频坑"
+    },
+    {
+      "file": "Docker容器服务访问宿主机文件.md",
+      "line": 242,
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker容器服务访问宿主机文件.md",
+      "line": 573,
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "Docker容器服务访问宿主机文件.md",
+      "line": 575,
+      "target": "workspace/update-docker/updates/docker-moc/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 15,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 35,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 38,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 262,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 309,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 432,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 469,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 586,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 588,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·Git 安装配置教程.md",
+      "line": 600,
+      "target": "Git/Git 入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "HKUDS DeepTutor —— Agent-Native 终身个性化学习工作区.md",
+      "line": 760,
+      "target": "AI学习/Claude Code 教程/Claude Code MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "Hermes Agent（Nous Research）上手实战.md",
+      "line": 34,
+      "target": "AI学习/04-项目实践/openclaw/入门层/OpenClaw核心概念.md",
+      "anchor": ""
+    },
+    {
+      "file": "Hermes Agent（Nous Research）上手实战.md",
+      "line": 326,
+      "target": "AI学习/01-基础概念/Skills 是什么.md",
+      "anchor": ""
+    },
+    {
+      "file": "Hermes Agent（Nous Research）上手实战.md",
+      "line": 528,
+      "target": "AI学习/01-基础概念/SubAgent子代理.md",
+      "anchor": ""
+    },
+    {
+      "file": "Hermes Agent（Nous Research）上手实战.md",
+      "line": 581,
+      "target": "AI学习/01-基础概念/MCP协议.md",
+      "anchor": ""
+    },
+    {
+      "file": "ISO 与 IMG 镜像烧录-写盘方法对比.md",
+      "line": 30,
+      "target": "虚拟机/iso和img.md",
+      "anchor": ""
+    },
+    {
+      "file": "ISO 与 IMG 镜像烧录-写盘方法对比.md",
+      "line": 93,
+      "target": "虚拟机/iso和img.md",
+      "anchor": ""
+    },
+    {
+      "file": "ISO 与 IMG 镜像烧录-写盘方法对比.md",
+      "line": 493,
+      "target": "虚拟机/iso和img.md",
+      "anchor": ""
+    },
+    {
+      "file": "ISO 与 IMG 镜像烧录-写盘方法对比.md",
+      "line": 536,
+      "target": "虚拟机/iso和img.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope 模型文件类型.md",
+      "line": 638,
+      "target": "AI学习/03-技术专题/Ollama 使用指南.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "line": 340,
+      "target": "AI学习/Claude Code 教程/01-入门/如何使用Claude code.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "line": 661,
+      "target": "AI学习/Claude Code 教程/01-入门/如何使用Claude code.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "line": 662,
+      "target": "AI学习/Claude Code 教程/02-基础功能/Claude Code 模型与推理设置.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "line": 663,
+      "target": "AI学习/Claude Code 教程/02-基础功能/Claude Code CLI 完整参考.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "line": 664,
+      "target": "AI学习/03-技术专题/Codex手动配置指南.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·ModelScope-Ollama-ClaudeCode部署指南.md",
+      "line": 665,
+      "target": "AI学习/03-技术专题/AI模型对比/GLM系列模型完整对比.md",
+      "anchor": ""
+    },
+    {
+      "file": "VPS 自建节点零基础全流程（面板流）.md",
+      "line": 1033,
+      "target": "自建代理节点/自建代理节点 MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 18,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 28,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 50,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 65,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 109,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 150,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 163,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part02.md",
+      "line": 172,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 34,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 42,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 142,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 229,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 235,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 286,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 302,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 312,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 354,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 380,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 403,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 446,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 488,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 504,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 586,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 614,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part03.md",
+      "line": 641,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 16,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 185,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 245,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 333,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 366,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 369,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 397,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 436,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 440,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 455,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·_part04.md",
+      "line": 469,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "从零搭建 DeepSeek-Harness 工程：项目脚手架与 skills-hooks-subagents-rules-AGENTS 配置实战.md",
+      "line": 618,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness Subagent 教程/README.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "line": 47,
+      "target": "workspace/update-docker/updates/network/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "line": 48,
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "line": 49,
+      "target": "workspace/update-docker/updates/container-update/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "line": 50,
+      "target": "workspace/update-docker/updates/docker-moc/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "line": 562,
+      "target": "workspace/update-docker/updates/gid-uid/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Docker Compose 部署 Misskey：从零跑通到长期维护.md",
+      "line": 1762,
+      "target": "workspace/update-docker/updates/container-update/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "使用 Matt Pocock Skills — 实操使用指南.md",
+      "line": 647,
+      "target": "workspace/matt-pocock-skills/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·内网穿透带宽性能分析.md",
+      "line": 171,
+      "target": "硬盘教程和NAS硬盘知识讲解.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 105,
+      "target": "workspace/update-docker/updates/proxy/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 106,
+      "target": "workspace/update-docker/updates/compare/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 107,
+      "target": "外网如何使用代理进行翻墙.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 319,
+      "target": "外网如何使用代理进行翻墙.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 912,
+      "target": "workspace/update-docker/updates/proxy/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 912,
+      "target": "外网如何使用代理进行翻墙.md",
+      "anchor": ""
+    },
+    {
+      "file": "在 Ubuntu Server 中配置翻墙（代理），并让 Docker 容器和其他应用正常使用.md",
+      "line": 939,
+      "target": "workspace/update-docker/updates/proxy/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "在飞牛 fnOS 上搭建 nastool 家庭影院（MoviePilot V3 + 不依赖 PT 的备选路）.md",
+      "line": 649,
+      "target": "流媒体与影音/小雅 fnOS 单容器部署/小雅 fnOS 单容器部署（总览）.md",
+      "anchor": ""
+    },
+    {
+      "file": "在飞牛 fnOS 上搭建 nastool 家庭影院（MoviePilot V3 + 不依赖 PT 的备选路）.md",
+      "line": 650,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "在飞牛 fnOS 上搭建 nastool 家庭影院（MoviePilot V3 + 不依赖 PT 的备选路）.md",
+      "line": 652,
+      "target": "流媒体与影音/硬件解码vs软件解码.md",
+      "anchor": ""
+    },
+    {
+      "file": "域名概念入门：零基础搞懂域名与 DNS.md",
+      "line": 261,
+      "target": "网络与部署/域名完全上手/域名完全上手.md",
+      "anchor": ""
+    },
+    {
+      "file": "基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统（实战构建指南）.md",
+      "line": 106,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统（实战构建指南）.md",
+      "line": 125,
+      "target": "workspace/ai-smart-home-system/02_deep_research.md",
+      "anchor": ""
+    },
+    {
+      "file": "如何写 subagent（DeepSeek-Harness）.md",
+      "line": 117,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "如何写 subagent（DeepSeek-Harness）.md",
+      "line": 148,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "如何写 subagent（DeepSeek-Harness）.md",
+      "line": 649,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "如何写 subagent（DeepSeek-Harness）.md",
+      "line": 695,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "如何写 subagent（DeepSeek-Harness）.md",
+      "line": 761,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/01-插件开发核心-从apply到system-prompt.md",
+      "anchor": ""
+    },
+    {
+      "file": "如何写 subagent（DeepSeek-Harness）.md",
+      "line": 946,
+      "target": "AI学习/DeepSeek-Harness 教程/DeepSeek-Harness 插件开发教程/02-配置体系-补丁树Profile与bundle.md",
+      "anchor": ""
+    },
+    {
+      "file": "小雅 fnOS 单容器部署（合并件）.md",
+      "line": 82,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "小雅 fnOS 单容器部署（合并件）.md",
+      "line": 216,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "小雅 fnOS 单容器部署（合并件）.md",
+      "line": 229,
+      "target": "流媒体与影音/硬件解码vs软件解码.md",
+      "anchor": ""
+    },
+    {
+      "file": "小雅 fnOS 单容器部署（合并件）.md",
+      "line": 846,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "小雅 fnOS 单容器部署（合并件）.md",
+      "line": 1089,
+      "target": "流媒体与影音/硬件解码vs软件解码.md",
+      "anchor": ""
+    },
+    {
+      "file": "小雅 fnOS 单容器部署（合并件）.md",
+      "line": 1446,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "搭建并学会使用 AI API 中转站（new-api）.md",
+      "line": 802,
+      "target": "workspace/update-docker/updates/container-update/updated_note.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 14,
+      "target": "软路由教程/旁路由原理详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 71,
+      "target": "软路由教程/旁路由原理详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 267,
+      "target": "软路由教程/iStoreOS爬梯配置指南.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 442,
+      "target": "软路由教程/旁路由原理详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 442,
+      "target": "软路由教程/飞牛安装配置iStoreOS旁路由.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 442,
+      "target": "软路由教程/主流软路由系统对比与选择指南.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 599,
+      "target": "软路由教程/主流软路由系统对比与选择指南.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·旁路由进阶使用详解.md",
+      "line": 608,
+      "target": "软路由教程/旁路由原理详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·用命令文件下载（Linux-macOS）.md",
+      "line": 1057,
+      "target": "linux/linux MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·用命令文件下载（Linux-macOS）.md",
+      "line": 1058,
+      "target": "linux/linux常用命令/Linux 网络诊断与排障.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·用命令文件下载（Linux-macOS）.md",
+      "line": 1059,
+      "target": "linux/Ubuntu curl SSL连接问题排查.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·用命令文件下载（Linux-macOS）.md",
+      "line": 1060,
+      "target": "linux/Linux换源.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·用命令文件下载（Linux-macOS）.md",
+      "line": 1061,
+      "target": "Shell脚本入门教程.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·网盘影视播放与本地存储的取舍.md",
+      "line": 54,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·网盘影视播放与本地存储的取舍.md",
+      "line": 54,
+      "target": "流媒体与影音/硬件解码vs软件解码.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·网盘影视播放与本地存储的取舍.md",
+      "line": 147,
+      "target": "流媒体与影音/Strm流文件与302播放详解.md",
+      "anchor": ""
+    },
+    {
+      "file": "自托管 AI Agent 平台选型（Octop - OpenClaw - Hermes）.md",
+      "line": 883,
+      "target": "AI学习/04-项目实践/openclaw/OpenClaw MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "自托管 AI Agent 平台选型（Octop - OpenClaw - Hermes）.md",
+      "line": 884,
+      "target": "AI学习/04-项目实践/openclaw/选型层/OpenClaw与国内仿制品对比.md",
+      "anchor": ""
+    },
+    {
+      "file": "自托管 AI Agent 平台选型（Octop - OpenClaw - Hermes）.md",
+      "line": 885,
+      "target": "AI学习/Hermes Agent/Hermes Agent MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "自托管 AI Agent 平台选型（Octop - OpenClaw - Hermes）.md",
+      "line": 886,
+      "target": "AI学习/00-索引/AI学习 MOC.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·虚拟机的概念和使用.md",
+      "line": 789,
+      "target": "虚拟机/VMware Workstation Player 安装 Windows 虚拟机.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·虚拟机的概念和使用.md",
+      "line": 790,
+      "target": "虚拟机/VMware 启动出现 No Media 报错.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·虚拟机的概念和使用.md",
+      "line": 791,
+      "target": "虚拟机/VMware NAT 模式静态 IP 网关错误排错.md",
+      "anchor": ""
+    },
+    {
+      "file": "修复稿·虚拟机的概念和使用.md",
+      "line": 792,
+      "target": "虚拟机/虚拟网络模式/00_索引.md",
+      "anchor": ""
+    }
+  ],
+  "runs": [
+    {
+      "source": "workspace/workflow-runs/debian系统安装教程.workflow.md",
+      "archive": "debian系统安装教程.workflow.md",
+      "sha256": "da1e5fc78261b6b18cc19fc4342651d3d4c5a35e874f273f3c48810aa3e9374c"
+    },
+    {
+      "source": "workspace/workflow-runs/matt-pocock-skills.workflow.md",
+      "archive": "matt-pocock-skills.workflow.md",
+      "sha256": "1428dd18e9a7c3654813fb9c6bca75e602dc10c87c13b8b52e9160d05492e09b"
+    },
+    {
+      "source": "workspace/workflow-runs/nodejs-ai-application.workflow.md",
+      "archive": "nodejs-ai-application.workflow.md",
+      "sha256": "627e4fbd687ab82b79d1706c0f84111fe4a62ec15218ab81de6a83f0c3add410"
+    },
+    {
+      "source": "workspace/workflow-runs/superpowers.workflow.md",
+      "archive": "superpowers.workflow.md",
+      "sha256": "1af5f53a7aad383c814dcc47c118bc4c95a61903cf9b61d25d9b02876467f3f2"
+    },
+    {
+      "source": "workspace/llm-提示词缓存优化策略/todo.md",
+      "archive": "imported-llm-提示词缓存优化策略.workflow.md",
+      "sha256": "57262e9565162869c9afdb49e3d7942538fadaa2b87fc847c520285794ae8638"
+    }
+  ]
+}

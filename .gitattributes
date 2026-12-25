@@ -1,0 +1,10 @@
+# Limit normalization to tooling. Preserve existing vault bytes.
+/.ai/** text=auto eol=lf
+/src/** text=auto eol=lf
+/tools/** text=auto eol=lf
+/tests/** text=auto eol=lf
+/.githooks/** text=auto eol=lf
+*.png binary
+*.pdf binary
+*.jpg binary
+*.zip binary

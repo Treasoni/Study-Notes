@@ -57,3 +57,40 @@ __pycache__/
 *.p12
 *.pfx
 # security-secret-audit: end local credentials
+
+# Study-Notes keeps its workspace and learning history under version control.
+/study.local.json
+/study-data/
+/.cache/
+/node_modules/
+/.agents/skills/
+/.claude/skills/
+/.claude/agents/
+/.claude/settings.json
+/.claude/.rulesync-hooks-lock.json
+/.codex/agents/
+/.codex/hooks.json
+/.codex/.rulesync-hooks-lock.json
+/.codex/config.toml
+/.mcp.json
+/rulesync.local.jsonc
+/CLAUDE.local.md
+/.venv-*/
+/.worktrees/
+/workspace/.migrations/
+/workspace/**/migration.json
+/workspace/**/delivery_plan.json
+/workspace/**/publication*.json
+/workspace/**/moc-publication.json
+/workspace/**/.workflow-owner.json
+/workspace/**/consolidation/groups.json
+/workspace/**/.cache/
+*.pyc
+*.pem
+
+# Machine-generated state, never part of the vault's portable sources.
+/.sync_temp_dir/
+/.codegraph/daemon.pid
+/.smart-env/multi/*.ajson
+/.smart-env/event_logs/
+/.smart-env/embedding_models/

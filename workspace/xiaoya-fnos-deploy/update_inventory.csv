@@ -1,0 +1,9 @@
+id,relative_path,title,updated,status,reason,priority,size_bytes
+ch01,chapters/01_开篇定位.md,第 1 章 开篇定位,2026-10-06,ready,AList/Emby 组件描述引自 monlor；「官方脚本」措辞需校正,high,13233
+ch02,chapters/02_选型对比.md,第 2 章 选型对比,2026-10-06,ready,路线E组成/资源推荐表/硬解引文均据 monlor,high,19987
+ch03,chapters/03_动手前准备.md,第 3 章 动手前准备,2026-10-06,ready,目录/端口/凭据三张清单全为 monlor 环境变量口径,high,28096
+ch04,chapters/04_部署实战.md,第 4 章 部署实战,2026-10-06,ready,整章围绕 monlor 镜像与 compose，需整体改写,high,12745
+ch05,chapters/05_前端接入.md,第 5 章 前端接入,2026-10-06,ready,少量 monlor 引文（阿里限速/转存115）与 ALIYUN_TO_115 口径,medium,45151
+ch06,chapters/06_避坑清单.md,第 6 章 避坑清单,2026-10-06,candidate,仅 1 处 monlor 环境变量 AUTO_CLEAR_ENABLED 提法,low,11749
+ch07,chapters/07_运维与收尾.md,第 7 章 运维与收尾,2026-10-06,ready,更新口径/资源推荐表/镜像纪律均按 monlor 写,high,13677
+overview,output/小雅 fnOS 单容器部署（总览）.md,小雅 fnOS 单容器部署（总览）,2026-10-06,ready,读前须知点名 monlor 镜像与 monlor 项目,medium,3821

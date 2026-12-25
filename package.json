@@ -1,0 +1,58 @@
+{
+  "name": "study-system",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "study": {
+    "workflowVersions": [
+      1,
+      2
+    ],
+    "dataVersion": 1
+  },
+  "scripts": {
+    "study:init": "node src/cli.mjs study:init",
+    "study:update": "node src/cli.mjs study:update",
+    "study:migrate": "node src/migration/cli.mjs",
+    "study:paths": "node src/cli.mjs study:paths",
+    "study:release": "node src/cli.mjs study:release",
+    "knowledge:group": "node src/cli.mjs knowledge:group",
+    "knowledge:check": "node src/cli.mjs knowledge:check",
+    "ai:setup": "node src/cli.mjs ai:setup",
+    "ai:preview": "node src/cli.mjs ai:preview",
+    "ai:sync": "node src/cli.mjs ai:sync",
+    "ai:check": "node src/cli.mjs ai:check",
+    "workflow:check": "node src/workflow/check.mjs",
+    "note:check": "node src/quality/check.mjs",
+    "note:publish": "node src/publishing/publish.mjs",
+    "knowledge:index": "node src/cli.mjs knowledge:index",
+    "knowledge:search": "node src/cli.mjs knowledge:search",
+    "knowledge:merge": "node src/cli.mjs knowledge:merge",
+    "research:setup": "node src/cli.mjs research:setup",
+    "research:test": "node src/cli.mjs research:test",
+    "research:fetch": "node src/cli.mjs research:fetch",
+    "test": "node src/cli.mjs test",
+    "test:distribution": "node src/cli.mjs python tests/distribution.py",
+    "study:doctor": "node src/cli.mjs study:doctor",
+    "study:export": "node src/cli.mjs study:export",
+    "workflow:state": "node src/cli.mjs workflow:state",
+    "workflow:routing": "node src/cli.mjs workflow:routing",
+    "research:crawl": "node src/cli.mjs research:crawl",
+    "obsidian:setup-test": "node src/quality/obsidian.mjs setup",
+    "obsidian:test": "node src/quality/obsidian.mjs test",
+    "notes:verify": "node tools/check-study-notes.mjs",
+    "audit:project": "bash .ai/scripts/audit-secrets.sh --project --strict",
+    "audit:history": "bash .ai/scripts/audit-secrets.sh --history"
+  },
+  "devDependencies": {
+    "js-yaml": "5.6.0",
+    "jsdom": "31.3.0",
+    "markdown-it": "15.2.1",
+    "mermaid": "13.0.0",
+    "rulesync": "53.1.0",
+    "smol-toml": "1.9.1"
+  }
+}
