@@ -1,6 +1,23 @@
+---
+title: "基于 Home Assistant 的商业化智能家居产品：落地部署计划"
+tags:
+  - Home-Assistant
+  - 智能家居
+  - 商业化
+  - 部署
+  - Docker
+  - FastAPI
+  - 3D可视化
+created: 2026-12-25
+updated: 2026-12-25
+status: 已完成
+source_project: home-assistant-commercial-home
+type: study-note
+---
+
 # 基于 Home Assistant 的商业化智能家居产品：落地部署计划
 
-> 目标：把[[workspace/home-assistant-commercial-home/output/final_note|可行性研究]]中的结论变成可执行的四步路线。
+> 目标：把[[homeassistant/home-assistant-commercial-home/基于 Home Assistant 的商业化智能家居产品可行性评估|可行性研究]]中的结论变成可执行的四步路线。
 > 基线假设：一台 Linux 小主机或虚拟机（x86_64 / aarch64，2GB+ 内存，建议 4GB），家庭局域网。
 > 如果你已有 HAOS 或现成 Home Assistant，直接从「阶段 1B」或「阶段 2」开始。
 

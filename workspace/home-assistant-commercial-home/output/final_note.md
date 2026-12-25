@@ -322,8 +322,8 @@ Home Assistant 的商业伙伴与 "Works with Home Assistant" 认证属于 Open 
 
 ## 关联阅读
 
-- 部署与实操基础：[[workspace/ai-smart-home-system/output/final_note|基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统]]（同库既有 HA 实战笔记，可对照部署与集成细节）
-- 同类许可风险：[[workspace/xiaohongshu-douyin-tools/output/final_note|小红书/抖音采集工具]]（MediaCrawler 自定义"非商业"许可案例，可与小米许可证对照）
+- 部署与实操基础：[[homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统]]（同库既有 HA 实战笔记，可对照部署与集成细节）
+- 同类许可风险：[[GitHub项目/小红书抖音运营工具/经营小红书和抖音的开源项目与工具盘点|小红书/抖音采集工具]]（MediaCrawler 自定义"非商业"许可案例，可与小米许可证对照）
 - 官方核查入口：[License](https://www.home-assistant.io/developers/license/)｜[Name and logo](https://contributors.home-assistant.io/brand/name-and-logo/)｜[How releases work](https://contributors.home-assistant.io/releases/how-it-works/)
 
 ## 脚注与来源

@@ -19,6 +19,11 @@ updated: 2026-12-25
 - [[homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|跨品牌自动化与 AI 实践]] — 先接设备和规则，再接入受限 AI。
 
 
+## 商业化与产品化
+
+- [[homeassistant/home-assistant-commercial-home/基于 Home Assistant 的商业化智能家居产品可行性评估|基于 Home Assistant 的商业化智能家居产品可行性评估]] — 代码许可证、品牌边界、套壳与 3D 可视化的可行性结论。
+- [[homeassistant/home-assistant-commercial-home/落地部署计划|落地部署计划]] — 从 HA 部署、最小外壳到 3D 与合规的四阶段路线。
+
 ## Inbox
 
 （新笔记先放这里，后续按主题归组）
