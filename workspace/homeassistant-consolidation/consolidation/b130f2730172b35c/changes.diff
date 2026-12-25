@@ -1,0 +1,820 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/docker-ha/07_更新回滚与备份_运维三件套.md
++++ merge_draft.md
+@@ -1,249 +1,18 @@
+ ---
+-title: "第七章：更新、回滚与备份 —— 运维三件套"
+-tags:
+-  - Home-Assistant
+-  - Docker
+-  - HACS
+-  - 智能家居
+-  - 运维
+-  - 实战教程
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: 已完成
+-source_project: docker-ha-tutorial
+-chapter: 七
++title: "备份、升级与恢复"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第七章：更新、回滚与备份 —— 运维三件套
++# 备份、升级与恢复
+ 
+-[[06_国内稳定运行_版本锁定与镜像加速策略.md|← 第六章 · 国内稳定运行]] ｜ [[08_Docker部署addon_把DockerHub变成你的AddonStore.md|第八章 · Docker 部署 addon →]]
++把备份想成把家中设备清单、自动化和设置打包；虚拟机快照像给整间机房拍照。两者互补，不要把同一块坏盘上的快照当离机备份。
+ 
+-[[Docker 部署 Home Assistant 完全指南|← 返回索引]]
++1. **备份先行：** 打开「设置 → 系统 → 备份」，核对范围、做一次备份并复制到别处。加密备份的应急包另存，保留与该备份匹配的密钥。Container 的外置数据库、MQTT、Zigbee2MQTT 等独立服务，不假定已被 HA 备份收录；单独按一致性要求备份。
++2. **更新：** HAOS 从界面选择更新，先读发布说明和前置条件，逐项做，不套用旧文固定升级顺序。Container 记录旧镜像版本、锁定计划版本，先核验 Compose，再 `docker compose pull homeassistant`、`docker compose up -d homeassistant`。
++3. **验收和恢复：** 检查登录、一个实体状态、一条自动化、日志和外部依赖。数据库结构升级后，只换镜像可能启动不了。恢复方案是兼容版本加升级前数据，优先在隔离目标验证。保留新实例的备份，确认要覆盖的数据后再恢复。
+ 
+-第六章帮你把版本号「钉死」在了 compose 文件里，解决了「今天能用、明天升级带坑」的不确定性。但锁版本只是运维的起点：真正的挑战在于——该升级时怎么安全地升、升级坏了怎么退、日常怎么保证随时能恢复。这一章把 Docker 版 HA 的完整运维闭环一次讲透：**升级前校验 → 升级 → 失败回滚 → 定期备份与恢复**，并解释升级兼容风险从哪来、怎么降险。学完这一章，你可以放心地在任何版本上做变更。
+-
+-> [!tip] 大白话：升级 = 换发动机，先留好旧发动机
+-> 把升级想象成给车换发动机：新发动机（新镜像）装上去可能更顺，也可能当场熄火。关键不是「会不会换」，而是换之前先拍下旧发动机的编号（镜像 ID），把旧发动机留着。
+-> 所以回滚的第一动作永远是「升级前先记录镜像 ID」——有了退路，才敢往前开。
+-
+----
+-
+-### 7.1 升级前校验：先给 HACS 和自定义组件打补丁
+-
+-很多人在升级时只盯着 HA core 版本，结果升级后一堆集成报错，还分不清是 core 的问题还是插件的锅。正确的顺序是**先更插件、再升核心**：
+-
+-1. 更新 HACS 本身（HACS → 三个点 → Check for Updates）
+-2. 更新 HACS 里装的 custom_components（集成列表 → Update Available）
+-3. 在**当前旧版本**上验证这些插件正常工作
+-4. 然后再动 HA core 版本
+-
+-> [!tip] 大白话：搬家前先修好每件家电
+-> 把升级核心版本想成搬家。搬家前你不会先搬过去再检查电视坏没坏——而是先把每件家电修好、确认能用，再搬进新房子。
+-> 所以顺序必须是「先更 HACS/插件 → 旧版本验证 → 再升 core」。这样升级后出了问题，才能确定是 core 的锅，而不是一堆插件混在一起无从排查。
+-
+-**为什么必须这么做？** 因为 `custom_components` 和 core 存在隐式耦合：新版 core 可能改变内部 API，老版插件没跟上就会崩。如果先升 core 再更插件，插件崩了你无法判断「是插件太旧，还是 core 改坏了」。[Home Assistant 官方社区](https://community.home-assistant.io/t/custom-components-and-upgrading/315399) 反复强调这条顺序，2026 年的多起事故（见 7.5）也都指向「插件没更新就升 core」。
+-
+-升级前还要做一次配置校验，确保 YAML 没有语法错误——否则升完直接进 safe mode：
+-
+-```bash
+-# 进入容器，用 HA 自带的脚本校验配置（不启动服务，只检查）
+-docker exec homeassistant python -m homeassistant --script check_config --config /config
+-```
+-
+-如果输出里出现 `ERROR` 或 `Invalid config`，先在旧版本上修好配置再升级。校验通过后再进行下一步。
+-
+-> [!warning] 易错点
+-> Docker 版（Container）**不要在 HA 界面点「更新」**。界面里的更新走的是 Supervisor/OS 通道，Container 版没有 Supervisor，点了不生效甚至可能报错。升级、回滚一律由 Docker 侧完成。[Home Assistant 官方 Docker 文档](https://www.home-assistant.io/installation/linux) 明确说明 Container 版需要自己管理更新。
+-
+----
+-
+-### 7.2 升级：Docker 侧的两行命令
+-
+-升级的本质是「拉新镜像 + 重建容器」。用 compose 管理时只有两行：
+-
+-```bash
+-# 先拉取新版本镜像（compose 会自动读取你指定的 image 版本）
+-docker compose pull homeassistant
+-
+-# 用新镜像重建容器；配置/数据都在挂载卷里，不会丢
+-docker compose up -d
+-```
+-
+-如果你之前锁了具体版本（比如 `2026.7.4`），升级前把 compose 里的 `image:` 那一行改成目标版本，再执行上面两行。如果直接用 `stable`，`docker compose pull` 就会自动拉到最新版——但正如第六章强调的，生产环境务必用固定版本 tag。[Home Assistant 版本发布页](https://github.com/home-assistant/core/releases) 可查到当前最新稳定版本号。
+-
+-> [!tip] 大白话：pull + up = 下载发动机 + 装上去
+-> `pull` 只是把新发动机运到仓库（下载镜像），`up -d` 才是真正装到车上（重建容器）。
+-> 所以只 `pull` 不 `up` 等于买了新发动机没装，运行中的还是老版本——两个命令要连着用。
+-
+-升级后验证一下版本号：
+-
+-```bash
+-# 确认新版本号
+-docker logs homeassistant 2>&1 | grep -m1 "Home Assistant"
+-
+-# 或者看容器信息
+-docker ps --filter name=homeassistant --format '{{.Image}}'
+-```
+-
+----
+-
+-### 7.3 回滚：留好旧发动机，随时换回来
+-
+-升级失败（起不来、进 safe mode、核心集成崩溃）时，第一反应不是修配置，而是**回滚**。Docker 版回滚最稳的做法是「记录镜像 ID + 旧 tag 重建」。
+-
+-**第一步（升级前就要做）：记录当前镜像 ID**
+-
+-```bash
+-# 升级前执行，把输出保存下来——这就是你的「旧发动机编号」
+-docker inspect homeassistant --format '{{.Image}}'
+-```
+-
+-**第二步：回滚命令序列**
+-
+-```bash
+-# 1. 拉取旧版本镜像（以 2026.6.5 为例）
+-docker pull ghcr.io/home-assistant/home-assistant:2026.6.5
+-
+-# 2. 停掉并删除当前容器（数据在挂载卷里，删容器不丢配置）
+-docker stop homeassistant && docker rm homeassistant
+-
+-# 3. 用旧 tag 重建，参数必须和原来完全一致（挂载/网络/TZ/privileged）
+-docker run -d \
+-  --name homeassistant \
+-  --privileged \
+-  --restart=unless-stopped \
+-  -e TZ=Asia/Shanghai \
+-  -v /path/to/config:/config \
+-  -v /run/dbus:/run/dbus:ro \
+-  --network=host \
+-  ghcr.io/home-assistant/home-assistant:2026.6.5
+-```
+-
+-如果你用 compose，回滚更简单：把 `image:` 改回旧 tag，然后 `docker compose up -d` 即可，容器会自动重建。[Home Assistant 社区回滚指南](https://community.home-assistant.io/t/rollback-docker-version/365497) 给出了同样的做法，核心就一句：**换回旧 tag，重建容器，参数保持原样**。
+-
+-> [!warning] 回滚不是万能的
+-> 回滚解决的是「新版本代码的锅」。如果升级过程中 **`.storage` 或数据库已经被新版本改写**，即使容器回滚了，数据也可能已经是新 schema——这就要看下一节的数据库风险。
+-
+----
+-
+-### 7.4 数据库 schema 风险：升级前必须备份的根本原因
+-
+-HA 的数据分两部分：`/config` 下的 YAML/`custom_components`，以及隐藏的 `.storage/` 目录和 `home-assistant_v2.db` 数据库。**跨大版本升级时，`.storage` 和数据库的 schema 可能不兼容**——新版升级时会把数据迁移到新格式，一旦迁移完成，旧版本就再也读不回来了。
+-
+-- `.storage/`：UI 管理的集成配置、实体注册、设备注册（长期统计等）
+-- `home-assistant_v2.db`：历史状态、记录器数据
+-
+-> [!tip] 大白话：记账本格式换了，旧账本就读不懂了
+-> 把 schema 升级想成换记账本格式：新格式加了新列，新版软件顺手把旧账本誊抄成了新格式。
+-> 一旦誊抄完，你再拿旧版软件去读这本新账本，就完全看不懂了。所以「升级前先备份」不是客套话，而是唯一能让「升级→回滚」闭环成立的前提。
+-
+-如果升级后数据库损坏、HA 反复崩溃，极端处理方式是删掉数据库让它重建（**会丢历史**，配置不丢）：
+-
+-```bash
+-# 停止容器
+-docker stop homeassistant
+-
+-# 删除状态数据库（-wal/-shm 是 SQLite 的附属文件，一并删）
+-rm -f /path/to/config/home-assistant_v2.db
+-rm -f /path/to/config/home-assistant_v2.db-wal
+-rm -f /path/to/config/home-assistant_v2.db-shm
+-
+-# 重启，HA 会重建一个空数据库
+-docker start homeassistant
+-```
+-
+-`.storage` 一般不用动；只有配置级损坏时才考虑。这条命令救急用，但最优雅的路径永远是 7.6 的完整备份/恢复。
+-
+----
+-
+-### 7.5 备份：先关门，再收拾房间
+-
+-备份是整个运维三件套的地基。对 Docker 版 HA，备份对象就是 **`/config` 整个目录**（含隐藏的 `.storage`、`.cloud`）——这就是 HA 的全部状态。
+-
+-**关键纪律：先停容器再打包。**
+-
+-```bash
+-# 1. 停容器：让 HA 把正在写的文件落盘，避免打包到"写到一半"的文件
+-docker stop homeassistant
+-
+-# 2. 打包整个 /config（含 .storage 等隐藏目录；-C 切到父目录避免路径嵌套）
+-tar -czf ha-config-$(date +%F).tar.gz -C /path/to/config .
+-
+-# 3. 打包完立刻重启容器
+-docker start homeassistant
+-```
+-
+-> [!tip] 大白话：先关门，再收拾房间
+-> 想象你一边开着门窗一边收拾房间，风把窗外的树叶吹进来、房间一直有人进出，你永远收拾不干净。
+-> 备份同理：HA 运行时会不停写 `.storage` 和数据库，直接打包就像边收拾边有人捣乱，抓到的可能是写到一半的坏文件。先 `docker stop` 等于先关门，收拾出来的才是完整干净的状态。[Home Assistant 官方备份文档](https://www.home-assistant.io/docs/configuration/backup/) 对 Docker/Core 版给出的就是「停容器 + 打包 /config」这条路。
+-
+-**3-2-1 备份原则**（所有重要数据通用）：
+-
+-- **3** 份副本（1 份在机器上 + 2 份备份）
+-- **2** 种不同介质（如本地磁盘 + NAS/移动硬盘）
+-- **1** 份在异地（云盘、异地服务器，防火灾/盗窃/机器报废）
+-
+-Docker 版没有内置备份按钮，备份脚本建议写成 cron 任务每周自动跑一次（先停容器、打包、重启、再把 tar 同步到 NAS）。
+-
+----
+-
+-### 7.6 恢复：把备份解包还原到 /config
+-
+-恢复就是把备份的 `/config` 解包回挂载目录。如果你用的是 **官方 `backup.tar`**（从 HAOS/其他版本导出的备份），结构是内层再包一层 `homeassistant.tar.gz`，要双重解包：
+-
+-```bash
+-# 官方 backup.tar 内层是 homeassistant.tar.gz，数据都在里面
+-tar -xOf /path/of/backup.tar "./homeassistant.tar.gz" \
+-  | tar --strip-components=1 -zxf - -C /path/to/config
+-
+-# 解包完成后启动容器
+-docker start homeassistant
+-```
+-
+-如果你按 7.5 直接打的是 `ha-config-*.tar.gz`，恢复就是普通解包：
+-
+-```bash
+-tar -xzf ha-config-2026-08-08.tar.gz -C /path/to/config
+-docker start homeassistant
+-```
+-
+-> [!note] 进阶：BackupManager 一键恢复
+-> 社区有 [BackupManager](https://github.com/AdarWa/BackupManager) 项目，是专门给 Docker 版 HA 的备份恢复工具（需要把 Docker socket 挂载给它的容器，注意安全边界）。它可以在 UI 里一键备份/恢复，省去手敲命令。对只想省事的人值得一试，但理解上面的手搓命令仍然是基本功——工具坏了你才知道自己在做什么。
+-
+-恢复后验证：`docker ps` 看容器 Up，`docker logs` 无报错，UI 登录后确认实体、历史、配置都在。
+-
+----
+-
+-### 7.7 补：2026 年升级兼容风险案例与降险清单
+-
+-官方月度发布几乎每次都有破坏性变更（Breaking Changes），2026 年尤其典型：
+-
+-| 版本 | 破坏性变更 |
+-|------|-----------|
+-| 2026.1 | 破坏 Homematic(IP)/ZHA/Tibber 集成 |
+-| 2026.4 | `custom_components` 覆盖核心集成导致 `Unable to connect` |
+-| 2026.6 | 移除 legacy template entities |
+-| 2026.8 | 基于 ContextVar 的老集成失效 |
+-
+-> [!warning] 降险清单（每次升级前过一遍）
+-> 1. 先备份 `/config`（7.5）
+-> 2. 先更 HACS + custom_components，并在旧版本验证（7.1）
+-> 3. `check_config` 校验配置（7.1）
+-> 4. 记录当前镜像 ID（7.3）
+-> 5. 升级前先看官方 [Release Notes](https://github.com/home-assistant/core/releases) 里的 Breaking Changes，确认你用到的集成是否中招
+-> 6. 避免让 `custom_components` 覆盖核心集成（如 `http`、`config`），这是 2026.4 事故的根源
+-
+-把这份清单当成升级的「起飞前检查」，每次升级两分钟过一遍，能避开绝大多数翻车。
+-
+----
+-
+-### 本章小结
+-
+-- **升级** = `docker compose pull homeassistant` + `docker compose up -d`，升完用 `docker logs` 验证版本；Docker 版不要点界面里的更新按钮。
+-- **升级前顺序很重要**：先更 HACS/custom_components 并在旧版本验证，再动 core；`check_config` 先校验 YAML。
+-- **回滚** = 升级前记录镜像 ID，失败后停删容器、用旧 tag 重建（参数保持一致）；compose 改回旧 tag 即可。
+-- **备份** = 先停容器再 `tar` 打包 `/config` 整目录（含 `.storage`），遵循 3-2-1；恢复就是把 tar 解包回挂载目录。
+-- **数据库风险**：跨大版本 `.storage`/`home-assistant_v2.db` 可能 schema 不兼容，这就是「升级前必须备份」的根本原因；极端情况删库重建（丢历史）。
+-- **降险**：每次升级前对照降险清单，尤其避开 custom_components 覆盖核心集成。
+-
+-下一章，我们从「单机运维」切换到「生态扩展」：用 Docker 部署 addon，把整个 Docker Hub 变成你的 Addon Store，补齐 Docker 版没有 Supervisor 的短板。
++[官方备份与恢复](https://www.home-assistant.io/common-tasks/general/backups/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/05_备份与恢复.md
++++ merge_draft.md
+@@ -1,175 +1,18 @@
+ ---
+-title: "第五章：备份与恢复"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 5
++title: "备份、升级与恢复"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第五章：备份与恢复 —— backups
++# 备份、升级与恢复
+ 
+-> [!summary] 本章讲什么
+-> 本章讲 `ha backups` 命令行备份恢复全流程：full vs partial 的区别、备份加密与 emergency kit 密钥机制、`new/list/info/restore/remove/options` 等子命令实战，一条灾难恢复链路，以及用 `hassio.backup_full` 做自动化全量备份的建议。
++把备份想成把家中设备清单、自动化和设置打包；虚拟机快照像给整间机房拍照。两者互补，不要把同一块坏盘上的快照当离机备份。
+ 
+-升级翻车、硬盘损坏、误删配置……这时候唯一能救你的就是备份。`ha backups` 命令组让你在命令行里完成创建备份、查看备份、恢复备份的全流程。这一章会讲清楚 full vs partial 的区别、备份加密与密钥机制，以及一条完整的灾难恢复链路。
++1. **备份先行：** 打开「设置 → 系统 → 备份」，核对范围、做一次备份并复制到别处。加密备份的应急包另存，保留与该备份匹配的密钥。Container 的外置数据库、MQTT、Zigbee2MQTT 等独立服务，不假定已被 HA 备份收录；单独按一致性要求备份。
++2. **更新：** HAOS 从界面选择更新，先读发布说明和前置条件，逐项做，不套用旧文固定升级顺序。Container 记录旧镜像版本、锁定计划版本，先核验 Compose，再 `docker compose pull homeassistant`、`docker compose up -d homeassistant`。
++3. **验收和恢复：** 检查登录、一个实体状态、一条自动化、日志和外部依赖。数据库结构升级后，只换镜像可能启动不了。恢复方案是兼容版本加升级前数据，优先在隔离目标验证。保留新实例的备份，确认要覆盖的数据后再恢复。
+ 
+-## 备份的核心概念
+-
+-先建立两个概念，否则后面命令会踩坑。
+-
+-### full vs partial
+-
+-| 类型 | 内容 | 何时产生 |
+-|------|------|---------|
+-| **full（全量）** | 所有 addon + 所有文件夹 + Core 配置 | 通过自动化 `hassio.backup_full`、或 Web UI 显式全量备份 |
+-| **partial（部分）** | 只含指定的文件夹/addon | 命令行 `ha backups new` 不带 `--app/--folders` 时容易产出 partial |
+-
+-> [!warning] `ha backups new` 默认易产出 partial
+-> **`ha backups new` 默认经常产出 partial**，而"可完整恢复的备份"建议用自动化调 `hassio.backup_full` 服务（compressed: true）。所以日常自动化备份，优先用 `hassio.backup_full`，而不是命令行。
+-
+-### 备份加密与密钥
+-
+-- 备份用 **AES-128 加密**，加密密钥只保存在 emergency kit（应急套件）里，Nabu Casa 不存。
+-- 如果你更换了密钥，**旧的备份只能拿旧密钥解密**——所以换密钥前要想清楚，旧备份要不要留着。
+-- 恢复时的 `--password` 参数是**备份加密密钥**（Web UI 里配置的那个），不是你的用户登录密码。这是恢复操作最常见的错误来源。
+-
+-## ha backups 子命令实战
+-
+-### 创建备份
+-
+-```bash
+-# 创建一个带名字的备份
+-ha backups new --name "before-upgrade-2026-08"
+-
+-# 带加密密码的备份
+-ha backups new --name "encrypted" --password "your-encryption-key"
+-
+-# 部分备份：只备份指定的 addon 和文件夹
+-ha backups new -a core_mosquitto -f homeassistant --name "partial-backup"
+-
+-# 备份时排除 Core 数据库
+-ha backups new --homeassistant-exclude-database --name "no-db"
+-
+-# 指定备份位置（如果有多个备份位置）
+-ha backups new -l /backup --name "to-network"
+-
+-# 不压缩
+-ha backups new --uncompressed
+-```
+-
+-参数速查：
+-
+-| 参数 | 作用 |
+-|------|------|
+-| `--name` | 备份显示名 |
+-| `--password` | 备份加密密钥 |
+-| `-a/--app` | 指定要包含的 addon（partial 备份用） |
+-| `-f/--folders` | 指定要包含的文件夹（partial 备份用） |
+-| `-l/--location` | 备份位置 |
+-| `--homeassistant-exclude-database` | 排除 Core 的数据库 |
+-| `--uncompressed` | 不压缩 |
+-
+-### 查看备份
+-
+-```bash
+-# 列出所有备份（裸 ha backups 默认就是 list）
+-ha backups list
+-
+-# 查看某个备份的详情（能区分是 full 还是 partial）
+-ha backups info <slug>
+-```
+-
+-`info <slug>` 输出里能看到这个备份的类型（full/partial）、包含哪些 addon 和文件夹、创建时间、大小。恢复前**必看**，确定要恢复哪些内容。
+-
+-### 恢复备份（灾难恢复核心）
+-
+-```bash
+-# 恢复整个全量备份
+-ha backups restore <slug>
+-
+-# 恢复时指定加密密钥（注意：是备份加密密钥，不是登录密码）
+-ha backups restore <slug> --password "your-encryption-key"
+-
+-# 部分恢复：只恢复某些文件夹和 addon
+-ha backups restore <slug> --folders homeassistant --app core_mosquitto
+-```
+-
+-> [!warning] partial 恢复必须显式指定内容
+-> 恢复 partial 备份时**必须显式指定 `--folders` 或 `--app`**，否则会报错。常见报错 `only a partial backup` 就是没指定恢复内容；而 `--password` 被拒，基本就是拿登录密码当加密密钥了。
+-
+-### 管理备份
+-
+-```bash
+-# 删除备份
+-ha backups remove <slug>
+-
+-# 设置"过期"策略：超过多少天的备份标记为 stale（默认 30 天）
+-ha backups options --days-until-stale 30
+-
+-# 暂停/解冻备份引擎
+-ha backups freeze
+-ha backups thaw
+-
+-# 重载备份列表（新备份文件放到目录后刷新）
+-ha backups reload
+-```
+-
+-> CLI 没有 `download` 子命令。下载备份文件需要走 Web UI（Settings > System > Backups），命令行只能管理本地备份。
+-
+-## 灾难恢复完整链路
+-
+-把上面的命令串成一条灾难恢复流程：
+-
+-```bash
+-# 1. 列出所有可用备份
+-ha backups list
+-
+-# 2. 查看目标备份详情，确认类型与内容
+-ha backups info <slug>
+-
+-# 3. 恢复（partial 必须指定内容，加密备份要带密钥）
+-ha backups restore <slug> --folders homeassistant --app core_mosquitto --password "your-encryption-key"
+-
+-# 4. 恢复后确认 Core 起来了
+-ha core info
+-```
+-
+-如果是全量备份，直接 `ha backups restore <slug> --password ...` 即可，恢复完成系统会自动重启。
+-
+-## 自动化全量备份建议
+-
+-命令行适合手动备份；真正的安全要靠定时自动化。建议用自动化调用 `hassio.backup_full` 服务：
+-
+-```yaml
+-alias: Daily full backup
+-trigger:
+-  - platform: time
+-    at: "03:00:00"
+-action:
+-  - service: hassio.backup_full
+-    data:
+-      name: "Daily backup {{ now().strftime('%Y-%m-%d') }}"
+-      compressed: true
+-```
+-
+-这样的备份才是**可完整恢复的全量备份**，且会自动压缩，比命令行 `ha backups new` 更可靠。
+-
+-## 本章小结
+-
+-- `ha backups new` 创建备份（注意默认易产出 partial）；要全量可恢复备份，用自动化 `hassio.backup_full` 服务。
+-- `ha backups list` / `info <slug>` 查看备份，`info` 能区分 full 与 partial。
+-- `ha backups restore <slug>` 恢复备份：partial 必须显式 `--folders/--app`；`--password` 是**备份加密密钥**，不是登录密码。
+-- 备份 AES-128 加密，密钥只在 emergency kit；换密钥后旧备份需旧密钥。
+-- 灾难恢复链路：`list` → `info` → `restore --folders/--app/--password` → `core info` 验证。
+-- CLI 没有 download 子命令，下载备份走 Web UI。
+-
+-下一章把所有命令串成日常运维流程：标准的升级顺序、版本指定、配置修改生效链路，以及远程调用 `ha` 命令的方法。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[04_诊断命令组|第四章：诊断命令组]] ｜ 下一章：[[06_升级与运维流程|第六章：升级与运维流程]] ➡️
++[官方备份与恢复](https://www.home-assistant.io/common-tasks/general/backups/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/06_升级与运维流程.md
++++ merge_draft.md
+@@ -1,167 +1,18 @@
+ ---
+-title: "第六章：升级与运维流程"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 6
++title: "备份、升级与恢复"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第六章：升级与运维流程
++# 备份、升级与恢复
+ 
+-> [!summary] 本章讲什么
+-> 本章把前面各章命令串成运维 SOP：标准升级顺序（备份 → supervisor → core → os）、版本指定与多版本落后的分批升级、配置修改生效链路（options → rebuild → restart）、日常运维速查清单，以及用 `SUPERVISOR_ENDPOINT` / `SUPERVISOR_API_TOKEN` 远程调用 `ha`。
++把备份想成把家中设备清单、自动化和设置打包；虚拟机快照像给整间机房拍照。两者互补，不要把同一块坏盘上的快照当离机备份。
+ 
+-前几章把命令组一个个拆开讲。这一章把它们串成完整的**运维流程**：标准的升级顺序是什么、怎么指定版本、改配置后如何正确让改动生效、日常要敲哪些命令，以及如何从外部机器远程调用 `ha`。读完这章，你就有了一套可以直接照着执行的运维 SOP。
++1. **备份先行：** 打开「设置 → 系统 → 备份」，核对范围、做一次备份并复制到别处。加密备份的应急包另存，保留与该备份匹配的密钥。Container 的外置数据库、MQTT、Zigbee2MQTT 等独立服务，不假定已被 HA 备份收录；单独按一致性要求备份。
++2. **更新：** HAOS 从界面选择更新，先读发布说明和前置条件，逐项做，不套用旧文固定升级顺序。Container 记录旧镜像版本、锁定计划版本，先核验 Compose，再 `docker compose pull homeassistant`、`docker compose up -d homeassistant`。
++3. **验收和恢复：** 检查登录、一个实体状态、一条自动化、日志和外部依赖。数据库结构升级后，只换镜像可能启动不了。恢复方案是兼容版本加升级前数据，优先在隔离目标验证。保留新实例的备份，确认要覆盖的数据后再恢复。
+ 
+-## 标准升级顺序
+-
+-Home Assistant 系统分三层：Supervisor、Core、OS。升级顺序有讲究，**乱了会出兼容问题**。官方推荐顺序：
+-
+-1. **先做完整备份**，并存到设备外；顺带查一下两个版本之间的 Breaking Changes。
+-2. **升级 Supervisor**（必须先升它，它管理一切）。
+-3. **升级 Core**（升级前自动备份）。
+-4. **最后升级 OS**（OS 更新不自动备份，出错可以回滚）。
+-
+-完整命令序列：
+-
+-```bash
+-# 0. 升级前备份
+-ha backups new --name "before-upgrade"
+-
+-# 1. 先升 Supervisor
+-ha supervisor update
+-
+-# 2. 再升 Core（--backup 会在升级前自动备份）
+-ha core update --backup
+-
+-# 3. 最后升 OS
+-ha os update
+-```
+-
+-### 为什么 Core 先于 OS
+-
+-OS 升级走的是 A/B 双槽机制（第三章讲过），启动失败会自动回退；而 Core 升级是直接改配置，**不会自动备份到可回滚的状态**。所以把 Core 放在 OS 前面，确保 Core 这层稳定了再动 OS。
+-
+-### 版本指定与多版本落后
+-
+-某些时候你不想升到最新，或系统落后太多，需要指定版本：
+-
+-```bash
+-# 升级 Core 到指定版本
+-ha core update --version 2024.8.0
+-
+-# 升级 OS 到指定版本
+-ha os update --version 15.2
+-
+-# 降级 Core（update 支持 downgrade 别名）
+-ha core update --version 2024.7.4
+-```
+-
+-> [!tip] 落后多版本要分批升
+-> **落后超过 6 个版本时**，不要一次跨十几个版本升：用 `ha core update --version` 每次升 6 个版本，确认系统正常后再继续下一批。每到一个可用版本，立即再做一次备份作为回滚检查点。
+-
+-```bash
+-# 落后多版本时的分批升级示例（2024.6.0 → 2024.12.0）
+-ha core update --version 2024.6.0   # 升到中间版本
+-ha core update --version 2024.12.0  # 确认正常后再继续
+-```
+-
+-升级完成后，检查 Persistent Notifications 和日志，确认没有新问题：
+-
+-```bash
+-ha core logs --lines 50
+-ha supervisor logs --lines 50
+-```
+-
+-## 配置修改生效链路
+-
+-改 Core 运行选项（`ha core options`）之后，有些改动**不会立即生效**，需要按正确顺序走完整链路。经典场景是开启 duplicate-log-file（把日志同时写到文件）：
+-
+-```bash
+-# 1. 设置运行选项
+-ha core options --duplicate-log-file=true
+-
+-# 2. 重建 Core 容器镜像（让选项生效）
+-ha core rebuild
+-
+-# 3. 重启 Core
+-ha core restart
+-```
+-
+-> [!warning] 三步缺一不可
+-> 只做第一步、跳过 rebuild，日志不会出现——这是最常见的"改了没生效"坑。这条链路的通用规则是：**`ha core options` → `ha core rebuild` → `ha core restart`**，三步缺一不可。
+-
+-## 日常运维速查清单
+-
+-把日常要做的操作集中成一张清单：
+-
+-| 场景 | 命令 |
+-|------|------|
+-| 查整体状态 | `ha info` |
+-| 查 Core / Supervisor 状态 | `ha core info`、`ha supervisor info` |
+-| 看日志 | `ha core logs -f`、`ha supervisor logs -f`、`ha addons logs <slug> -f` |
+-| 排障重启 | `ha core restart --safe-mode`（安全模式禁问题集成） |
+-| 改配置前验证 | `ha core check` |
+-| 改配置生效 | `ha core options ...` → `ha core rebuild` → `ha core restart` |
+-| 配静态 IP | `ha network update eth0 --ipv4-method static ...` → `ha network info` |
+-| 升级 addon | `ha addons update <slug>` |
+-| 指定版本 | `ha core update --version x.y.z`、`ha os update --version x.y.z` |
+-
+-这套清单覆盖了 90% 的日常运维。剩下的低频操作，翻第八章速查表。
+-
+-## 远程调用 ha 命令
+-
+-`ha` 不一定要在设备本机上敲。通过全局环境变量，可以从任意一台机器远程调用：
+-
+-```bash
+-# 1. 设置端点（设备 IP + 8123 端口）
+-export SUPERVISOR_ENDPOINT=http://192.168.1.100:8123
+-
+-# 2. 设置 API token（Web UI → 左下角用户 → 安全 → 长期访问令牌）
+-export SUPERVISOR_API_TOKEN=your-long-lived-token
+-
+-# 3. 远程执行命令
+-ha core info
+-ha supervisor logs -f
+-```
+-
+-等价于每次命令带 flags：
+-
+-```bash
+-ha --endpoint http://192.168.1.100:8123 --api-token your-token core info
+-```
+-
+-> [!warning] 远程执行高风险命令要小心
+-> 远程调用适合巡检和脚本集成，但要小心：远程执行 `ha host reboot` / `ha os datadisk wipe` 这类高风险命令时，要确认 IP 没写错、设备没认错。
+-
+-配合脚本可以做定时巡检，比如每天检查是否有可用更新：
+-
+-```bash
+-#!/bin/bash
+-export SUPERVISOR_ENDPOINT=http://192.168.1.100:8123
+-export SUPERVISOR_API_TOKEN=your-token
+-
+-echo "=== Core 版本 ==="
+-ha core info | grep -E "version|update_available"
+-echo "=== 可用更新 ==="
+-ha supervisor available_updates
+-```
+-
+-## 本章小结
+-
+-- 标准升级顺序：**备份 → `ha supervisor update` → `ha core update --backup` → `ha os update`**，Core 先于 OS。
+-- 版本指定用 `--version`；落后超 6 个版本分批升，每 6 版一确认，每到一版立刻备份作检查点。
+-- 配置生效链路是 `ha core options` → `ha core rebuild` → `ha core restart`，三步缺一不可。
+-- 日常运维清单一张表覆盖查状态、看日志、排障、配 IP、升级 addon。
+-- 远程调用靠 `SUPERVISOR_ENDPOINT` + `SUPERVISOR_API_TOKEN` 两个环境变量，适合巡检脚本，但高风险命令要格外小心。
+-
+-下一章是避坑指南：把最常见的 11 个 `ha` 命令报错和踩坑场景逐个拆解，给你对应的解决路径。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[05_备份与恢复|第五章：备份与恢复]] ｜ 下一章：[[07_常见坑与排障|第七章：常见坑与排障]] ➡️
++[官方备份与恢复](https://www.home-assistant.io/common-tasks/general/backups/)
+--- /Users/zhqznc/Documents/项目/homeassistant/haos-deploy/07_稳定运行保障.md
++++ merge_draft.md
+@@ -1,169 +1,18 @@
+ ---
+-title: "第七章 稳定运行保障——存储、备份与升级"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HAOS/部署教程
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: haos-deploy-tutorial
+-chapter: 7
++title: "备份、升级与恢复"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第七章 稳定运行保障——存储、备份与升级
++# 备份、升级与恢复
+ 
+-> [!summary]
+-> 本章解决「装好之后怎么不坏」的问题：为什么 TF 卡必坏、怎么无损迁到 SSD；怎么用 Google Drive 做世代备份并落实 3-2-1 规则；升级与回滚的机制和命令，让你敢升级、能回滚。全文命令与参数来自深度研究素材 §四，采集时间 2026-08-06。
++把备份想成把家中设备清单、自动化和设置打包；虚拟机快照像给整间机房拍照。两者互补，不要把同一块坏盘上的快照当离机备份。
+ 
+-## 7.1 SSD 迁移：终结 TF 卡损坏
++1. **备份先行：** 打开「设置 → 系统 → 备份」，核对范围、做一次备份并复制到别处。加密备份的应急包另存，保留与该备份匹配的密钥。Container 的外置数据库、MQTT、Zigbee2MQTT 等独立服务，不假定已被 HA 备份收录；单独按一致性要求备份。
++2. **更新：** HAOS 从界面选择更新，先读发布说明和前置条件，逐项做，不套用旧文固定升级顺序。Container 记录旧镜像版本、锁定计划版本，先核验 Compose，再 `docker compose pull homeassistant`、`docker compose up -d homeassistant`。
++3. **验收和恢复：** 检查登录、一个实体状态、一条自动化、日志和外部依赖。数据库结构升级后，只换镜像可能启动不了。恢复方案是兼容版本加升级前数据，优先在隔离目标验证。保留新实例的备份，确认要覆盖的数据后再恢复。
+ 
+-### 7.1.1 根因：写入强度与介质不匹配
+-
+-把 [[01_绪论|HAOS]] 部署在树莓派 / TF 卡上"几个月就坏"不是偶然。HA 的数据库日常写入强度大约在 **15 次/秒**，这个量级远超 microSD 闪存的擦写寿命设计——SD 卡本身没有坏，是负载与介质不匹配。
+-
+-> [!warning] 这不是质量问题
+-> TF 卡损坏是"介质选错"的必然结果，不是卡的质量问题。换更贵的卡只能延后损坏，不能根治。凡是长期运行 HA 的主机，存储都应该落在 SSD 上。
+-
+-### 7.1.2 按平台选型
+-
+-| 平台 | 推荐方案 | 说明 |
+-|------|----------|------|
+-| Raspberry Pi 4 及更早 | SATA SSD + USB3.0 硬盘盒 | USB3.0 带宽足够，优先选支持 UASP 的硬盘盒 |
+-| Raspberry Pi 5 | PCIe NVMe | Pi5 的 PCIe 接口可直连 NVMe 盘 |
+-| 迷你主机 / NUC | 内置 SATA / NVMe | 直接占用机箱内硬盘位，无需外接 |
+-
+-容量不用大：HA 本体 + 数据库 + 备份，128–256GB 绰绰有余；后期若数据库膨胀，可按第八章迁移到 MariaDB 或换更大的 SSD。
+-
+-### 7.1.3 迁移三步：备份 → 写 SSD → 恢复
+-
+-迁移的核心思路是把系统整体搬过去，而不是重装。步骤如下：
+-
+-1. 在旧系统上做一次完整备份（见 7.2，这一步是安全网）。
+-2. 用官方 `img.xz` 镜像写入新 SSD（方法与第二章相同：balenaEtcher 或 Ubuntu Disks）。
+-3. 用 SSD 引导启动，首次初始化完成后，从备份恢复。
+-
+-> [!tip] 顺序别反
+-> 先备份、再写盘、后恢复。若跳过备份直接写 SSD，等于丢掉了全部配置与自动化历史。
+-
+-## 7.2 备份策略：Google Drive 世代备份与 3-2-1 规则
+-
+-### 7.2.1 Google Drive 备份插件
+-
+-官方推荐路线是 `hassio-google-drive-backup` 插件：定时把 HAOS 完整备份上传到你的 Google Drive，支持加密，OAuth 只申请 `drive.file` 权限（应用只能读写自己创建的备份目录，目录固定为 "Home Assistant Backups"）。
+-
+-核心是**世代保留**策略：不只留最近 N 份，而是同时按天/周/月/年各留几份，避免"今天备份把昨天唯一一份顶掉"的尴尬。一份参考配置（加载项 → Google Drive Backup → 配置）：
+-
+-```json
+-{
+-  "days_between_backups": 1,
+-  "max_backups_in_drive": 24,
+-  "generational_days": 3,
+-  "generational_weeks": 4,
+-  "generational_months": 12,
+-  "generational_years": 5
+-}
+-```
+-
+-- `days_between_backups: 1`：每天备份一次；
+-- `max_backups_in_drive: 24`：Drive 里最多保留 24 份；
+-- `generational_days/weeks/months/years`：分别保留最近 3 天、4 周、12 个月、5 年的世代副本。
+-
+-> [!tip] 加密可选但推荐
+-> 备份里包含摄像头录像、门锁日志等家庭隐私。插件支持设置加密密码，建议开启，恢复时输入同一密码即可。
+-
+-### 7.2.2 3-2-1 规则
+-
+-生产环境建议遵守 3-2-1 规则：
+-
+-| 规则 | 含义 | 在本项目中的落地 |
+-|------|------|------------------|
+-| 3 | 保留 3 份数据副本 | 本机 + 外接 SSD + 云盘 |
+-| 2 | 使用 2 种不同介质 | 本机 SSD + Google Drive 云盘 |
+-| 1 | 至少 1 份异地 | Google Drive（不在家） |
+-
+-Google Drive 插件天然满足"异地 + 不同介质"两项；再配合本机一份，就齐了。
+-
+-### 7.2.3 升级前自动快照
+-
+-每次升级 Core / Supervisor / 加载项前，[[01_绪论|HAOS]] 会自动生成一个快照作为回滚点。这是升级的安全网——不要把升级当成"赌一把"，要当成"先存档再动手"。
+-
+-### 7.2.4 恢复三场景
+-
+-| 场景 | 操作 |
+-|------|------|
+-| 插件可用 | 设置 → 系统 → 备份 → 选择备份 → 还原（Load into HA） |
+-| 全新安装 | 创建用户之前上传备份，按向导还原 |
+-| 已装好 HA | 用 Samba / File Editor 把备份拷入 `/backup` 目录，再在界面还原 |
+-
+-> [!warning] 全新安装的坑
+-> 如果是重装后恢复，必须在**创建用户之前**上传备份；一旦先建了用户，还原时可能因凭据冲突走弯路。
+-
+-## 7.3 升级与回滚：机制、命令与策略
+-
+-### 7.3.1 自动回滚机制
+-
+-Core 升级时若超时或崩溃，Supervisor 会自动回滚到上一个可用版本，回滚日志在：
+-
+-```text
+-/config/home-assistant-rollback.log
+-```
+-
+-常见的回滚触发原因：
+-
+-- 启动超时（`STARTUP_API_RESPONSE_TIMEOUT` 默认 3 → 5 → 10 分钟递增，可调大）；
+-- 配置或自定义集成崩溃（例如集成 `unique_id` 不是字符串）；
+-- 跨大版本跳升（跳过中间大版本直接升到最新）。
+-
+-### 7.3.2 常用命令
+-
+-> [!note] `ha` CLI 在哪里跑
+-> `ha` 是 Supervisor 的命令行，用来控制服务、**不是** shell 文件编辑（与第 4 章改系统文件不同）。两个入口都行：
+-> - **加载项 Web 终端**：装 **Advanced SSH & Web Terminal**，打开即用，日常最方便；
+-> - **宿主 SSH**：`ssh root@<IP> -p 22222`，命令报权限或找不到时用这里兜底。
+->
+-> 下面命令在任一入口执行都有效：
+-
+-```bash
+-# 排查并修复 Supervisor 状态
+-ha supervisor repair
+-
+-# 强制指定 Core 版本升级
+-ha core update --version X
+-
+-# 重启 Core（注意：正确重启走「设置 → 系统 → 硬件」，见第八章）
+-ha core restart
+-```
+-
+-> [!example] 命令用途
+-> `ha supervisor repair` 用于修复损坏的 Supervisor；`ha core update --version X` 用于把 Core 钉到指定版本——既可以把"最新版"退回来，也可以在跨大版本升级时逐版本前进。
+-
+-### 7.3.3 升级策略
+-
+-建议**逐大版本升级，且每步先备份**：
+-
+-1. 升级前确认 7.2 的备份已成功、Drive 里能查到最新备份；
+-2. 只升一个主版本，观察运行稳定后再升下一个；
+-3. 若回滚，用 `ha core update --version X` 回到上一版，或用备份还原。
+-
+-### 7.3.4 一个关键区分：Supervisor 更新不随 Core 回滚
+-
+-`ha core update` 只影响 Core。Supervisor（supervisor）是独立组件，它的更新**不会**因为 Core 回滚而一起回滚——这意味着如果这次升级既动了 Core 又动了 Supervisor，回滚 Core 后 Supervisor 仍是新版本。排查问题时别漏掉这一层。
+-
+-> [!warning] 回滚边界
+-> Core 回滚 ≠ 整体回滚。Supervisor 与 OS 各自的更新互相独立，出问题时先看 `/config/home-assistant-rollback.log` 和 Supervisor 日志，分清是哪一层在报错。
+-
+-## 本章 Checklist
+-
+-- [ ] 已理解 TF 卡损坏根因是 15 次写入/秒的负载与介质不匹配
+-- [ ] 已按平台选好 SSD（Pi4 → USB SATA / Pi5 → PCIe NVMe / 迷你主机 → 内置盘）
+-- [ ] 已完成一次「备份 → 写 SSD → 恢复」迁移
+-- [ ] 已配置 Google Drive 备份插件，设置世代保留参数
+-- [ ] 已按 3-2-1 规则确认本机 + 云盘至少两份备份
+-- [ ] 已确认升级前自动快照可用，并知道 `/config/home-assistant-rollback.log` 路径
+-- [ ] 已记住 `ha supervisor repair` 与 `ha core update --version X` 用法
+-- [ ] 已了解 Supervisor 更新不随 Core 回滚
+-
+----
+-
+-> ⬅️ 上一章：[[06_双路线对比与选型建议|第六章：双路线对比与选型建议]] ｜ 📖 [[部署 HAOS 详细教程|返回索引]] ｜ 下一章：[[08_故障排查手册与长期运维|第八章 故障排查手册与长期运维]] ➡️
++[官方备份与恢复](https://www.home-assistant.io/common-tasks/general/backups/)

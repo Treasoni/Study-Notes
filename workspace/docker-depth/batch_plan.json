@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "id": "01",
+      "action": "update"
+    },
+    {
+      "id": "02",
+      "action": "update"
+    },
+    {
+      "id": "03",
+      "action": "update"
+    },
+    {
+      "id": "04",
+      "action": "update"
+    },
+    {
+      "id": "05",
+      "action": "update"
+    },
+    {
+      "id": "06",
+      "action": "update"
+    },
+    {
+      "id": "07",
+      "action": "update"
+    },
+    {
+      "id": "08",
+      "action": "update"
+    },
+    {
+      "id": "09",
+      "action": "update"
+    },
+    {
+      "id": "moc",
+      "action": "skip",
+      "reason": "导航维持轻量，不复制正文"
+    }
+  ]
+}

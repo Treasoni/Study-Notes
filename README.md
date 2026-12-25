@@ -12,17 +12,17 @@
 
 在 Codex 或 Claude Code 的对话框里选一行发送。用 `｜` 分隔入口、主题或路径、要求和可选模式。路径请换成自己的，也可以继续用自然语言。
 
-| 固定入口 | 怎么用 | 对应技能 |
-| --- | --- | --- |
-| `写笔记` | 从一个新主题开始学习 | `research-planner` |
-| `整理笔记` | 按要求修改原笔记，文件夹去重时按阅读需求合并 | `note-updater` |
-| `更新笔记` | 全面核查时效，局部替换过时内容并衔接上下文 | `note-updater` |
-| `批量更新笔记` | 按同一目标更新多篇笔记或一个目录 | `batch-note-updater` |
-| `整合笔记` | 按问题合并多篇笔记，保留原件 | `legacy-note-importer` |
-| `导入笔记` | 接入和规范化旧笔记 | `legacy-note-importer` |
-| `美化笔记` | 改善排版和 Obsidian 阅读体验 | `note-beautifier` |
-| `整理目录` | 创建或更新 MOC 目录笔记 | `moc-organizer` |
-| `继续笔记` | 按主题或运行编号恢复未完成的任务 | `workflow-orchestrator` |
+| 固定入口     | 怎么用                 | 对应技能                    |
+| -------- | ------------------- | ----------------------- |
+| `写笔记`    | 从一个新主题开始学习          | `research-planner`      |
+| `整理笔记`   | 按要求修改原笔记，文件夹去重时按阅读需求合并 | `note-updater`          |
+| `更新笔记`   | 全面核查时效，局部替换过时内容并衔接上下文 | `note-updater`          |
+| `批量更新笔记` | 按同一目标更新多篇笔记或一个目录    | `batch-note-updater`    |
+| `整合笔记`   | 按问题合并多篇笔记，保留原件      | `legacy-note-importer`  |
+| `导入笔记`   | 接入和规范化旧笔记           | `legacy-note-importer`  |
+| `美化笔记`   | 改善排版和 Obsidian 阅读体验 | `note-beautifier`       |
+| `整理目录`   | 创建或更新 MOC 目录笔记      | `moc-organizer`         |
+| `继续笔记`   | 按主题或运行编号恢复未完成的任务    | `workflow-orchestrator` |
 
 ```text
 写笔记｜MQTT 协议｜有一定基础｜重点学习断线重连｜自动模式

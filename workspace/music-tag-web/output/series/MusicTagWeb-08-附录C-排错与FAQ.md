@@ -313,7 +313,7 @@ python manage.py changepassword admin
 
 ## 相关笔记
 
-- [[docker容器搭建错误的知识讲解]] —— 容器起不来时的通用排查思路
+- [[docker/docker容器如何更新#配置修改与镜像更新|docker容器搭建错误的知识讲解]] —— 容器起不来时的通用排查思路
 - [[docker镜像拉取DNS解析超时排错]] —— 拉镜像阶段的网络故障
 - [[docker里的GID和UID]] —— 权限类故障的通用解法
 

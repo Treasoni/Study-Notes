@@ -1,0 +1,15 @@
+{
+  "groups": [
+    {
+      "id": "b49e49e6b2a7ec25",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    }
+  ],
+  "next": null
+}
+

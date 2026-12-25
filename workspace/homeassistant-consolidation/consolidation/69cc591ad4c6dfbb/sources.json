@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/01_为什么是Docker版_部署架构与能力边界.md",
+      "action": "merge",
+      "unique": "保留无 Supervisor、无 Apps 边界，由选型表和 Container 章节承接"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/02_快速起跑_docker-run部署与config目录结构.md",
+      "action": "merge",
+      "unique": "持久化挂载和隐藏目录复用，Docker run 不再重复提供"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/03_工程化部署_docker-compose完整配置与三大关键决策.md",
+      "action": "merge",
+      "unique": "保留 Compose、host/bridge、设备稳定路径与 Bluetooth/D-Bus 区别"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/04_DockerContainer详解.md",
+      "action": "merge",
+      "unique": "保留 Compose、宿主网络与持久目录，更新内容移到运维"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/08_部署实操附录.md",
+      "action": "merge",
+      "unique": "保留 Compose 验收与 VM 安装共性，不把社区一键脚本当默认"
+    }
+  ],
+  "conflicts": "官方参考模板含特权/D-Bus；精简示例无蓝牙与设备直通需求，按需增权限，未在真实宿主运行。",
+  "risks": [
+    "版本或参数差异待核实：1ms、3 分钟、v1",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

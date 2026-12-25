@@ -23,7 +23,7 @@ tags: [docker, MOC, 索引]
 | 理解 Docker 网络 | [[Docker网络结构详解]] |
 | 更新容器版本 | [[docker容器如何更新]] |
 | 解决权限问题 | [[docker里的GID和UID]] |
-| 排查常见错误 | [[docker容器搭建错误的知识讲解]] |
+| 排查常见错误 | [[docker/docker容器如何更新#配置修改与镜像更新\|docker容器搭建错误的知识讲解]] |
 
 ---
 
@@ -55,7 +55,7 @@ tags: [docker, MOC, 索引]
 
 ### 更新与维护
 - [[docker容器如何更新]] - 容器更新、镜像版本切换、回滚方法
-- [[docker容器搭建错误的知识讲解]] - docker compose 配置修改后的行为
+- [[docker/docker容器如何更新#配置修改与镜像更新|docker容器搭建错误的知识讲解]] - docker compose 配置修改后的行为
 
 ---
 
@@ -65,7 +65,7 @@ tags: [docker, MOC, 索引]
 - [[如何搭建漫画库]] - Suwayomi 漫画服务器搭建指南
 
 ### 技巧与工具
-- [[github文件直链方式]] - GitHub raw 链接的格式和用途
+- [[docker/如何搭建漫画库#GitHub 文件直链与 Raw 地址|github文件直链方式]] - GitHub raw 链接的格式和用途
 
 ---
 
@@ -118,7 +118,7 @@ tags: [docker, MOC, 索引]
 
 ### 运维实践
 1. [[docker容器如何更新]] - 容器更新流程
-2. [[docker容器搭建错误的知识讲解]] - 问题排查
+2. [[docker/docker容器如何更新#配置修改与镜像更新|docker容器搭建错误的知识讲解]] - 问题排查
 
 ---
 

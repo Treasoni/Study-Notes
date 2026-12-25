@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/04_无头onboarding自动化.md",
+      "action": "merge",
+      "unique": "只保留浏览器引导兜底；私有接口示例不推广"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/05_跨品牌接入矩阵.md",
+      "action": "merge",
+      "unique": "国产品牌矩阵保留作待验证清单；不搬旧星标、授权绕路或型号承诺"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/07_场景模板与自动化.md",
+      "action": "merge",
+      "unique": "packages、Blueprint 分别定位，保留门磁触发和手动覆盖的实践路径"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md",
+      "action": "link",
+      "unique": "原项目索引作为完整案例历史入口，零基础路径改为先手动接一台设备"
+    }
+  ],
+  "conflicts": "私有引导 API 和品牌兼容性不作当前承诺，不搬原脚本；基础流程先人工验收。",
+  "risks": [
+    "版本或参数差异待核实：5 分钟、V1、V2、V3、V4、v0.4.7、v0.4.8、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/08_Docker部署addon_把DockerHub变成你的AddonStore.md",
+      "action": "merge",
+      "unique": "保留独立 MQTT/Node-RED 替代；不照搬特定 HAOS App 镜像和匿名配置"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/09_addon通信网络架构与权限避坑.md",
+      "action": "merge",
+      "unique": "保留 URL、令牌、host/bridge 通信边界；第三方 CLI 细节留档"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南.md",
+      "action": "link",
+      "unique": "Docker 原九章索引保留用于历史导航，日常入口收为部署与运维"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/09_HACS安装与国内源.md",
+      "action": "merge",
+      "unique": "官方 Get HACS 与重启配置合并，第三方极速版不推荐"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/update_plan.md",
+      "action": "keep",
+      "unique": "换源旧计划保留历史，现状以下载分层与来源核验为准"
+    }
+  ],
+  "conflicts": "Add-ons 新名 Apps；独立容器不是 Supervisor App，命名和运行依赖不能照搬。",
+  "risks": [
+    "版本或参数差异待核实：10 分钟、1ms、3 分钟、30 分钟、30 秒、40%、5 秒、60 秒、70%、99%、v1.27.1.3、v1.33.0.3",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

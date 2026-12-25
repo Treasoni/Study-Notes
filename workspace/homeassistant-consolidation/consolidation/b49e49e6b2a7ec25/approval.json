@@ -1,0 +1,9 @@
+{
+  "review": "b16bd29e7bd8cbe14097d8af317cff5e21ff4a7276a83a2bb1f3d967ff1b9510",
+  "reason": "对照原文结构、版本与代码边界；逐篇标明独有内容去向；核对实际差异并检查草稿。平台、启动控制器和资源需求随硬件而异。先参照目标平台，不统一承诺最低配置。",
+  "warnings": [
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant"
+}

@@ -1,0 +1,94 @@
+{
+  "rev": "32bab1174216b5eef83844449316e282b52d1781",
+  "moc": "docker/Docker MOC.md",
+  "snapshot": "workspace/docker-consolidation/recovered",
+  "current": {
+    "docker/01 Docker Compose 安装与运维.md": {
+      "sha256": "56c94eb2a4264958d2f13e8c2a67e548bdb871f41fc6485fb5eb1c7e0c9e9a06",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/01 Docker Compose 安装与运维.md"
+    },
+    "docker/02 Docker 镜像拉取排错.md": {
+      "sha256": "7a4075f501b0e82ac8d16881f1548903185b00ea19ae3813505d4d0a8397774c",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/02 Docker 镜像拉取排错.md"
+    },
+    "docker/03 Docker 网络与文件权限.md": {
+      "sha256": "c1bb461d4e1cd210406b1dc2f34d6bbc6625c264dd310b9b004dc5d83bb83e18",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/03 Docker 网络与文件权限.md"
+    },
+    "docker/04 Docker 自托管案例.md": {
+      "sha256": "02137306df7a8647db6656c61a20c741b396e3d7ac6f304feda0630882e13acc",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/04 Docker 自托管案例.md"
+    },
+    "docker/05 Music Tag Web 上手.md": {
+      "sha256": "1b84482727e7072839a3ee0ea5315ee977b5761435a7289f95c1865fed9211dc",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/05 Music Tag Web 上手.md"
+    },
+    "docker/06 Music Tag Web 批处理.md": {
+      "sha256": "20c9e3480cbb071571bd10d3edb4eebb5305613a5532c5d0d98bdf6726d8bf74",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/06 Music Tag Web 批处理.md"
+    },
+    "docker/07 OpenList 和 WebDAV.md": {
+      "sha256": "af6dfae0fc7469eeb2624c4b0a113d25db5968130f7b36a6cb5c2f5b69bcb06e",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/07 OpenList 和 WebDAV.md"
+    },
+    "docker/08 Rclone 挂载给 Docker.md": {
+      "sha256": "70a8fa43fba0a61b0cb017f9a96a161b46fa9f35f6d714127f62c092953e5cb1",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/08 Rclone 挂载给 Docker.md"
+    },
+    "docker/09 slskd 运维速览.md": {
+      "sha256": "01e82024033fddebac8a37337e0308a47d5c8c157c53ccac80b5d9b9d8c2fa7e",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/09 slskd 运维速览.md"
+    },
+    "docker/Docker MOC.md": {
+      "sha256": "45f086c6ca458c5516ba917bd647b9b78269c7d1a6627b6a5eb5f81aa39aaee5",
+      "archive": "workspace/docker-restore-2026-12-25/archived-refresh/Docker 精简导航（归档）.md"
+    }
+  },
+  "old": {
+    "docker/Docker MOC.md": "d8ad33caf3a9986d75b4260c7469e21d3bbb0931909af7678440438cc5b98c35",
+    "docker/DockerDesktop镜像加速器配置.md": "5467e18aaafaa02e08cb3e86233e9712c9c844a6a417cd02cb0c2553e96fe5a0",
+    "docker/Docker与DockerCompose命令速查.md": "f35e4b7c9d456618edc441815c0eb028c18ac083f213a03dc5d55f6d43dda25a",
+    "docker/Docker容器服务访问宿主机文件.md": "82ae05337019730a89736e44a2039d7fb34fcaf83100735b9a4754f9aa1014ff",
+    "docker/Docker网络结构详解.md": "e92febd887e2f242e042d651582fee843b1b76a93f89e988a0abd43d8c834183",
+    "docker/GHCR 推送镜像权限配置.md": "5ea22062599d1fc70b97c1fd3bb9617d3030bfcdc03d8116e5372df898532ce2",
+    "docker/Linux-Docker与DockerCompose安装指南-国内网络版.md": "3bae2f32d44b11d00205e1c0148aebe5dfb849f3da03647cd7de6910c4e337c3",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-00-总目录.md": "26929d392ddea99e1637b43ff53fa13619659233e8bcce01d603ea14aa30b9a5",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-01-项目定位与能力边界.md": "29ea168e99022c13dc3ae83f2a207db55b47dad5640ac9dbe6867ef69e4f4491",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-02-部署.md": "c316b757bce7131b4799fd148a60d739434f0db004f9ef10769c9ccd760674c9",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-03-首次登录与激活.md": "74558b03a581e8d6e10db7227f83b04d073aad77d97f348a53cadfb8558fae0b",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-04-刮削与标签编辑.md": "07225d75a7b7a48864169c43b5c7ec7c335eab447b2683f919a4cfe0a6719748",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-05-整理与批处理.md": "492c7c569b3ebf1e25601fd1f3b4f55fce6292955d6d81df33997335e14320ed",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-06-附录A-播放侧与生态.md": "cc9d84132ad2e517ca4fcf810cdf8f0510256f2d548c9fb0926088ffb33710a8",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-07-附录B-进阶配置.md": "4d925c1efa7853d812b65f8e8898a7e346b06b9f121738fd1c15a894219084b8",
+    "docker/MusicTagWeb音乐标签/MusicTagWeb-08-附录C-排错与FAQ.md": "7739a1d32e5f2d5d31bbec57ea4712e687993d0be76010d1cfe10b83f9d60542",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-00-总目录.md": "cd111482f62302dbbfbf69813b15ba59e7b9cfc39455283bbf4888922c1ec9e2",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-01-OpenList部署.md": "df1daeea74247a2df66c51e3edef6b11fded3f143a769e85a252f0739f00b4a7",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-02-网盘聚合.md": "77e353d301e88eb84d45beb21c1f5b92eee32dd97d02a6cd188a220c085de8d9",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-03-WebDAV服务.md": "c9b76424b54f0cbc785271f955ddc8f0bf0c535ca6f70213c6c2b6f81f1f676e",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-04-Rclone挂载.md": "2668d2d5bdc452d2e8540daecda234db172d4742d0d3dea6b152846ea086de3a",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-05-Docker映射.md": "7e1e5e6f13d3f20475b7c5b29a34dfb651232556b5d42467db918f1b697f90f5",
+    "docker/OpenList网盘挂载/OpenList网盘挂载-06-排障速查.md": "9b1c9ebc82859c1a98366176e777bc6c675018d60dfe50d1bf9f875cf74749a0",
+    "docker/OpenList网盘挂载/assets/OpenList网盘挂载-03-WebDAV服务/file-20260912235632137.png": "4a4fc9b4cb778c5895267ad9820388c556924056b0ed334dd031dc0a6ceedc0d",
+    "docker/OpenList网盘挂载/assets/OpenList网盘挂载-03-WebDAV服务/file-20260913000451649.png": "cd9d3182a46de15bc896b0bb2515df0da25ba112cff795740ffefb0d1456fae2",
+    "docker/OpenList网盘挂载/assets/OpenList网盘挂载-04-Rclone挂载/file-20260913011205962.png": "c10fbda45225f0ee68a31a0dec9f0c6699c0661e5c8d5adcb8ec9b59b6383463",
+    "docker/Windows-DockerDesktop安装指南-国内网络版.md": "a7b91474847a168edc2d4062843c0310ba8fbbe6d0761a288c958fc289649ee1",
+    "docker/assets/厚浪镜像HLmirror使用指南/file-20260914004033379.png": "9ddd23bb2c703f036464feca5a4d4c1343a0ec39bf4fedd86b72bb598125d5d5",
+    "docker/assets/如何搭建漫画库/file-20260209175749354.png": "0b809ca367583800a9b4d72c4fde0aa9954d02ce8fa574b98c6e2ae24586b5e6",
+    "docker/docker容器如何更新.md": "9c40f586b921b6f74752ca884aec3b8c83748ffe40161a6202857e2c3b75b670",
+    "docker/docker容器搭建错误的知识讲解.md": "db765121cdff4929c527c64940bfbb5d9e2bd9482a08cd8ba03aa22df0fcace6",
+    "docker/docker进行代理.md": "0ed1d52d1cea0c9f9c4964406559d586a99112d43b7ca504a2578c56ccbc079e",
+    "docker/docker里的GID和UID.md": "b98b071214442fdbcf50b3c336f965ec003c5b564d3e51da5c79421d60ba63d9",
+    "docker/docker镜像拉取DNS解析超时排错.md": "c1f9b8bba3ef9d2ae9fdac4741ae3ba7e31fe0ea2bf93fc1f9c029d3bd076d78",
+    "docker/github文件直链方式.md": "ff9b542b5b49af7aa7c1969faeab9b241d2eb511feaf5a0b0499ce07a6c8e360",
+    "docker/slskd自托管Soulseek客户端/01 部署与运行.md": "3c3410a4bfeb4c03214252e6eb4b5c63f35e60ae9a2e597b67aeca4935b30333",
+    "docker/slskd自托管Soulseek客户端/02 账号与共享机制.md": "4d1d81f2f194061bf5ef8fb146f48402b4268fa8690fef3e7fe71d06f730a868",
+    "docker/slskd自托管Soulseek客户端/03 日常使用与配置详解.md": "7fe794b770bcd0522e2eee67e52f4d2d8e3ecf2e12f5312baa5363cb26cb02b0",
+    "docker/slskd自托管Soulseek客户端/04 安全与进阶速览.md": "9bd258a8a9f0735f16e830bd8110990f78bcf6c41e3e9e74f7449a640661c090",
+    "docker/slskd自托管Soulseek客户端/README.md": "19d54481607442aa5c734de4c55c024117ca28c091c0d356860d69bf3e3340f7",
+    "docker/sortspec.md": "89b3c5a8cbd031edba44cd16a2f23594e64d980994bb1c0e1c9b54df29cef486",
+    "docker/使用DockerCompose部署Misskey.md": "778c165dcf5d72c4be9802fbd5b1ca0204bd53c487c5f7f3b3379b7ec0c8f422",
+    "docker/厚浪镜像HLmirror使用指南.md": "c8f8da5a305889aa7e095897f94698b6793bdb071222a6b3f9dd5ed28b82116c",
+    "docker/如何搭建漫画库.md": "029b669e85a4414a5ae9aee8d414700a5a14ecc0baa4ad40277f151053ce2748",
+    "docker/镜像加速器vs代理-概念对比.md": "a39308e3138e0e6ee4d4add7f1844cf85854216275f5b55119747990a668d83c"
+  }
+}

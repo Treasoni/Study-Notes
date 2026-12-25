@@ -1,0 +1,16 @@
+{
+  "groups": [
+    {
+      "id": "7cd291005da1700c",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：5 分钟、V3、V4、v0.4.8、v4",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    }
+  ],
+  "next": null
+}
+

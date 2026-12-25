@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/01_系统架构与部署选型.md",
+      "action": "merge",
+      "unique": "四层分工压成设备、集成、HA 实体和规则/AI，部署选型前移"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/02_国内镜像链与Docker基础设施.md",
+      "action": "merge",
+      "unique": "预建镜像与分发分层保留，回退地址和历史测速仅留原文"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/03_一键部署install脚本与docker编排.md",
+      "action": "merge",
+      "unique": "安装脚本保留原文；交付前提、复用配置与密钥分离保留"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/HAOS交付流程图.md",
+      "action": "merge",
+      "unique": "拆出导入、引导、接设备三个验收点，原 Mermaid 图留在原文"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/系统架构图.md",
+      "action": "merge",
+      "unique": "原架构和客厅灯示例提炼成数据流与受限工具；图表原地保留"
+    }
+  ],
+  "conflicts": "预建镜像只是交付前置，不承诺现场时间。图示已转为简易数据流，原图留档。",
+  "risks": [
+    "版本或参数差异待核实：10 分钟、1ms、300 秒、5 分钟、5 秒、600 秒、v1、v2、v7",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Linux-Docker与DockerCompose安装指南-国内网络版.md",
+      "action": "merge",
+      "unique": "保留 Linux 发行版分路及 Compose 插件验证；镜像地址和整套安装命令留历史。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Windows-DockerDesktop安装指南-国内网络版.md",
+      "action": "merge",
+      "unique": "保留 Desktop/WSL 2 与原生 Linux 的边界；不固化旧版 Windows 要求。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Docker与DockerCompose命令速查.md",
+      "action": "merge",
+      "unique": "提炼镜像、容器、卷、配置、状态和日志；长参数对照保留原文。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/docker容器如何更新.md",
+      "action": "merge",
+      "unique": "保留拉取→重建→验证、卷备份与数据回滚约束。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/docker容器搭建错误的知识讲解.md",
+      "action": "merge",
+      "unique": "保留 up 自动协调配置和 restart 不应用修改，取消先删再建的惯例。"
+    }
+  ],
+  "conflicts": "旧 docker-compose 仅作为兼容线索；基于镜像与本地构建的更新方式分开。",
+  "risks": [
+    "版本或参数差异待核实：10 秒、15 分钟、1ms、30 分钟、5 分钟、75%、90%、V1、v1、v2、v2.35、v2.35.0",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

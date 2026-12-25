@@ -1,0 +1,83 @@
+[
+  {
+    "id": "01",
+    "target": "docker/01 Docker Compose 安装与运维.md",
+    "draft": "workspace/docker-depth/updates/01/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/01/original.md",
+    "review": "7a6507319fe31957292384929323dff39ab5f55995de03ce7ebdd5e704894f5a",
+    "replace": "2bf18c686e7e444597b7bff2b67367f3a602a16e33938d6b265258750b4e3162",
+    "draft_sha256": "56c94eb2a4264958d2f13e8c2a67e548bdb871f41fc6485fb5eb1c7e0c9e9a06"
+  },
+  {
+    "id": "02",
+    "target": "docker/02 Docker 镜像拉取排错.md",
+    "draft": "workspace/docker-depth/updates/02/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/02/original.md",
+    "review": "0dd13869c7dd7a66b54059a0bb6f91332d0e0032da89a51f7653380a76942a03",
+    "replace": "c78a9aa725eeff4613be7e0bdbafc12f23a6944c235d03bac8c37ff8d6b2fd29",
+    "draft_sha256": "7a4075f501b0e82ac8d16881f1548903185b00ea19ae3813505d4d0a8397774c"
+  },
+  {
+    "id": "03",
+    "target": "docker/03 Docker 网络与文件权限.md",
+    "draft": "workspace/docker-depth/updates/03/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/03/original.md",
+    "review": "3f74fcd59f4dec15ca4b85cc3a68af37245a97f5e67c8e1005ace3696b802c5c",
+    "replace": "ae316e17395d721fa12bd29c9b3b191e56bdbba54576f1d8831faf36cb719893",
+    "draft_sha256": "c1bb461d4e1cd210406b1dc2f34d6bbc6625c264dd310b9b004dc5d83bb83e18"
+  },
+  {
+    "id": "04",
+    "target": "docker/04 Docker 自托管案例.md",
+    "draft": "workspace/docker-depth/updates/04/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/04/original.md",
+    "review": "85cf8ab030b9d735f35c2487390e467859fd09ba7aa1cc63598e5812a5985411",
+    "replace": "25d08b8a88b1573cc1e410167c510d3acaeda577d2b09a6446e4aac7b280ac6a",
+    "draft_sha256": "02137306df7a8647db6656c61a20c741b396e3d7ac6f304feda0630882e13acc"
+  },
+  {
+    "id": "05",
+    "target": "docker/05 Music Tag Web 上手.md",
+    "draft": "workspace/docker-depth/updates/05/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/05/original.md",
+    "review": "3c2d1a5efea557b051b8a3655ecef585f726154fddd129929fd47d79c75d86bc",
+    "replace": "42fb6b3fb5138b7ab1209fae95938308fa497fbb64b4e072b5461bdfdcff391b",
+    "draft_sha256": "1b84482727e7072839a3ee0ea5315ee977b5761435a7289f95c1865fed9211dc"
+  },
+  {
+    "id": "06",
+    "target": "docker/06 Music Tag Web 批处理.md",
+    "draft": "workspace/docker-depth/updates/06/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/06/original.md",
+    "review": "ed97cf690e5c229b1a4cb5512f0c9bb5b7dbdc79f84c4724329ac80228c17249",
+    "replace": "5c3996760d1896ac84d3692de60506d31fe4fc5886296affeb9b1ab32efd686e",
+    "draft_sha256": "20c9e3480cbb071571bd10d3edb4eebb5305613a5532c5d0d98bdf6726d8bf74"
+  },
+  {
+    "id": "07",
+    "target": "docker/07 OpenList 和 WebDAV.md",
+    "draft": "workspace/docker-depth/updates/07/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/07/original.md",
+    "review": "4269254a279e7f8af667daa0111b2813434a3c5f4109a950a74e34d314843cfc",
+    "replace": "becf81f27c0d47fc0b226436a06b10ce851f880f67110269657967da44ae0a6f",
+    "draft_sha256": "af6dfae0fc7469eeb2624c4b0a113d25db5968130f7b36a6cb5c2f5b69bcb06e"
+  },
+  {
+    "id": "08",
+    "target": "docker/08 Rclone 挂载给 Docker.md",
+    "draft": "workspace/docker-depth/updates/08/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/08/original.md",
+    "review": "2e82e2ec7c7534f91a6f1bae8d89eec1a6257ab45162323f72acbe736f3743db",
+    "replace": "0c9d839fc6db6455685f9eac7127def69caff764c39048a3afbac72e21d7e662",
+    "draft_sha256": "70a8fa43fba0a61b0cb017f9a96a161b46fa9f35f6d714127f62c092953e5cb1"
+  },
+  {
+    "id": "09",
+    "target": "docker/09 slskd 运维速览.md",
+    "draft": "workspace/docker-depth/updates/09/updated_note.md",
+    "baseline": "workspace/docker-depth/updates/09/original.md",
+    "review": "c9ca0c352ae45064e49b2f6838c667cfc3db3c0ea35e9ef9e2c4aae136bf00f4",
+    "replace": "90a27b8f6d5b43f44c40cfac24d4a2e436fe269616aa6b62da61c25cf39ba23c",
+    "draft_sha256": "01e82024033fddebac8a37337e0308a47d5c8c157c53ccac80b5d9b9d8c2fa7e"
+  }
+]

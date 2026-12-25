@@ -1,0 +1,7 @@
+{
+  "review": "238cba778b8e0d15712f07f9a6d78ad6ace3acebcfee45dd71cf0efd925e6a65",
+  "reason": "对照原文结构、版本与代码边界；逐篇标明独有内容去向；核对实际差异并检查草稿。历史报告本次未重新实测，不覆盖，也不扩展到目录外。",
+  "warnings": [],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant"
+}

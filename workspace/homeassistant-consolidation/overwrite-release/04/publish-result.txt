@@ -1,0 +1,2 @@
+原文备份 /Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/04/.study-backups/a9b9e2236e6bcca7bf07c83d0dcb77e842d643f34fe187634017ab4d590f801a.md
+已发布 /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md

@@ -1,0 +1,65 @@
+id,relative_path,title,heading_count,has_frontmatter,has_tags,has_wikilinks,has_callouts,size_bytes,mtime,status
+H01,/Users/zhqznc/Documents/项目/homeassistant/Home Assistant MOC.md,Home Assistant MOC,5,yes,yes,yes,no,1734,2026-08-09T16:45:23,ready
+H02,/Users/zhqznc/Documents/项目/homeassistant/Home Assistant 三种部署方式对比与选型.md,Home Assistant 三种部署方式对比与选型,6,yes,yes,yes,yes,2905,2026-08-06T11:18:01,ready
+H03,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/01_系统架构与部署选型.md,第一章 系统架构与部署选型：为什么是 HAOS 为主 + Container 为辅,8,yes,yes,yes,yes,13469,2026-08-06T11:18:01,ready
+H04,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/02_国内镜像链与Docker基础设施.md,第二章 镜像与交付：HAOS 镜像 / 国内分发,14,yes,yes,yes,yes,14880,2026-08-06T11:18:01,ready
+H05,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/03_一键部署install脚本与docker编排.md,第三章 一键交付：预建镜像 / 盒子 / Add-on,44,yes,yes,yes,yes,29364,2026-08-06T11:18:01,ready
+H06,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/04_无头onboarding自动化.md,第四章 首次启动：HAOS 引导 / onboarding / Add-on 安装,13,yes,yes,yes,yes,16628,2026-08-06T11:18:01,ready
+H07,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/05_跨品牌接入矩阵.md,第五章 跨品牌接入矩阵,31,yes,yes,yes,yes,17319,2026-08-09T16:45:23,ready
+H08,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/06_AI智能体FastAPI与DeepSeek.md,第六章 AI 智能体：FastAPI + DeepSeek Function Calling,11,yes,yes,yes,yes,14765,2026-08-06T11:18:01,ready
+H09,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/07_场景模板与自动化.md,第七章 场景模板与自动化：packages 与 Blueprint,15,yes,yes,yes,yes,14945,2026-08-06T11:18:01,ready
+H10,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/08_产品化复制与时效性风险.md,第八章 产品化复制与时效性风险,20,yes,yes,yes,yes,18590,2026-08-06T11:18:01,ready
+H11,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/HAOS交付流程图.md,HAOS 交付流程图：预建镜像 → 开机引导 → Add-on 装 Agent → 配品牌,5,yes,yes,yes,yes,3637,2026-08-06T11:18:01,ready
+H12,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md,基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统（实战构建指南）,6,yes,yes,yes,yes,4728,2026-08-06T11:18:01,ready
+H13,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/系统架构图.md,系统架构图：跨品牌 AI 智能家居一键部署系统,5,yes,yes,yes,no,3602,2026-08-06T11:18:01,ready
+H14,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/01_为什么是Docker版_部署架构与能力边界.md,第一章：为什么是 Docker 版 —— 部署架构与能力边界,7,yes,yes,yes,yes,6074,2026-08-09T16:45:23,ready
+H15,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/02_快速起跑_docker-run部署与config目录结构.md,第二章：快速起跑 —— docker run 部署与 config 目录结构,12,yes,yes,yes,yes,9374,2026-08-09T16:45:23,ready
+H16,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/03_工程化部署_docker-compose完整配置与三大关键决策.md,第三章：工程化部署 —— docker-compose 完整配置与三大关键决策,12,yes,yes,yes,yes,9939,2026-08-09T16:45:23,ready
+H17,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/04_HACS安装_Docker三种路径与国内加速.md,第四章：HACS 安装 —— Docker 三种路径与国内加速,21,yes,yes,yes,yes,8517,2026-08-09T16:45:23,ready
+H18,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/05_HACS首次配置与常用仓库实战.md,第五章：HACS 首次配置与常用仓库实战,7,yes,yes,yes,yes,7154,2026-08-09T16:45:23,ready
+H19,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/06_国内稳定运行_版本锁定与镜像加速策略.md,第六章：国内稳定运行 —— 版本锁定与镜像加速策略,7,yes,yes,yes,yes,5013,2026-08-09T16:45:23,ready
+H20,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/07_更新回滚与备份_运维三件套.md,第七章：更新、回滚与备份 —— 运维三件套,26,yes,yes,yes,yes,13516,2026-08-09T16:45:23,ready
+H21,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/08_Docker部署addon_把DockerHub变成你的AddonStore.md,第八章：Docker 部署 addon —— 把 Docker Hub 变成你的 Addon Store,17,yes,yes,yes,yes,13418,2026-08-09T16:45:23,ready
+H22,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/09_addon通信网络架构与权限避坑.md,第九章：addon 与 HA 通信、网络架构与权限避坑,12,yes,yes,yes,yes,10129,2026-08-09T16:45:23,ready
+H23,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南.md,Docker 部署 Home Assistant 完全指南：HACS、国内稳定运行与 Addon 实战,5,yes,yes,yes,no,2910,2026-08-09T16:45:23,ready
+H24,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/update_plan.md,更新计划：04_HACS安装_Docker三种路径与国内加速.md,7,no,no,no,no,2079,2026-08-09T16:45:23,ready
+H25,/Users/zhqznc/Documents/项目/homeassistant/docker-ha/update_report.md,更新报告：04_HACS安装_Docker三种路径与国内加速.md,4,no,no,no,no,2061,2026-08-09T16:45:23,ready
+H26,/Users/zhqznc/Documents/项目/homeassistant/ha-command/01_认识 ha 命令.md,第一章：认识 ha 命令,11,yes,yes,yes,yes,8066,2026-08-09T16:45:23,ready
+H27,/Users/zhqznc/Documents/项目/homeassistant/ha-command/02_核心命令组实战.md,第二章：核心命令组实战 —— core / supervisor / addons,43,yes,yes,yes,yes,8137,2026-08-09T16:45:23,ready
+H28,/Users/zhqznc/Documents/项目/homeassistant/ha-command/03_系统级命令组.md,第三章：系统级命令组 —— host / os / network / hardware,33,yes,yes,yes,yes,7104,2026-08-09T16:45:23,ready
+H29,/Users/zhqznc/Documents/项目/homeassistant/ha-command/04_诊断命令组.md,第四章：诊断命令组 —— info / jobs / resolution,21,yes,yes,yes,yes,5978,2026-08-09T16:45:23,ready
+H30,/Users/zhqznc/Documents/项目/homeassistant/ha-command/05_备份与恢复.md,第五章：备份与恢复 —— backups,31,yes,yes,yes,yes,6734,2026-08-09T16:45:23,ready
+H31,/Users/zhqznc/Documents/项目/homeassistant/ha-command/06_升级与运维流程.md,第六章：升级与运维流程,22,yes,yes,yes,yes,6549,2026-08-09T16:45:23,ready
+H32,/Users/zhqznc/Documents/项目/homeassistant/ha-command/07_常见坑与排障.md,第七章：常见坑与排障,30,yes,yes,yes,yes,7091,2026-08-09T16:45:23,ready
+H33,/Users/zhqznc/Documents/项目/homeassistant/ha-command/08_完整速查表.md,第八章：完整速查表（cheat-sheet）,16,yes,yes,yes,yes,9863,2026-08-09T16:45:23,ready
+H34,/Users/zhqznc/Documents/项目/homeassistant/ha-command/Home Assistant ha 命令使用.md,Home Assistant 中 ha 命令的使用,4,yes,yes,yes,yes,2712,2026-08-09T16:45:23,ready
+H35,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/01_认识HomeAssistant自定义集成.md,第 1 章：认识 Home Assistant 自定义集成,7,yes,yes,yes,yes,5959,2026-08-09T16:45:23,ready
+H36,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/02_开发环境搭建.md,第 2 章：开发环境搭建,10,yes,yes,yes,yes,9520,2026-08-09T16:45:23,ready
+H37,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/03_集成骨架与manifest.md,第 3 章：集成骨架与 manifest.json,10,yes,yes,yes,yes,12992,2026-08-09T16:45:23,ready
+H38,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/04_ConfigFlow配置流程.md,第 4 章：Config Flow 配置流程,11,yes,yes,yes,yes,19719,2026-08-09T16:45:23,ready
+H39,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/05_Entity平台与Sensor实体.md,第 5 章：Entity 平台与 Sensor 实体,10,yes,yes,yes,yes,15121,2026-08-09T16:45:23,ready
+H40,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/06_DataUpdateCoordinator数据轮询.md,第 6 章：DataUpdateCoordinator 数据轮询,20,yes,yes,yes,yes,21900,2026-08-09T16:45:23,ready
+H41,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/07_测试与调试.md,第 7 章：测试与调试,15,yes,yes,yes,yes,13649,2026-08-09T16:45:23,ready
+H42,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/08_HACS分发.md,第 8 章：HACS 分发,10,yes,yes,yes,yes,6484,2026-08-09T16:45:23,ready
+H43,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/09_常见坑与最佳实践.md,第 9 章：常见坑与最佳实践,5,yes,yes,yes,yes,9508,2026-08-09T16:45:23,ready
+H44,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/HA集成开发指南.md,从零开发 Home Assistant 自定义集成（custom integration）,3,yes,yes,yes,yes,2325,2026-08-09T16:45:23,ready
+H45,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/01_绪论.md,第一章：绪论——为什么需要「国内源 + 稳定运行」,6,yes,yes,yes,yes,8370,2026-08-09T16:45:23,ready
+H46,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/02_部署前置准备.md,第二章：部署前置准备——存储、固件、镜像与工具链,11,yes,yes,yes,yes,7359,2026-08-09T16:45:23,ready
+H47,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/03_官方原版HAOS安装实战.md,第三章：官方原版 HAOS 安装实战（实体机 + 虚拟机全平台）,7,yes,yes,yes,yes,17213,2026-08-09T16:45:23,ready
+H48,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/04_手动配置国内源.md,第四章：HAOS 国内换源（Docker / Supervisor / OTA 三层全解）,25,yes,yes,yes,yes,28554,2026-08-09T16:45:23,ready
+H49,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/05_HAOS-CN极速版.md,第五章：HAOS-CN 极速版——一键国内化替代方案,7,yes,yes,yes,yes,10128,2026-08-09T16:45:23,ready
+H50,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/06_双路线对比与选型建议.md,第六章：双路线对比与选型建议,5,yes,yes,yes,yes,4114,2026-08-09T16:45:23,ready
+H51,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/07_稳定运行保障.md,第七章 稳定运行保障——存储、备份与升级,19,yes,yes,yes,yes,7942,2026-08-09T16:45:23,ready
+H52,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/08_故障排查手册与长期运维.md,第八章 故障排查手册与长期运维,23,yes,yes,yes,yes,9775,2026-08-09T16:45:23,ready
+H53,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/09_HACS安装与国内源.md,第九章：HACS 安装与国内源——第三方集成商店与 GitHub 源加速,16,yes,yes,yes,yes,11397,2026-08-09T16:45:23,ready
+H54,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/update_plan.md,Update Plan — 04_手动配置国内源.md,4,no,no,no,no,2000,2026-08-09T16:45:23,ready
+H55,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/update_report.md,Update Report — 04_手动配置国内源.md,5,no,no,no,no,2184,2026-08-09T16:45:23,ready
+H56,/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/部署 HAOS 详细教程.md,部署 HAOS 详细教程：国内源 + 稳定运行,4,yes,yes,yes,yes,3946,2026-08-09T16:45:23,ready
+H57,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/01_三种部署方式全景.md,第一章：三种部署方式全景,6,yes,yes,yes,no,4292,2026-08-06T11:18:01,ready
+H58,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/02_核心对比表.md,第二章：核心对比表,6,yes,yes,yes,no,6318,2026-08-06T11:18:01,ready
+H59,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/03_HAOS虚拟机详解.md,第三章：HAOS 虚拟机详解,19,yes,yes,yes,no,14509,2026-08-06T11:18:01,ready
+H60,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/04_DockerContainer详解.md,第四章：Docker Container 详解,26,yes,yes,yes,yes,10600,2026-08-09T16:45:23,ready
+H61,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/05_HASupervised详解.md,第五章：HA Supervised 详解（含弃用现状）,20,yes,yes,yes,yes,10791,2026-08-06T11:18:01,ready
+H62,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/06_选型决策树与建议.md,第六章：选型决策树与建议,12,yes,yes,yes,yes,11034,2026-08-06T11:18:01,ready
+H63,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/07_迁移路径与操作.md,第七章：迁移路径与操作,13,yes,yes,yes,yes,7702,2026-08-06T11:18:01,ready
+H64,/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/08_部署实操附录.md,第八章（附录）：部署实操步骤,27,yes,yes,yes,yes,11929,2026-08-06T11:18:01,ready

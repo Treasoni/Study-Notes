@@ -15,7 +15,7 @@ source_project: study-notes
 > - [[Docker MOC]] - Docker 知识索引
 > - [[Docker容器服务访问宿主机文件]] - 深挖：挂载选型、权限对齐与安全边界完整实战
 > - [[OpenList网盘挂载-05-Docker映射]] - 「容器以什么身份访问挂载文件」的完整实例
-> - [[docker容器搭建错误的知识讲解]] - 配置修改后的行为
+> - [[docker/docker容器如何更新#配置修改与镜像更新|docker容器搭建错误的知识讲解]] - 配置修改后的行为
 > - [[docker容器如何更新]] - 容器更新指南
 
 # Docker 里的 UID / GID
@@ -306,7 +306,7 @@ Docker Desktop 的 bind mount 要穿过一层 VM 和文件共享层。当你挂�
 - [[Docker容器服务访问宿主机文件]] - 挂载选型、权限对齐与安全边界完整实战
 - [[OpenList网盘挂载-05-Docker映射]] - 容器以什么身份访问挂载文件
 - [[Docker与DockerCompose命令速查]] - `docker run` / `docker compose` 常用命令
-- [[docker容器搭建错误的知识讲解]] - 改了 compose 之后 Docker 会做什么
+- [[docker/docker容器如何更新#配置修改与镜像更新|docker容器搭建错误的知识讲解]] - 改了 compose 之后 Docker 会做什么
 - [[linux的文件权限]] - Linux 权限位基础（rwx、属主 / 属组 / 其他人）
 - [[Docker MOC]] - Docker 学习笔记目录
 

@@ -1,0 +1,11 @@
+{
+  "review": "face94485a220da107b7a28c71a2c49cb4d600d89d114497a357c07aa8f55fff",
+  "reason": "核对原文去向、版本和权限边界；无正文复刻，历史引用不作为新稿依赖。主要以同项目 Compose 与 Linux 宿主机为例；Desktop 与 rootless 环境的身份、挂载行为不硬套。",
+  "warnings": [
+    "版本或参数差异待核实：90%、v0",
+    "含否定或限制条件，核对是否存在冲突",
+    "链接或附件未核实：linux的文件权限"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-docker"
+}

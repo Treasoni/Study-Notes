@@ -1,0 +1,3437 @@
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/GHCR 推送镜像权限配置.md
++++ merge_draft.md
+@@ -1,952 +1,28 @@
+ ---
+-title: GHCR 推送镜像权限配置
+-tags: [docker, GitHub, GHCR, GitHub-Actions, CI/CD, 权限]
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: published
+-source_project: ghcr-push-permission
++title: "Docker 自托管案例"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# GHCR 推送镜像权限配置
++# Docker 自托管案例
+ 
+-> [!info] 相关目录
+-> 本笔记属于 [[Docker MOC]]。这份笔记是一份「GHCR 推送镜像权限配置」的完整指南。它从权限模型讲起，先解释为什么 GitHub Actions 的默认 `GITHUB_TOKEN` 往往推不了包；再讲清为什么给 GHCR 用只能选 Classic PAT；随后给出一套可照做的落地配置（生成 Classic PAT → 存入 Repository Secret → workflow 兜底登录）；最后用一张排错对照表和一份自查清单，帮你把第一次推包稳稳跑通。全文以官方文档为依据，配合真实 Issue 实证与业界项目实践（rust-lang / flux2），覆盖从「为什么推不动」到「首推成功」的完整链路。
++这三件事都用到 Docker，却不该套用同一份配置：**GHCR 是放镜像的仓库，Misskey 是多服务应用，Suwayomi 是漫画书架服务**。先选目标，再看各自需要备份什么。
+ 
+----
++## 推送镜像到 GHCR
+ 
+-## 目录
++GHCR 是 GitHub 的容器镜像仓库；GitHub 的 Raw 链接是普通文件内容，不是镜像地址。用 Raw 链接引用配置快照时，固定到具体提交比指向会变的分支更便于复现。
+ 
+-0. [[#什么是 GHCR（前置知识）]]
+-1. [[#第一章：GHCR 权限模型与 GITHUB_TOKEN 的限制]]
+-2. [[#第二章：PAT 选型——为什么 GHCR 只能用 Classic PAT]]
+-3. [[#第三章：落地配置——Classic PAT + Secret + Workflow 兜底登录]]
+-4. [[#第四章：实战排错——首推成功与常见坑]]
++- 在 GitHub Actions 内使用 `GITHUB_TOKEN` 时检查工作流的 `packages: write`，以及运行仓库是否有权写目标包（已有包尤其要核对关联或 Actions 访问设置）。
++- 本地登录与 Actions 令牌是两套场景。用正确的仓库命名空间和官方文档规定的认证方式；不要把令牌写进仓库、命令历史或 Compose 文件。
++- [GitHub Container registry 文档](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+ 
+----
++## 部署和维护 Misskey
+ 
+-## 什么是 GHCR（前置知识）
++Misskey 是可联邦互通的社交服务。按所选版本拿其配套的 Compose 与应用模板，不混用不同提交的配置；区分 Web 应用、数据库、缓存和进站代理。部署前确定对外域名；升级前备份数据库、配置和媒体数据，并用同版本的文档核对迁移路径。[Misskey Docker Compose 指南](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)
+ 
+-> [!tip] 大白话
+-> 把 Docker 镜像想成一个**打包好的搬家箱子**（软件 + 运行环境 + 配置都装好了）。GHCR 就是 GitHub 提供的**货架**：把箱子推上去（push），别人就能按地址取走（pull）。本笔记讲的「推送权限配置」，解决的就是「怎么把箱子成功搬上这个货架」。
++## 部署漫画书架 Suwayomi
+ 
+-### GHCR 是什么
+-
+-GHCR = **GitHub Container Registry（GitHub 容器镜像仓库）**，地址为 `ghcr.io`，是 GitHub 官方提供的 Docker 镜像托管服务，相当于「GitHub 版的 Docker Hub」。
+-
+-### 为什么用它而不是 Docker Hub
+-
+-| 优势 | 说明 |
+-|------|------|
+-| 与 GitHub 账号/仓库打通 | 权限直接复用 GitHub 的组织、团队、角色体系 |
+-| 与 GitHub Actions 无缝配合 | 代码 push → 自动构建 → 自动推镜像，一个平台走完 |
+-| 私有镜像免费 | Docker Hub 私有仓库收费，GHCR 私有包可免费存放 |
+-| 与代码仓库关联 | 仓库主页 Packages 区直接展示该仓库产出的镜像 |
+-
+-### 什么时候会用到它
+-
+-典型场景是「构建 → 存储 → 部署」流水线：
+-
+-```text
+-代码推送到 GitHub
+-    ↓  GitHub Actions 自动触发
+-构建 Docker 镜像
+-    ↓
+-推到 GHCR（ghcr.io/<owner>/<repo>）   ← 本笔记的权限配置解决这一步
+-    ↓
+-服务器 / 其他人从 GHCR 拉取镜像运行
+-```
+-
+-如果你不写 Docker、不做容器化部署，就用不上 GHCR；一旦用 Docker 做项目部署，它会是主力镜像仓库之一。
+-
+-> [!note] 和本笔记的关系
+-> 本笔记全程在讲「如何把镜像成功推上 `ghcr.io`」——因为 GHCR 有权限模型，默认凭据（`GITHUB_TOKEN`）往往推不动，需要理解权限规则并正确配置。第一章就从权限模型讲起。
+-
+----
+-
+-# 第一章：GHCR 权限模型与 GITHUB_TOKEN 的限制
+-
+-## 本章要解决什么问题
+-
+-当你在 GitHub Actions 里用 `secrets.GITHUB_TOKEN` 推镜像到 GHCR，第一次大概率会遇到 `denied: permission_denied: create_package`。明明仓库就在同一个账号下，为什么推不上去？这一章先建立权限模型的整体认知，回答「为什么 CI 的默认凭据不一定能推镜像」。只有理解了 `GITHUB_TOKEN` 的定位、2023 年的默认权限变更和 `permissions:` 块的规则，后面几章的选型与配置才讲得通。
+-
+----
+-
+-## 1. GITHUB_TOKEN 是什么
+-
+-### 1.1 一个自动签发、自动过期的临时令牌
+-
+-`GITHUB_TOKEN`（在 workflow 中以 `secrets.GITHUB_TOKEN` 引用）是 GitHub Actions 在每次 job 运行时**自动签发**的一次性令牌 [Automatic token authentication — GitHub Docs](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication)：
+-
+-- **per-run 临时令牌**：每次运行创建，运行结束即失效
+-- **自动过期、无需管理**：不需要你手动生成、轮换或删除
+-- **无需在 Secret 页面配置**：它是内置变量，不像其他 secret 要手工创建
+-
+-它本质上是一个「随运行环境走」的短期凭据。它的权限范围取决于两件事：仓库/组织/企业层的默认设置，以及 workflow 内的 `permissions:` 块。
+-
+-> [!tip] 大白话
+-> 把 `GITHUB_TOKEN` 想成 GitHub 给每次 CI 跑批发的**临时工牌**：不用你申请，跑起来自动发，跑完自动作废。工牌上能干什么（读代码、推镜像）由两件事决定——公司（仓库/组织）的默认规矩，加上你在 workflow 里写的 `permissions:` 授权清单。
+-
+-> [!note] 核心概念
+-> `GITHUB_TOKEN` 不是用户的身份，而是「这一次 workflow 运行」的身份。它代表当前仓库在 Actions 环境下能做什么，权限上限由「默认策略 + `permissions:` 块」共同决定。
+-
+-### 1.2 为什么默认凭据不「万能」
+-
+-`GITHUB_TOKEN` 的权限不是固定的全读写，而是跟随策略。这正是本章后面要展开的层层收紧：**默认值**、**`permissions:` 块**、**fork 只读**，每一层都可能让推包失败。
+-
+----
+-
+-## 2. 2023 默认权限变更：新对象的 GITHUB_TOKEN 默认只读
+-
+-2023-02-02 起，GitHub 调整了新创建对象的 `GITHUB_TOKEN` 默认权限 [2023-02-02 默认权限变更 changelog](https://github.blog/changelog/2023-02-02-github-actions-updating-the-default-github_token-permissions-to-read-only/)：
+-
+-| 时间点 | 新仓库 `GITHUB_TOKEN` 默认权限 |
+-|--------|-------------------------------|
+-| 2023-02-02 之前 | read / write |
+-| 2023-02-02 之后 | **read-only**（默认 `contents: read` + `packages: read`） |
+-
+-关键点有两个：
+-
+-1. **只影响新对象**：变更不回溯，2023-02-02 之前创建的仓库/组织不受影响
+-2. **`packages: read` 意味着不能写包**：`GITHUB_TOKEN` 只能读包，不能创建（`create_package`）或推送（`write_package`）
+-
+-> [!tip] 大白话
+-> 2023 年起 GitHub 把"新房子默认上锁"了：以前新建仓库默认给你一把啥都能开的钥匙，现在默认只给"看"的权限（能看代码、能看包），想"写"（推包）必须在 workflow 里明确申请 `packages: write`。老房子不受影响，所以同样的配置在新老仓库表现不一样。
+-
+-> [!warning] 易错点
+-> 如果你的仓库是 2023 年前创建、且从未改过默认权限，可能一直「看似正常」地推送成功。但新仓库（或新组织下的仓库）默认就是只读——同一份 workflow 换到新仓库立刻 `create_package` 被拒。问题不在你的 YAML，而在默认策略。
+-
+----
+-
+-## 3. `permissions:` 块——未列出的 scope 一律是 none
+-
+-### 3.1 基本写法
+-
+-在 workflow 的 job 顶层显式声明权限：
+-
+-```yaml
+-jobs:
+-  build-and-push:
+-    runs-on: ubuntu-latest
+-    permissions:
+-      contents: read
+-      packages: write
+-```
+-
+-`packages: write` 是推送到 GHCR 的关键：它允许这个 job 的 `GITHUB_TOKEN` 对包做写操作（创建 + 推送）。
+-
+-> [!tip] 大白话
+-> `permissions:` 就是这次运行的**授权清单**。GitHub 的规矩是"只认清单、不认默认"：清单里列了哪几项就有哪几项权限，**没列的一律没有**（降到 none）。所以只写 `packages: write` 而漏了 `contents: read`，连最前面的"拉代码"都会失败。
+-
+-### 3.2 铁律：未列出即 none
+-
+-一旦你写了 `permissions:` 块，**未列出的 scope 一律降为 `none`**，不再继承默认值。这是最常见的坑之一：
+-
+-```yaml
+-# ❌ 常见错误：只声明 packages: write
+-permissions:
+-  packages: write
+-
+-# 此时 contents 为 none → actions/checkout 拉代码失败
+-```
+-
+-checkout 失败的表现：workflow 在第一步就报错，类似 `Error: fatal: could not read Username for 'https://github.com': terminal prompts disabled`——因为 `GITHUB_TOKEN` 没有 `contents: read` 权限去读仓库代码 [Automatic token authentication — GitHub Docs](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication)。
+-
+-```yaml
+-# ✅ 正确写法：显式带上 contents: read
+-permissions:
+-  contents: read
+-  packages: write
+-```
+-
+-> [!warning] 易错点
+-> 只写 `permissions: { packages: write }` 会让 `contents` 变 `none`，导致 `actions/checkout` 拉不到代码。凡是声明了 `permissions:`，就把依赖的 scope 全部列全——最少是 `contents: read` + `packages: write`。
+-
+-### 3.3 job 级覆盖顶层
+-
+-顶层 `permissions:` 与 job 级 `permissions:` 并存时，**job 级覆盖顶层**。如果顶层已经声明 `packages: write`，某个不推包的 job 可以单独收紧为只读，实现最小权限。
+-
+-### 3.4 fork PR 的 `GITHUB_TOKEN` 永远只读
+-
+-从 fork 仓库发起的 PR 触发的 workflow，其 `GITHUB_TOKEN` **始终只读**——即使你在 `permissions:` 里写了 `packages: write` 也无效。这是 GitHub 的安全隔离设计。所以 fork PR 场景下无法靠 `GITHUB_TOKEN` 推包，详见第四章的边界场景。
+-
+----
+-
+-## 4. 包可见性与包-仓库关联
+-
+-### 4.1 默认 private，public 不可回退
+-
+-GHCR 新建的包**默认私有**，只有关联了仓库的包才会继承仓库的可见性。一旦手动把包设为 public，**不可再改回 private** [Configuring a package's access control and visibility — GitHub Docs](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)。
+-
+-> [!warning] 易错点
+-> 「推送成功但匿名拉取 401」通常就是这个原因：包还是私有的。去包设置页 Danger Zone 改为 Public，但请想清楚——公开后无法回退。
+-
+-### 4.2 OCI label 自动关联
+-
+-包与仓库的关联可以手动设置，也可以**自动关联**：在 Dockerfile 里写 OCI label，让 GHCR 自动把包关联到对应仓库 [Working with the Container registry — GitHub Docs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)：
+-
+-```dockerfile
+-LABEL org.opencontainers.image.source=https://github.com/<owner>/<repo>
+-```
+-
+-关联之后，该仓库的 Actions workflow 自动获得对这个包的访问权。这也是第四章「孤立包 bootstrap 死结」的预防手段——推镜像时带上这个 label，包就不会游离在仓库之外。
+-
+-### 4.3 `GITHUB_TOKEN` 只能访问「本仓库关联」的包
+-
+-`GITHUB_TOKEN` 的作用域是**当前 workflow 所在的仓库**。它能访问的只有：
+-
+-- 与当前仓库关联的包
+-- 当前仓库命名空间下的包
+-
+-跨账号、跨仓库的私有包，`GITHUB_TOKEN` 访问不了，需要额外的授权或 PAT。
+-
+----
+-
+-## 5. 何时仍需用户 PAT（本笔记的触发场景）
+-
+-理解上面这些规则后，「什么时候必须用 PAT」就清晰了。以下任一场景，`GITHUB_TOKEN` 都可能不够：
+-
+-| 场景 | 原因 |
+-|------|------|
+-| 首次建包被拒 | 新仓库默认 read-only，`create_package` 被拒 |
+-| 跨账号/跨仓库访问私有包 | `GITHUB_TOKEN` 只能访问当前仓库关联的包 |
+-| 组织命名空间推包被拒 | 组织策略拒绝，如 `installation not allowed to Create organization package` |
+-| 需要包级 admin/删除等更高权限 | `GITHUB_TOKEN` 上限受默认策略约束 |
+-| 本地/非 Actions 环境推送 | 本地 `docker push` 没有 `GITHUB_TOKEN`，必须用 PAT 登录 |
+-
+-> [!note] 核心概念
+-> PAT 解决的是「`GITHUB_TOKEN` 力所不能及」的场景。本笔记的主线是：先搞清楚默认凭据卡在哪（第一章），再选对 PAT 类型（第二章），最后落地配置（第三章）。
+-
+----
+-
+-## 本章小结
+-
+-- `GITHUB_TOKEN` 是 Actions 每次运行自动签发的临时令牌，自动过期、无需管理，权限受「默认策略 + `permissions:` 块」双重约束。
+-- 2023-02-02 起新仓库的 `GITHUB_TOKEN` 默认只读（`contents: read` + `packages: read`），推不了包是默认行为，不是配置错误。
+-- `permissions:` 块遵循「未列出即 none」：只写 `packages: write` 会让 `contents` 变 none、checkout 失败；job 级覆盖顶层；fork PR 的 token 永远只读。
+-- GHCR 包默认 private，public 不可回退；Dockerfile 里的 OCI label 可让 GHCR 自动关联仓库，关联后该仓库 workflow 自动获得访问权。
+-- `GITHUB_TOKEN` 只能访问当前仓库关联的包；首次建包、跨账号/组织、包级高权限、本地推送等场景仍需用户 PAT。
+-
+-下一章将回答一个更细的选型问题：为什么 GHCR 只能用 Classic PAT，而 Fine-grained PAT 里甚至找不到 packages 权限项。
+-
+----
+-
+-# 第二章：PAT 选型——为什么 GHCR 只能用 Classic PAT
+-
+-## 本章要解决什么问题
+-
+-原指南的第一步是「生成 Fine-grained PAT，勾选 Packages: Read and Write」。但当你真的打开 fine-grained PAT 的权限列表，会发现**根本找不到「Packages」这一项**。这不是你操作失误，而是 GitHub 压根没有给 fine-grained PAT 提供 Packages 权限模型。这一章先把 Classic 与 Fine-grained 两种 PAT 的差异讲透，再用四层证据链回答「为什么 GHCR 只能用 Classic PAT」，最后给出组织禁用 classic PAT 时的替代路径。
+-
+-第一章我们认识了 `GITHUB_TOKEN` 的上限、知道了某些场景需要 PAT 兜底；本章解决的是紧接其后的选型问题：兜底时该用哪种 PAT。
+-
+----
+-
+-## 1. 两种 PAT：Classic 与 Fine-grained 的分界
+-
+-> [!tip] 大白话
+-> 把 PAT 想成**门禁卡**。Classic PAT 是"万能卡"：一勾 `write:packages` 就能进出该账号/组织下所有包的门。Fine-grained PAT 是"按房间授权"的卡，本来更安全——但 GitHub 根本没给"包"这个房间配刷卡口，权限列表里翻遍也找不到 Packages 这一项。所以推 GHCR 镜像，只能拿 Classic 万能卡。
+-
+-### 1.1 Classic PAT（传统令牌）
+-
+-- **前缀**：`ghp_`
+-- **权限粒度**：粗粒度 scope，`write:packages` 一勾就覆盖该账号/组织下的**所有包**
+-- **过期**：可以不设过期（组织可强制上限）
+-- **组织支持**：目标组织启用 SSO 时，需「Configure SSO」逐组织授权
+-- **对 GitHub Packages**：提供 `read:packages` / `write:packages` / `delete:packages` 三个 scope
+-
+-### 1.2 Fine-grained PAT（细粒度令牌）
+-
+-- **前缀**：`github_pat_`
+-- **权限粒度**：细粒度，按「Resource owner（资源所属者）+ 仓库访问范围 + 权限类别」逐项圈定
+-- **过期**：最长 366 天（企业策略可更短），**必须设置过期时间**
+-- **组织支持**：创建时把 Resource owner 选为组织，走组织审批流
+-- **对 GitHub Packages**：**没有 packages 权限项**
+-
+-### 1.3 对比表
+-
+-| 维度 | Classic PAT | Fine-grained PAT |
+-|------|-------------|------------------|
+-| 前缀 | `ghp_` | `github_pat_` |
+-| 权限粒度 | 粗粒度 scope（`write:packages` 覆盖账号/组织所有包） | 细粒度，但**无 packages 权限项** |
+-| 过期 | 可不过期（组织可强制上限） | 最长 366 天（企业策略可更短） |
+-| 对 GHCR/Packages | ✅ `read:packages` / `write:packages` / `delete:packages` | ❌ 不支持 |
+-| 组织支持 | 需「Configure SSO」逐组织授权 | Resource owner 选组织 + 组织审批流 |
+-| 本场景结论 | **GHCR 场景唯一可用 PAT** | 不可用 |
+-
+-> [!note] 一句话记住
+-> Fine-grained PAT 的「细」体现在按仓库/资源圈定范围，但它的权限类别里**没有 packages**。再细的粒度也落不到「包」这个资源上。
+-
+----
+-
+-## 2. 关键更正：原指南的 Fine-grained 路径不成立
+-
+-原指南阶段一的原文是「生成 Fine-grained PAT，勾选 Packages: Read and Write」。这个步骤无法执行：
+-
+-1. fine-grained PAT 的权限类型列表里**不存在 Packages 这一项**，没有 `packages: read` / `packages: write` 可选
+-2. 因此也不存在「Packages: Read and Write」这个勾选项
+-3. 即使强行生成 fine-grained PAT 并用于推送 GHCR，也会在登录/推送时报 scope 不匹配错误
+-
+-这不是版本差异，也不是 UI 位置变了，而是平台层面的设计决定：GitHub 对 Packages 的认证只开放给 classic PAT。
+-
+-> [!warning] 误区澄清
+-> 在 fine-grained PAT 设置页找不到 Packages 权限项，**不是操作问题**。你不需要再翻找更多二级菜单——GitHub 没有提供这一项。原指南这一步应整体替换为：生成 Classic PAT 并勾选 `write:packages`。
+-
+----
+-
+-## 3. 不可用依据链：四层证据
+-
+-这一节把「fine-grained 不可用于 Packages」的证据从规范到实证串成一条链，每层只回答一个问题。
+-
+-### 3.1 第一层：官方文档原文（规范层）
+-
+-GitHub 官方文档「About permissions for GitHub Packages」中明确写道 [About permissions for GitHub Packages — GitHub Docs](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages)：
+-
+-> GitHub Packages only supports authentication using a personal access token (classic).
+-
+-一个 `only` 直接封死了 fine-grained 的入口。这是整条链的规范源头，也是最权威的一层。
+-
+-### 3.2 第二层：docker/login-action Issue #331（行为层）
+-
+-[docker/login-action Issue #331](https://github.com/docker/login-action/issues/331) 记录了真实用户的踩坑过程：把 fine-grained PAT 的**所有**权限类别都设为 Read-write，推 GHCR 仍然报错：
+-
+-```text
+-denied: permission_denied: The token provided does not match expected scopes
+-```
+-
+-同一份 workflow 换成 classic PAT 后**立即成功**。这说明问题不在权限勾得多不多，而在 token 类型本身。
+-
+-### 3.3 第三层：github/docs Issue #33900（解释层）
+-
+-[github/docs Issue #33900](https://github.com/github/docs/issues/33900) 进一步解释了为什么 UI 里找不到选项：
+-
+-> Fine-grained access tokens do not have `packages:read` permissions, even when empty.
+-
+-「even when empty」点破关键：fine-grained PAT 的权限模型里**根本没有 packages 这条 scope**，连空值都不存在——所以界面上永远看不到它。
+-
+-### 3.4 第四层：github/roadmap Issue #558（现状层）
+-
+-[github/roadmap Issue #558](https://github.com/github/roadmap/issues/558) 是 GitHub 官方 roadmap 上「让 fine-grained PAT 支持 Packages」的提议。截至本笔记写作（2026-08），该路线图**仍未落地**。也就是说，这不是「暂时没实现、马上会有」，而是一个悬置多年的已知缺口。
+-
+-### 3.5 依据链小结
+-
+-```text
+-官方文档「only supports (classic)」        ← 规范层：权限模型只开放给 classic PAT
+-        ↓
+-docker/login-action#331「全开也失败」      ← 行为层：实际推送报 scope 不匹配
+-        ↓
+-github/docs#33900「even when empty」       ← 解释层：UI 为什么找不到选项
+-        ↓
+-github/roadmap#558「2026 仍未落地」        ← 现状层：短期不会改变
+-```
+-
+-四层证据从不同角度指向同一个结论。
+-
+-> [!note] 结论
+-> 给 GHCR 用，**只能选 Classic PAT + `write:packages`**（拉取 `read:packages`，私有仓库加 `repo`，删除加 `delete:packages`）。
+-
+----
+-
+-## 4. 适用范围：所有 GitHub Packages 注册表
+-
+-这条限制**不是 GHCR 独有**，而是 GitHub Packages 平台级的行为。以下注册表全部只认 classic PAT [About permissions for GitHub Packages — GitHub Docs](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages)：
+-
+-| 注册表 | 说明 |
+-|--------|------|
+-| Container registry（GHCR） | `ghcr.io`，本笔记场景 |
+-| npm | `npm.pkg.github.com` |
+-| NuGet | `nuget.pkg.github.com` |
+-| Maven | `maven.pkg.github.com` |
+-| RubyGems | `rubygems.pkg.github.com` |
+-
+-所以在任何 Packages 注册表遇到 `The token provided does not match expected scopes`，都应先怀疑是不是用了 fine-grained token。
+-
+-> [!warning] 易错点
+-> 排查 scope 报错时，先看 token 前缀：`github_pat_`（fine-grained）直接换成 `ghp_`（classic）重试，往往比反复勾选权限更有效。
+-
+----
+-
+-## 5. 组织禁用 classic PAT 时的替代路径
+-
+-classic PAT 是 GHCR 的「正解」，但有些组织出于安全考虑会**全局禁用 classic PAT**。这时没有完全等价的替代，只有两条部分路径。
+-
+-### 5.1 路径一：GITHUB_TOKEN + 仓库 Actions 授权（优先）
+-
+-不引入 PAT，而是让 `GITHUB_TOKEN` 能用：
+-
+-1. 打开包设置页 `.../packages/container/<包名>/settings`
+-2. 找到「Manage Actions access」
+-3. 点击 Add Repository，把需要的仓库加进去，授予 Write/Admin
+-
+-配合第一章的 `permissions: contents: read + packages: write`，`GITHUB_TOKEN` 就能直推**已存在的包**。限制：只适用于「包已存在 + 关联到本仓库」的场景，首次建包的 bootstrap 仍可能被 read-only 卡住（详见第四章）。
+-
+-### 5.2 路径二：GitHub App（支持有限）
+-
+-GitHub App 的 token 对 Packages 的**支持也有限**，并不能完全替代 classic PAT。仅在组织已有现成 App 基建时作为补充，不作为默认推荐。
+-
+-### 5.3 决策路径
+-
+-| 组织策略 | 推荐做法 |
+-|----------|----------|
+-| 允许 classic PAT | Classic PAT + `write:packages`（第三章落地） |
+-| 禁用 classic PAT，且包已存在 | `GITHUB_TOKEN` + 包设置「Manage Actions access」授权仓库 |
+-| 禁用 classic PAT，且需首次建包 | 优先打通「Manage Actions access」+ 仓库 Actions 权限；GitHub App 为受限备选 |
+-
+-> [!note] 一句话结论
+-> 能用 classic PAT 就用 classic PAT；不能用时退回 `GITHUB_TOKEN` + 包级 Actions 授权，GitHub App 只是有限补充。
+-
+----
+-
+-## 本章小结
+-
+-- Classic PAT（`ghp_`）以粗粒度 scope 提供 `read/write/delete:packages`；Fine-grained PAT（`github_pat_`）的权限类别中**没有 packages 项**，对 GitHub Packages 一律不可用。
+-- 原指南「Fine-grained PAT 勾选 Packages: Read and Write」不成立——该权限项不存在，强行使用会报 `The token provided does not match expected scopes`。
+-- 依据链四层：官方文档原句 "only supports ... (classic)" → docker/login-action#331 实证 → github/docs#33900 说明连 `packages:read` 空值都不存在 → github/roadmap#558 显示 2026 年仍未落地。
+-- 该限制适用于**所有** GitHub Packages 注册表（GHCR / npm / NuGet / Maven / RubyGems），不只 GHCR。
+-- 组织禁用 classic PAT 时：优先 `GITHUB_TOKEN` + 包设置「Manage Actions access」授权仓库；GitHub App 对 packages 支持有限，仅作补充。
+-
+-下一章进入落地：生成 Classic PAT、配置 Repository Secret、用 `docker/login-action` 写兜底登录，把本章的选型结论变成一份可复制的 workflow。
+-
+----
+-
+-# 第三章：落地配置——Classic PAT + Secret + Workflow 兜底登录
+-
+-## 本章要解决什么问题
+-
+-前两章回答了两个「为什么」：为什么 CI 的默认 `GITHUB_TOKEN` 会推不动包，为什么给 GHCR 用只能选 Classic PAT。但这套认知还停在理论层。这一章把它们落成一条可照做的链路：**生成 Classic PAT → 存进 Repository Secret → 在 workflow 里配置登录（必要时兜底）→ 完整跑通一次推送到 GHCR**。每一步都给出精确的 UI 路径和配置值，照着做就能复现，不做任何跳步。
+-
+-> [!note] 本章定位
+-> 这是全笔记最核心的操作章，篇幅也最长。建议边读边在自己的仓库上实操，一次走完预计 1-1.5 小时。前两章是「为什么」，本章是「怎么配」，下一章再讲「配完报错了怎么查」。
+-
+----
+-
+-## 1. 生成 Classic PAT
+-
+-### 1.1 进入正确的入口
+-
+-UI 路径：
+-
+-```text
+-头像 → Settings → 左下角 Developer settings → Personal access tokens
+-     → Tokens (classic) → Generate new token (classic)
+-```
+-
+-`Personal access tokens` 下面其实有两个入口：**Fine-grained tokens** 和 **Tokens (classic)**。上一章已经论证过：fine-grained PAT 不存在 packages 权限项，对 GHCR 完全不可用。所以这里**必须点 Tokens (classic)**，不要进错门。
+-
+-> [!warning] 易错点
+-> 生成页面有两个入口。如果误进了 Fine-grained tokens，你会在权限列表里怎么都找不到 Packages 项——不是你没找对，是它根本不存在。GHCR 只认 classic PAT。
+-
+-### 1.2 按推荐值填写
+-
+-进入「Generate new token (classic)」页面后，从上到下依次是 Note、Expiration、Scopes，以及组织启用 SSO 时才出现的授权区块。推荐配置如下 [About permissions for GitHub Packages — GitHub Docs](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages)：
+-
+-| 配置项        | 推荐值                   | 说明                                                           |
+-| ---------- | --------------------- | ------------------------------------------------------------ |
+-| Note       | `ghcr-push-<project>` | 语义化命名，例如 `ghcr-push-my-app`，方便日后识别与回收                        |
+-| Expiration | 30 / 60 / 90 天        | 短期 + 纳入轮换，不要把过期时间设为 No expiration                            |
+-| Scopes     | 见 1.3                 | 推送 `write:packages`；私有仓库加 `repo`；删除镜像加 `delete:packages`（可选） |
+-| SSO        | 见 1.4                 | 目标组织启用 SSO 时，点 **Configure SSO → Authorize**                 |
+-
+-- **Note**：给这个 token 起一个一眼能看出用途的名字。你很可能在半年内生成好多个 PAT，`ghcr-push-<project>` 这种命名能让你在「个人设置 → Tokens」列表里快速定位，也方便到期前找到并轮换。
+-- **Expiration**：GitHub 支持最长不过期，但**不建议**。CI 用的静态凭据一旦泄露，影响面很大；把过期时间压到 30/60/90 天，等于强制自己定期轮换。如果组织策略允许的最短过期时间更短，以组织策略为准。
+-
+-### 1.3 Scopes 怎么勾
+-
+-Scopes 是这页的核心，直接决定这个 PAT 能做什么。对照下表勾选 [About permissions for GitHub Packages — GitHub Docs](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages)：
+-
+-| Scope | 作用 | 何时需要 |
+-|-------|------|----------|
+-| `write:packages` | 向 GHCR 上传/推送包；勾选时 UI 自动附带 `read:packages` | 推镜像**必选** |
+-| `repo` | 访问仓库代码与 metadata（含私有仓库） | 仓库是 private 时建议勾；公开仓库可不勾 |
+-| `delete:packages` | 删除 GHCR 上的镜像 | 需要删除/清理功能时可选 |
+-
+-> [!tip] 最小权限
+-> 如果仓库是公开的，只保留 `write:packages`（以及自动附带的 `read:packages`）就足够，把 UI 自动勾上的 `repo` 取消，收窄这个 token 的权限面。
+-
+-### 1.4 SSO Configure
+-
+-如果目标仓库在**启用了 SSO 的组织**下，token 生成后回到 token 列表页，这一行会出现一个 **Configure** 按钮。点它 → 在弹出的页面点 **Authorize** 授权目标组织。没有这一步，这个 PAT 在组织命名空间下推包会被拒（对应第四章的 `installation not allowed` 类报错）。
+-
+-### 1.5 注意：勾 `write:packages` 会连带 `repo`
+-
+-> [!warning] 权限偏大警告
+-> 勾选 `write:packages` 时，GitHub 的 UI 会**自动同时勾选 `repo`**。这等于给了这个 token 读写你所有可见仓库代码的权限，明显偏大。公开仓库场景下建议手动取消 `repo`；私有仓库推包则需要保留（见 1.3）。
+-
+-生成完成后，页面会展示一次 `ghp_...` 开头的完整 token，**关闭后不再显示**，立刻复制保存。这个 token 就是下一步要存进 Repository Secret 的值。
+-
+-> [!tip] 纯 CI 场景的提醒
+-> 如果你只是在 GitHub Actions 里推镜像，本章第 4 节方案 A（纯 `GITHUB_TOKEN`）是更推荐的默认做法。Classic PAT 主要在「首次建包被默认 read-only 拦截」等场景做兜底，这样你甚至不需要长期维护一个 PAT。
+-
+----
+-
+-## 2. Repository Secret 配置
+-
+-PAT 不能直接写死在 workflow 里，要存进仓库的 Secret。这样 workflow 用 `secrets.XXX` 引用，GitHub 负责加密存储，日志里也不会泄露明文。
+-
+-> [!tip] 大白话
+-> Secret 就是仓库的**保险箱**：把 PAT 这类敏感值锁进去，workflow 要用时用 `secrets.GHCR_TOKEN` 取。GitHub 负责加密存储，还会在日志里把值打码成 `***`，别人翻工作流日志也看不到明文。
+-
+-### 2.1 UI 路径
+-
+-UI 路径：
+-
+-```text
+-仓库 Settings → Secrets and variables → Actions → New repository secret
+-```
+-
+-- **Name**：`GHCR_TOKEN`
+-- **Secret**：粘贴第 1 节复制的 `ghp_...`
+-
+-> [!note] 为什么叫 GHCR_TOKEN
+-> 名字可以任意取，但必须与后面 workflow 里引用的 `secrets.GHCR_TOKEN` **完全一致**。取一个一眼能看出用途的名字（`GHCR_TOKEN` 就是这个项目的惯例）。命名约束见 2.2。
+-
+-### 2.2 命名约束
+-
+-Secret 名字不是随便写的，GitHub 有硬性约束 [Using secrets in GitHub Actions — GitHub Docs](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions)：
+-
+-| 约束 | 规则 |
+-|------|------|
+-| 字符集 | 仅 `[a-zA-Z0-9_]`（字母、数字、下划线） |
+-| 禁止前缀 | 不能以 `GITHUB_` 开头（该前缀保留给内置变量） |
+-| 禁止首位数字 | 不能以数字开头 |
+-| 大小写 | 存储时自动转大写；引用时大小写不敏感 |
+-
+-命名示例：
+-
+-```text
+-GHCR_TOKEN      ✅ 合法（推荐）
+-ghcr_token      ✅ 合法（存储后自动变 GHCR_TOKEN）
+-GITHUB_TOKEN    ❌ 保留前缀，不能用作自定义 secret 名
+-1GHCR_TOKEN     ❌ 数字开头
+-GHCR-TOKEN      ❌ 连字符不在允许字符集内
+-```
+-
+-### 2.3 大小限制与 fork 不传
+-
+-| 限制 | 数值 |
+-|------|------|
+-| 单个 secret 上限 | ≤ 48KB（一个 `ghp_...` 远小于此，正常无需担心） |
+-| 仓库级 secret 数量 | 每仓库 ≤ 100 个 |
+-
+-另一条关键规则：**fork 的 PR 不传 secret**。从 fork 仓库发起的 PR 触发的 workflow 里，`secrets.GHCR_TOKEN` 是空值——唯一例外是内置的 `GITHUB_TOKEN`。这意味着 fork PR 场景既没有 PAT 兜底、`GITHUB_TOKEN` 又只读，推包天然失败，详见第四章的 fork 边界场景。
+-
+-> [!warning] fork PR 里兜底也救不了
+-> 兜底表达式 `secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN` 在 fork PR 里会落到 `GITHUB_TOKEN`，但 fork 的 token 永远是只读的，所以推包仍会失败。这是 GitHub 的安全隔离设计，不是配置错误。
+-
+-### 2.4 CLI 方式
+-
+-不想用浏览器点，可以用 `gh` 命令行（需已登录、在仓库目录内运行）：
+-
+-```bash
+-gh secret set GHCR_TOKEN
+-```
+-
+-运行后会提示输入 secret 值，粘贴 `ghp_...` 回车确认，等价于 UI 操作。这样也方便把 secret 的创建脚本化、纳入自动化。
+-
+----
+-
+-## 3. docker/login-action 兜底登录
+-
+-### 3.1 兜底表达式语义
+-
+-登录这一步是整个 workflow 的「灵活开关」。核心是下面这个表达式：
+-
+-```yaml
+-password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+-```
+-
+-拆开看它的语义：
+-
+-- `||` 是 GitHub Actions 表达式里的「或」运算符，**返回第一个 truthy 操作数**（JS 短路语义）
+-- **未定义的 secret 在表达式里求值为空字符串**，空字符串是 falsy，会自动落到下一个候选
+-- 合起来就是：**配了 `GHCR_TOKEN`（Classic PAT）就用它；没配就回退到临时 `GITHUB_TOKEN`**
+-
+-> [!tip] 大白话
+-> 这是"双保险"：有自己配的门禁卡（`GHCR_TOKEN`）就刷自己的，没配就用前台发的临时卡（`GITHUB_TOKEN`）。两种都没有就空着，登录必然失败——但正常情况至少有一种。
+-
+-不同场景下实际用哪个凭据，看这张表：
+-
+-| 场景 | `GHCR_TOKEN` | `GITHUB_TOKEN` | 实际用于登录的 |
+-|------|--------------|----------------|----------------|
+-| 配了 PAT | 有值 | 有值 | PAT（优先） |
+-| 没配 PAT | 空（未定义） | 有值 | GITHUB_TOKEN |
+-| fork PR | 空（不传） | 有但只读 | GITHUB_TOKEN（只读，推包仍会失败） |
+-
+-### 3.2 何时其实不需要兜底
+-
+-兜底不是必须的。以下情况 `GITHUB_TOKEN` 能直接推，连 PAT 都不用配：
+-
+-- 包**已存在**，且与当前仓库**关联**
+-- 包设置页的 **Manage Actions access** 已把当前仓库加入并授予 **Write / Admin** 权限
+-
+-满足这两条后，仓库的 workflow 用 `GITHUB_TOKEN` 就能正常推送 [Andrew Hoog: Grant GHCR permissions to Actions](https://www.andrewhoog.com/posts/how-to-grant-github-container-registry-permissions-to-github-actions/)。这也是业界趋势：rust-lang、flux2 等项目已弃用静态 PAT，改为 `secrets.GITHUB_TOKEN`（自动注入、不过期、无需管理密钥）[flux2 commit: 弃用静态 PAT 改 GITHUB_TOKEN](https://git.oh.prosoc-portal.com/Mirrors/flux2/commit/7e8e0ab7728314c71f31d26589c1bb62776918db)。
+-
+-> [!tip] 建议
+-> 兜底是「首次建包被默认 read-only 拦截」时的过渡方案。包一旦建立并授权给仓库，就应切回纯 `GITHUB_TOKEN`（方案 A），把 PAT 删掉，减少一个需要维护的静态凭据。
+-
+----
+-
+-## 4. 完整可复制的 workflow
+-
+-下面这份 `publish-to-ghcr.yml` 是完整可复制的骨架，放到仓库 `.github/workflows/` 下即可。默认启用**方案 A（纯 `GITHUB_TOKEN`）**；想切方案 B 时，按文件内注释互换登录那一步。
+-
+-```yaml
+-name: Publish to GHCR
+-
+-on:
+-  push:
+-    branches: [main]
+-  workflow_dispatch:
+-
+-env:
+-  REGISTRY: ghcr.io
+-  IMAGE_NAME: ${{ github.repository }}
+-
+-jobs:
+-  build-and-push:
+-    runs-on: ubuntu-latest
+-    permissions:
+-      contents: read
+-      packages: write
+-
+-    steps:
+-      - name: Checkout
+-        uses: actions/checkout@v4
+-
+-      - name: Set up Docker Buildx
+-        uses: docker/setup-buildx-action@v3
+-
+-      # 方案 A：只用 GITHUB_TOKEN（推荐）
+-      - name: Log in to GHCR
+-        uses: docker/login-action@v3
+-        with:
+-          registry: ${{ env.REGISTRY }}
+-          username: ${{ github.actor }}
+-          password: ${{ secrets.GITHUB_TOKEN }}
+-
+-      # 方案 B：兜底认证（首次建包被 read-only 拦截时的兼容写法）
+-      # - name: Log in to GHCR (fallback)
+-      #   uses: docker/login-action@v3
+-      #   with:
+-      #     registry: ${{ env.REGISTRY }}
+-      #     username: ${{ github.actor }}
+-      #     password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+-
+-      - name: Extract metadata (tags, labels)
+-        id: meta
+-        uses: docker/metadata-action@v5
+-        with:
+-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+-          tags: |
+-            type=ref,event=branch
+-            type=ref,event=tag
+-            type=semver,pattern={{version}}
+-            type=semver,pattern={{major}}.{{minor}}
+-            type=sha
+-
+-      - name: Build and push Docker image
+-        uses: docker/build-push-action@v6
+-        with:
+-          context: .
+-          push: true
+-          tags: ${{ steps.meta.outputs.tags }}
+-          labels: ${{ steps.meta.outputs.labels }}
+-          cache-from: type=gha
+-          cache-to: type=gha,mode=max
+-```
+-
+-> [!tip] 直接复制即可
+-> 这份 YAML 可以原样保存为 `publish-to-ghcr.yml`。第一次推送就用方案 B 的兜底写法更稳（详见第四章首次建包死结），包建立并授权后切回方案 A。
+-
+-### 4.1 方案 B 的登录步骤
+-
+-方案 B 与方案 A 的**唯一区别是登录那一步**。把方案 A 的登录步骤注释掉，换成下面这段即可：
+-
+-```yaml
+-      - name: Log in to GHCR (fallback)
+-        uses: docker/login-action@v3
+-        with:
+-          registry: ${{ env.REGISTRY }}
+-          username: ${{ github.actor }}
+-          password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+-```
+-
+-前提是你已经按第 1 节生成 PAT、按第 2 节存成 `GHCR_TOKEN`。其余步骤（metadata、build-push、cache）完全不变。
+-
+-### 4.2 每个 action 在做什么
+-
+-| 步骤 | Action | 作用 |
+-|------|--------|------|
+-| Checkout | `actions/checkout@v4` | 拉取仓库代码到运行环境 |
+-| Buildx | `docker/setup-buildx-action@v3` | 准备 Docker Buildx（多架构构建、构建缓存的基础） |
+-| Login | `docker/login-action@v3` | 向 GHCR 登录，之后 push 才被允许 |
+-| Metadata | `docker/metadata-action@v5` | 根据分支/tag/semver/sha 生成镜像 tags 与 OCI labels |
+-| Build & Push | `docker/build-push-action@v6` | 构建镜像并推送；`cache-from/to: type=gha` 用 GitHub Actions 缓存加速后续构建 |
+-
+-几个值得注意的配置点 [Publishing Docker images — GitHub Docs](https://docs.github.com/en/actions/publishing-packages/publishing-docker-images)：
+-
+-- **`permissions:` 块**：`contents: read` + `packages: write` 缺一不可。第一章讲过「未列出即 none」——只写 `packages: write` 会让 `contents` 变 none，checkout 直接失败。
+-- **`IMAGE_NAME: ${{ github.repository }}`**：生成 `ghcr.io/<owner>/<repo>` 形式的镜像名，这是 GHCR 的默认命名约定。若想要自定义镜像名，改这个值即可。
+-- **镜像名要求小写**：GHCR 镜像名必须是小写。如果仓库名含大写字母，需要先把 `IMAGE_NAME` 转成小写，否则登录/推送会被拒 [Working with the Container registry — GitHub Docs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。
+-- **`metadata-action` 的 labels 会自动带上 `org.opencontainers.image.source`**：这正是第一章讲的 OCI label 自动关联——把包关联到仓库，避免产生游离的孤立包（第四章会细讲）。
+-- **gha 缓存**：`cache-from: type=gha` + `cache-to: type=gha,mode=max` 让构建层缓存落到 Actions 缓存里，重复构建快很多。
+-
+-### 4.3 首次推送后看什么
+-
+-workflow 跑完，在 Actions 的 job 日志里找 `Build and push Docker image` 这一步，成功时会出现类似输出：
+-
+-```text
+-The push refers to repository [ghcr.io/<owner>/<repo>]
+-<digest>: digest: sha256:...
+-<digest>: pushed
+-```
+-
+-然后去 GitHub 仓库主页右侧的 **Packages** 区（或直接访问 `github.com/<owner>?tab=packages`），能看到刚推上去的镜像包。如果这一步报 `create_package` / `write_package` 之类的错误，先别慌——那是第四章排错章节的主战场，对照报错表定位即可。
+-
+----
+-
+-## 本章小结
+-
+-- 生成 Classic PAT：入口在 **Developer settings → Tokens (classic)**，推荐 `ghcr-push-<project>` 命名、30/60/90 天过期；推送勾 `write:packages`，私有仓库加 `repo`，删除镜像加 `delete:packages`，组织启用 SSO 时记得 Configure SSO。
+-- 勾 `write:packages` 会自动连带勾选 `repo`，权限偏大；公开仓库建议手动取消 `repo`。
+-- Repository Secret：`Settings → Secrets and variables → Actions`，命名 `GHCR_TOKEN`，遵循「仅 `[a-zA-Z0-9_]`、不以 `GITHUB_` 开头、不以数字开头」约束，单值 ≤ 48KB；fork PR 不传 secret；也可以用 `gh secret set GHCR_TOKEN`。
+-- 兜底表达式 `${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}` 按 JS 短路语义取第一个 truthy 值：配了 PAT 用 PAT，没配回退 `GITHUB_TOKEN`。
+-- 包已存在 + 关联仓库 + 「Manage Actions access」授权后，`GITHUB_TOKEN` 可直推，不需要兜底；rust-lang、flux2 等业界项目已弃用静态 PAT。
+-- 完整 workflow = checkout + buildx + login（方案 A 纯 token / 方案 B 兜底）+ metadata + build-push，`permissions` 块必须 `contents: read` + `packages: write`，build-push 记得带 `cache-from/to: type=gha`。
+-
+-下一章进入排错实战：首次建包 bootstrap 死结、各种报错对照表、fork PR 边界场景，以及一份从零到首推成功的自查清单——帮你把本章搭好的链路稳稳跑通。
+-
+----
+-
+-# 第四章：实战排错——首推成功与常见坑
+-
+-## 本章要解决什么问题
+-
+-前三章把权限模型、PAT 选型和落地配置都讲完了，但真正第一次 `push` 时，绝大多数人还是会停在一个报错前面。这一章把所有高频坑按「现象 → 原因 → 修复」整理成一张对照表，先把最卡人的「首次建包 bootstrap 死结」单独讲透，再给一份从零到首推成功的自查清单。目标只有一个：让你第一次推包就能成功，而不是在报错里反复打转。
+-
+----
+-
+-## 1. 最高频根因：首次建包的 bootstrap 死结
+-
+-### 1.1 死结是怎么形成的
+-
+-第一次往 GHCR 推包并不是「全有或全无」的原子操作：
+-
+-1. **layer 先上传成功**：镜像的某些层会被先传上去。
+-2. **GHCR 先创建包条目**：此时它已经建立了一个「包」的元数据，默认 **private**、而且**尚未与任何仓库关联**。
+-3. **manifest 再被拒**：新仓库默认 read-only，`GITHUB_TOKEN` 没有 `create_package` 权限，最终 manifest 提交被拒。
+-4. **结果留下一个孤立私有包**：包条目存在，但既未关联仓库、也不完整。
+-
+-这就是「死结」的关键：**第二次再推时，报错从 `create_package` 变成了 `write_package`**。包条目已经存在了，现在的问题不再是「能不能新建」，而是「对这个已存在的孤立包没有写权限」。于是进入两难：
+-
+-- 新建被拒（`create_package`）
+-- 写入也被拒（`write_package`）
+-
+-> [!tip] 大白话
+-> 想象第一次装修：工头先砌了墙（layer 上传成功、GHCR 建了包），结果物业以"你还没办装修许可"为由不让继续（manifest 被拒）。墙已经砌了——想重新装修？"不能新建"；想接着装？"这是违章建筑，没权限"。进退两难，只能**拆墙重来**（删孤立包），或**补办手续**（在包设置里给仓库授权）。
+-
+-同一个仓库删除重建后也会复现同样的场景——旧包权限作废、留下孤立包，社区讨论 #166194 记录的正是「仓库重建 + 孤立包 write_package」这一组合 [Community Discussion #166194](https://github.com/orgs/community/discussions/166194)。
+-
+-### 1.2 为什么它最容易卡人
+-
+-因为**报错信息不指向根因**。你会本能地认为是 workflow 权限没配好，反复去改 `permissions:`、去换 PAT，但问题其实在 GHCR 侧已经躺着一个「半成品」包。判断方法很简单：去仓库的 Packages 页面看一眼，是否已经有一个（灰色的、未关联仓库的）包条目。
+-
+-### 1.3 修复步骤（按顺序）
+-
+-1. 打开仓库的 **Packages** 页面，找到那个孤立的私有包。
+-2. 二选一：
+-   - **方案 A（最干净）**：把孤立包删掉，直接重跑 workflow，让 GHCR 重新建包。
+-   - **方案 B（保留包）**：进入包设置页 `https://github.com/users/<owner>/packages/container/<包名>/settings`，在 **Manage Actions access** 里 **Add Repository**，选当前仓库并授予 **Write** 或 **Admin**。
+-3. 重跑 workflow。
+-
+-方案 B 的授权路径参考 [Andrew Hoog: Grant GHCR permissions to Actions](https://www.andrewhoog.com/posts/how-to-grant-github-container-registry-permissions-to-github-actions/) 的完整操作步骤。
+-
+-> [!warning] 报错
+-> `write_package` 往往不是一个独立的配置错误，而是「上一步残留的孤立包」造成的连锁反应。先看 Packages 页有没有残留条目，再去改权限，否则会白改一轮。
+-
+-### 1.4 预防：Dockerfile 里加一行 OCI label
+-
+-只要推包时带上关联 label，GHCR 会自动把包关联到对应仓库，从源头避免「孤立包」：
+-
+-```dockerfile
+-LABEL org.opencontainers.image.source=https://github.com/<owner>/<repo>
+-```
+-
+-关联之后，该仓库的 Actions workflow 自动获得对这个包的访问权，`create_package` 也能正常走通（详见 4.1）。
+-
+-> [!tip] 修复
+-> 如果已经产生了孤立包，这行 label 只能「防止以后」，不能「救回过去」——已存在的孤立包仍需手动删除或按 1.3 方案 B 授权。
+-
+----
+-
+-## 2. 报错对照表：现象 → 原因 → 修复
+-
+-> [!tip] 使用方式
+-> 先按报错关键词在表里定位，看「原因」理解本质，再按「修复」操作。这张表覆盖 GHCR 推送的绝大多数常见失败。
+-
+-| 报错特征（现象） | 原因 | 修复 |
+-|---|---|---|
+-| `denied: permission_denied: write_package` | 对**已存在**的包没有写权限 | workflow 加 `packages: write`；包设置「Manage Actions access」给仓库加 Write/Admin |
+-| `denied: permission_denied: create_package` | 无法新建包（新仓库默认 read-only） | 用 Classic PAT 兜底；或仓库 Actions 权限改为 Read and write |
+-| `denied: ... The token provided does not match expected scopes` | **fine-grained token 的典型失败**——它对 Packages 没有权限项 | 换 Classic PAT + `write:packages` |
+-| `installation not allowed to Create organization package` | 组织命名空间下创建包被拒 | 组织开启「Members can publish packages」；检查角色权限 |
+-| 推送成功但匿名拉取 401 | 包默认 private，还没公开 | 包设置 → Danger Zone → Change visibility → Public（**公开后不可回退私有**） |
+-| 仓库删除重建后推送失败 | 旧包权限作废 / 留下孤立包 | 删孤立包重跑；或包设置重新授权仓库 |
+-| fork PR 异常 | fork 不传 secret、token 只读 | 拉取场景显式 login + `packages: read`；推送场景跳过 |
+-
+-### 2.1 先分清一对「兄弟报错」：create_package vs write_package
+-
+-| | `create_package` | `write_package` |
+-|---|---|---|
+-| 含义 | 包**还不存在**，没有「创建」权 | 包**已存在**，没有「写入」权 |
+-| 典型时机 | 首次推送、新仓库默认 read-only | 包条目已残留 / 未授权仓库 |
+-| 判断方法 | Packages 页无该包 | Packages 页已有一个（半成品/孤立）包 |
+-| 修复 | Classic PAT 兜底，或仓库 Actions 权限放开 | 删孤立包，或 Manage Actions access 授 Write/Admin |
+-
+-两者经常先后出现在同一次「未成功首推」里——先 `create_package` 被拒留下残留，再推就变 `write_package`。这就是第 1 节 bootstrap 死结的完整表现。
+-
+-### 2.2 `token does not match expected scopes`：fine-grained 的典型失败
+-
+-这是最容易误判的报错。第一反应通常是「scope 不够」，于是去把 fine-grained PAT 的权限全部勾成 read-write——但问题根本不在这里：
+-
+-- GitHub Packages **只支持 classic PAT** 认证 [About permissions for GitHub Packages — GitHub Docs](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages)。
+-- fine-grained PAT 里**不存在 packages 权限项**，即使空权限也没有 `packages: read` [github/docs Issue #33900](https://github.com/github/docs/issues/33900)。
+-- 实测：把 fine-grained PAT 所有权限设为 read-write 后推 GHCR 依旧报此错，换 classic PAT 同一 workflow 即成功 [docker/login-action Issue #331](https://github.com/docker/login-action/issues/331)。
+-
+-> [!warning] 报错
+-> 认前缀就能快速定位：`github_pat_` 开头 = fine-grained，直接换 classic（`ghp_` 开头）+ `write:packages`，不要浪费时间在 fine-grained 的权限页上找 packages 项。
+-
+-### 2.3 `installation not allowed to Create organization package`：组织命名空间
+-
+-- **现象**：往组织（org）命名空间推包被拒。
+-- **原因**：组织策略或账号角色权限不足——默认情况下，成员的 token 未必被允许在组织命名空间下创建包。
+-- **修复**：组织设置里开启 **Members can publish packages**，并确认所用账号的角色（Member / Owner）具备相应权限。
+-
+-### 2.4 推送成功但匿名拉取 401：是可见性问题
+-
+-- **现象**：`docker push` 成功，但换一台机器匿名 `docker pull` 报 401。
+-- **原因**：GHCR 新建的包**默认 private**，`push` 成功不代表可公开访问。
+-- **修复**：包设置页 → **Danger Zone** → **Change visibility** → 改为 **Public**。
+-
+-> [!warning] 报错
+-> 一旦设为 public **不可回退成 private**。公开前想清楚——这不是个能随手试的操作。
+-
+-### 2.5 仓库删除重建后推送失败
+-
+-- **现象**：删除仓库又重建后，同一份 workflow 推包失败（常伴 `write_package`）。
+-- **原因**：旧包的权限随原仓库作废，重建后留下孤立包，权限没有自动迁移 [Community Discussion #166194](https://github.com/orgs/community/discussions/166194)。
+-- **修复**：删掉孤立包重跑，或在包设置里重新授权新仓库（同 1.3 方案 B）。
+-
+----
+-
+-## 3. 边界场景：fork PR 该怎么处理
+-
+-fork PR 触发的 workflow 有两条 GitHub 硬性安全规则，直接决定了「能不能推包」：
+-
+-1. **secret 不传递**：fork 的 PR 不会收到仓库的 secrets，唯一例外是内置的 `GITHUB_TOKEN`。
+-2. **token 永远只读**：fork PR 下 `GITHUB_TOKEN` 始终只读，即使 `permissions:` 里写 `packages: write` 也无效 [Automatic token authentication — GitHub Docs](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication)。
+-
+-所以对 fork PR 的处理策略是：
+-
+-- **推送场景**：直接跳过。fork PR 的职责是把改动贡献回原仓库，不该也不被允许推 GHCR，别在 push job 上折腾。
+-- **拉取场景**：如果 fork 的 workflow 需要读取 GHCR 包，**显式 login** 到 GHCR 并声明 `packages: read`，而不是依赖隐式权限。
+-
+-> [!tip] 修复
+-> 判断一个 job 会不会被 fork PR 触发，看触发事件即可。凡是 `pull_request` 且可能来自 fork 的 job，默认按「无 secret + 只读」设计。
+-
+----
+-
+-## 4. 最佳实践与业界趋势
+-
+-### 4.1 用 OCI label 做自动关联（预防性最佳实践）
+-
+-推包时带上关联 label，让 GHCR 自动把镜像关联到仓库，既解决孤立包问题，也省去手动去包设置里关联：
+-
+-```dockerfile
+-# Dockerfile 顶部或构建参数中
+-LABEL org.opencontainers.image.source=https://github.com/<owner>/<repo>
+-```
+-
+-如果用了 `docker/metadata-action`，它通常会注入这一系列 OCI label（`org.opencontainers.image.source` 等），推包时透传 `labels` 即可，不需要手写。
+-
+-> [!note] 核心概念
+-> 包一旦与仓库关联，该仓库的 workflow 就自动获得访问权。这行 label 是「让包属于仓库」的最省事方式。
+-
+-### 4.2 用「Manage Actions access」替代静态 PAT
+-
+-包**已存在且关联仓库**的前提下，可以在包设置页通过 **Manage Actions access → Add Repository → Write/Admin**，把当前仓库的 Actions 授权到该包。授权之后：
+-
+-- `GITHUB_TOKEN` 可以直接推送，**无需 PAT** [Working with the Container registry — GitHub Docs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。
+-- 兜底表达式 `${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}` 会自动落到 `GITHUB_TOKEN`，静态 PAT 只是没人配时的备胎。
+-
+-适用前提要记牢：**包必须已经建好**。首次建包仍然会被 read-only 拦截，这正是需要 PAT 兜底的唯一核心场景。
+-
+-### 4.3 业界趋势：rust-lang / flux2 弃用静态 PAT
+-
+-主流项目已经在往「默认 `GITHUB_TOKEN`、去掉静态 PAT」迁移，例如 flux2 的一处提交就是把静态 PAT 换成 `secrets.GITHUB_TOKEN` [flux2 commit](https://git.oh.prosoc-portal.com/Mirrors/flux2/commit/7e8e0ab7728314c71f31d26589c1bb62776918db)。原因很直接：
+-
+-| | 静态 PAT | `GITHUB_TOKEN` |
+-|---|---|---|
+-| 注入方式 | 手工生成 + 存 secret | Actions 自动注入 |
+-| 过期 | 会过期，需轮换 | 每次运行临时、自动过期 |
+-| 密钥管理 | 要管（泄露面大） | 无需管理 |
+-| 适用 | 首次建包等兜底 | 常规推送（配合授权） |
+-
+-> [!tip] 修复
+-> 定位静态 PAT：只作「GITHUB_TOKEN 力不能及」场景（首次建包、跨账号、本地推送）的兜底。常规 CI 推送优先走 `GITHUB_TOKEN` + Manage Actions access。
+-
+-### 4.4 用 `gh secret set` 配置 Secret（CLI 兜底）
+-
+-不想在 UI 上一步步点，可以在仓库根目录用 CLI 直接写入 Repository Secret，配合 workflow 里的兜底表达式使用：
+-
+-```bash
+-# 在仓库根目录运行，默认写入当前仓库的 Actions secret
+-gh secret set GHCR_TOKEN
+-
+-# 命令会交互式提示粘贴 PAT 值（ghp_...）
+-# 写入后 Secret 名自动大写；workflow 引用大小写不敏感
+-```
+-
+-注意 Secret 命名必须与 workflow 引用完全一致（如 `GHCR_TOKEN`），并遵守命名约束：非 `GITHUB_` 前缀、非数字开头。
+-
+----
+-
+-## 5. 从零到首推成功：自查清单
+-
+-按顺序走一遍，每一项打勾后再推包。此清单可直接复制到 Obsidian 中勾选。
+-
+-### 配置前
+-
+-- [ ] 1. 确认仓库情况：2023-02-02 之后创建的新仓库默认 read-only；老仓库请在 Settings → Actions → General 确认 Workflow permissions 不是 read-only
+-- [ ] 2. Dockerfile 已加 `LABEL org.opencontainers.image.source=https://github.com/<owner>/<repo>`
+-- [ ] 3. workflow 的 `permissions:` 块写全：`contents: read` + `packages: write`
+-- [ ] 4. （若走 PAT 兜底）已生成 **Classic** PAT 并勾选 `write:packages`
+-- [ ] 5. 已用 `gh secret set GHCR_TOKEN` 或 UI 写入 Repository Secret，命名与 workflow 引用一致
+-- [ ] 6. 兜底表达式已写：`password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}`
+-
+-### 首推
+-
+-- [ ] 7. 检查仓库 Packages 页无残留孤立包；有则先删除或先授权（见第 1 节）
+-- [ ] 8. 推送成功，无 `create_package` / `write_package` 报错
+-- [ ] 9. 组织命名空间：已确认组织开启「Members can publish packages」
+-
+-### 发布后（如需公开访问）
+-
+-- [ ] 10. 可见性确认：private 满足需求则跳过；public 需在 Danger Zone 手动修改，且**不可回退**
+-- [ ] 11. fork PR 相关 job 已处理：推送场景跳过，拉取场景显式 login + `packages: read`
+-
+----
+-
+-## 本章小结
+-
+-- 最高频根因是 **bootstrap 死结**：首次推送部分成功留下「孤立私有包」，后续报错从 `create_package` 变成 `write_package`。修复是删孤立包重跑，或包设置里 Manage Actions access 授权仓库；预防只需一行 OCI label。
+-- 报错对照表覆盖 7 类常见失败，核心是分清 `create_package`（建包）与 `write_package`（写已有包）、识别 fine-grained 的 scopes 报错、组织 `installation not allowed`、以及匿名拉取 401 的本质是可见性问题。
+-- fork PR 下 secret 不传、`GITHUB_TOKEN` 只读：推送场景跳过，拉取场景显式 login + `packages: read`。
+-- 业界趋势是「默认 `GITHUB_TOKEN` + Manage Actions access 授权」，静态 Classic PAT 只作首次建包等兜底场景；rust-lang、flux2 均已弃用静态 PAT。
+-- 把最后这份自查清单当成「从零到首推」的标准走查表：每次报错先回对照表定位，再对照清单逐项核对。
+-
+-到这里，从「为什么默认凭据推不了包」到「首推成功 + 排错」的完整链路就闭环了。如果你还没做第三章的实操，建议带着本章的清单回到第三章逐项落地；如果只卡在某个报错上，直接从本章第 2 节对照表开始。
+-
+----
+-
+-## 结语
+-
+-这份笔记带你走完了 GHCR 推送权限配置的完整链路：先建立权限模型认知（第一章），再确定 PAT 选型（第二章），然后按可复制的 workflow 落地（第三章），最后用报错对照表和自查清单解决首推路上的高频坑（第四章）。如果只记得一条结论，那就是：常规 CI 推送优先用 `GITHUB_TOKEN` + 包级「Manage Actions access」授权，Classic PAT 仅作首次建包等兜底场景——并始终在 Dockerfile 里带上一行 `org.opencontainers.image.source` 的 OCI label。
++像搬家时先认清书放在哪：固定 Web 入口和持久化目录，再验证重建容器后书架、配置仍在。历史笔记记录了容器目录、端口和扩展管理；实际值以正在使用的镜像为准，不从旧教程安装来路不明的扩展。优先用自己有权访问的资料做测试。
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/github文件直链方式.md
++++ merge_draft.md
+@@ -1,68 +1,28 @@
+-> [!info] 相关文档
+-> - [[如何搭建漫画库]] - 漫画库搭建（使用了扩展库链接）
+-> - [[Docker MOC]] - Docker 知识索引
+-
+-# 1. 这个链接到底是什么？
+-
+-```http
+-https://raw.githubusercontent.com/ThePBone/tachiyomi-extensions-revived/repo/index.min.json
+-```
+-
+-👉 **这是 GitHub 的 raw（原始文件）访问地址**
+-
+-意思是：
+-
+-> **直接获取 GitHub 仓库里的某一个文件内容**  
+-> 不经过网页、不带 UI、纯文本 / JSON
+-
++---
++title: "Docker 自托管案例"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# 2. 把这个链接拆开看（很重要）
++# Docker 自托管案例
+ 
+-```text
+-raw.githubusercontent.com
+-│
+-├── ThePBone                     ← GitHub 用户 / 组织名
+-│
+-├── tachiyomi-extensions-revived ← 仓库名
+-│
+-├── repo                         ← 仓库里的目录
+-│
+-└── index.min.json               ← 文件名
++这三件事都用到 Docker，却不该套用同一份配置：**GHCR 是放镜像的仓库，Misskey 是多服务应用，Suwayomi 是漫画书架服务**。先选目标，再看各自需要备份什么。
+ 
+-```
++## 推送镜像到 GHCR
+ 
+-等价于你在 GitHub 网页上点开：
+-```http
+-https://github.com/ThePBone/tachiyomi-extensions-revived
+-```
++GHCR 是 GitHub 的容器镜像仓库；GitHub 的 Raw 链接是普通文件内容，不是镜像地址。用 Raw 链接引用配置快照时，固定到具体提交比指向会变的分支更便于复现。
+ 
+-然后进入：
++- 在 GitHub Actions 内使用 `GITHUB_TOKEN` 时检查工作流的 `packages: write`，以及运行仓库是否有权写目标包（已有包尤其要核对关联或 Actions 访问设置）。
++- 本地登录与 Actions 令牌是两套场景。用正确的仓库命名空间和官方文档规定的认证方式；不要把令牌写进仓库、命令历史或 Compose 文件。
++- [GitHub Container registry 文档](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+ 
+-`repo/index.min.json`
++## 部署和维护 Misskey
+ 
+-只不过 **raw** 版本是给程序用的，不是给人看的。
++Misskey 是可联邦互通的社交服务。按所选版本拿其配套的 Compose 与应用模板，不混用不同提交的配置；区分 Web 应用、数据库、缓存和进站代理。部署前确定对外域名；升级前备份数据库、配置和媒体数据，并用同版本的文档核对迁移路径。[Misskey Docker Compose 指南](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)
+ 
++## 部署漫画书架 Suwayomi
+ 
+-# 3. 这种链接一般是“怎么来的”？
+-
+-### 3.1  开源项目**官方提供**
+-
+-最常见的来源：
+-
+-- README 里写着：
+-    > Add this repo URL to your app
+-- 或 Wiki / 文档中写明：
+-    `https://raw.githubusercontent.com/xxx/xxx/main/index.json`
+-
+-👉 Tachiyomi、LunaTV、各类插件系统都**只认 raw 链接**
+-
+-### 3.2  GitHub 文件 → 右键「复制 raw 链接」
+-
+-流程是这样的：
+-
+-1. 打开 GitHub 仓库
+-2. 点进某个文件（如 `index.json`）
+-3. 点 **Raw**
+-4. 浏览器地址栏里的 URL  
+-    👉 就是 `raw.githubusercontent.com/...`
++像搬家时先认清书放在哪：固定 Web 入口和持久化目录，再验证重建容器后书架、配置仍在。历史笔记记录了容器目录、端口和扩展管理；实际值以正在使用的镜像为准，不从旧教程安装来路不明的扩展。优先用自己有权访问的资料做测试。
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/使用DockerCompose部署Misskey.md
++++ merge_draft.md
+@@ -1,2027 +1,28 @@
+ ---
+-title: 使用 Docker Compose 部署 Misskey：从零跑通到长期维护
+-tags:
+-  - docker
+-  - docker-compose
+-  - misskey
+-  - self-hosting
+-  - nas
+-created: 2026-09-15
+-updated: 2026-09-15
+-status: 已完成
+-source_project: misskey-docker-compose-deploy
++title: "Docker 自托管案例"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# 使用 Docker Compose 部署 Misskey：从零跑通到长期维护
++# Docker 自托管案例
+ 
+-## 导读
++这三件事都用到 Docker，却不该套用同一份配置：**GHCR 是放镜像的仓库，Misskey 是多服务应用，Suwayomi 是漫画书架服务**。先选目标，再看各自需要备份什么。
+ 
+-这篇笔记是一条可照做的主线：从克隆 Misskey 源码、落位三份配置文件（`compose.yml`、`.config/default.yml`、`.config/docker.env`），到构建、初始化、启动，再到版本升级与长期维护。它写给已经会基本 Docker / Docker Compose 用法、准备在 NAS 或自建服务器（x86_64）上把 Misskey 真正跑起来的人。全篇以「先把最小闭环跑通」为界：反向代理与 TLS 配置、全文检索 provider 的对比、PGroonga 安装、对象存储、邮件发送都不在范围内；这些内容仅在必要处一句话带过，不展开步骤。
++## 推送镜像到 GHCR
+ 
+-## 标注约定
++GHCR 是 GitHub 的容器镜像仓库；GitHub 的 Raw 链接是普通文件内容，不是镜像地址。用 Raw 链接引用配置快照时，固定到具体提交比指向会变的分支更便于复现。
+ 
+-全篇用三种标记区分内容成色：【官方】＝官方文档或官方仓库一手文件直接陈述；【推断】＝本文档推断、没有官方来源；【过时】＝已失效信息，只能按历史口径阅读。
++- 在 GitHub Actions 内使用 `GITHUB_TOKEN` 时检查工作流的 `packages: write`，以及运行仓库是否有权写目标包（已有包尤其要核对关联或 Actions 访问设置）。
++- 本地登录与 Actions 令牌是两套场景。用正确的仓库命名空间和官方文档规定的认证方式；不要把令牌写进仓库、命令历史或 Compose 文件。
++- [GitHub Container registry 文档](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+ 
+-## 目录
++## 部署和维护 Misskey
+ 
+-1. [第一章 部署前置：克隆源码与三份产物的落位](#第一章-部署前置克隆源码与三份产物的落位)
+-2. [第二章：`compose.yml`——服务栈、依赖顺序、网络与挂载](#第二章composeyml服务栈依赖顺序网络与挂载)
+-3. [第三章：`.config/default.yml`——应用配置必改字段与不可变项](#第三章configdefaultyml应用配置必改字段与不可变项)
+-4. [第四章：`.config/docker.env`——数据库口令与变量注入](#第四章configdockerenv数据库口令与变量注入)
+-5. [第五章：构建 → 初始化 → 启动——跑通链路](#第五章构建--初始化--启动跑通链路)
+-6. [第六章：升级流程与 NAS 遗留约束](#第六章升级流程与-nas-遗留约束)
++Misskey 是可联邦互通的社交服务。按所选版本拿其配套的 Compose 与应用模板，不混用不同提交的配置；区分 Web 应用、数据库、缓存和进站代理。部署前确定对外域名；升级前备份数据库、配置和媒体数据，并用同版本的文档核对迁移路径。[Misskey Docker Compose 指南](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)
+ 
+-> 全篇引用统一汇总于文末 [参考来源](#参考来源)。六章为顺序结构：第一章落位产物、第二章读编排文件、第三章读应用配置、第四章读数据库口令、第五与第六章执行并维护，建议按序阅读。
++## 部署漫画书架 Suwayomi
+ 
+----
+-
+-## 相关笔记
+-
+-本篇只讲 Misskey 特有的部署约束，Docker / Compose 的通用能力不重复讲。以下 vault 内笔记与本篇互补：
+-
+-| 笔记 | 与本篇的关系 |
+-| --- | --- |
+-| [[Docker与DockerCompose命令速查]] | 命令语法速查；本篇假定你已掌握，不解释通用用法 |
+-| [[Linux-Docker与DockerCompose安装指南-国内网络版]] | 第一章「前置条件」的展开：Linux 侧 Docker + Compose 安装 |
+-| [[Docker网络结构详解]] | 第二章 2.4 网络与端口的通用背景 |
+-| [[docker里的GID和UID]] | 第二章 2.8 卷权限的通用排查方法，衔接本篇的 UID/GID 遗留问题 |
+-| [[docker容器如何更新]] | 第六章升级流程的通用做法（镜像加速、版本锁定） |
+-| [[Docker MOC]] | Docker 主题索引 |
+-
+----
+-
+-## 第一章 部署前置：克隆源码与三份产物的落位
+-
+-Misskey 的 Docker 部署有个和其他自建服务很不一样的地方：它不提供一个「拉个镜像、起个容器」就完事的路径，而是要求你克隆整个源码仓库，把三份示例文件复制成生效文件，然后自己构建镜像。麻烦的是这三份示例文件名字长得极其相似——`compose_example.yml`、`docker_example.yml`、`docker_example.env`——几乎每个人第一次配置时都会把它们弄混。
+-
+-本章只做一件事：把源码克隆下来，让三份产物各就各位，并弄清楚它们各自到底在管什么。这一步本身不产生任何技术难点，但它是后面五章的地基——分不清这三个文件，第三章、第四章的字段改在哪里就无从谈起。
+-
+-> 本章标注约定：`【官方】`＝官方文档或官方仓库一手文件直接陈述；`【推断】`＝本文档推断、无官方来源；`【过时】`＝已失效信息，按历史口径呈现。本章内容全部来自官方一手来源，没有需要标注为推断或过时的条目。
+-
+----
+-
+-### 1.1 前置条件只有一条 【官方】
+-
+-Misskey Hub 的 Docker 部署指南[^c1-1]里，前置条件只有一行（顺带一提，英文页面上这个小标题原文写的就是日文「前提条件」，官方页面自己没翻译干净）：
+-
+-> Make sure Docker and Docker Compose are installed on your system.
+-
+-也就是说，唯一的要求是「你的系统上装好了 Docker 和 Docker Compose」。官方**没有**给出最低版本号要求。这一点的实际影响是：官方不背书也不排除任何具体版本，遇到版本相关问题时你无法拿「官方要求 X 版本」来佐证，只能自己判断。
+-
+-| 项 | 官方口径 |
+-| --- | --- |
+-| 需要装什么 | Docker 与 Docker Compose |
+-| 最低版本 | 未给出，只说「已安装」 |
+-
+-> [!tip] 大白话
+-> 把这条前置条件想成请人上门装修时说的「你家里得有电有水管」。官方只确认「有」，没规定必须是几平方的电线、多粗的水管。所以别指望在这份文档里找到「Compose 必须 ≥ 2.x」这类硬指标——它没写。
+-
+----
+-
+-### 1.2 第一步：克隆源码 【官方】
+-
+-官方给出的克隆命令是三步，注意 `sudo` 之外的每一处细节都要照抄：`-b master` 指定分支，克隆完还额外做了一次 `git checkout master`。
+-
+-```bash
+-# 在部署机上执行（先 cd 到你希望存放源码的目录）
+-git clone -b master https://github.com/misskey-dev/misskey.git
+-cd misskey
+-git checkout master
+-```
+-
+-三个命令里，`git clone -b master ...` 已经指定了 master 分支，紧接着的 `git checkout master` 从字面上看像是重复动作——但这是官方原文，两句都保留，不要自行「优化」。另外注意 `cd misskey`：克隆会在当前目录下创建名为 `misskey` 的子目录，后续所有操作都在这个目录**内部**进行。
+-
+-> [!tip] 大白话
+-> 把 `git clone -b master` 想成去仓库取货时先报一句「我要 master 那条货架上的」。后面那句 `git checkout master` 相当于走到货架前又确认了一遍「对，就是这条」。多确认一次没有坏处，删掉反而偏离了官方原文。
+-
+----
+-
+-### 1.3 第二步：三连拷贝 【官方】
+-
+-这是本章最关键的一步，也是最容易抄错的一步。官方原文说明是「以下命令会把各种配置文件从示例位置拷贝到它们实际的配置位置」，紧接着给出三条 `cp`：
+-
+-```bash
+-# 在上一步创建的 misskey/ 仓库根目录内执行
+-cp .config/docker_example.yml .config/default.yml
+-cp .config/docker_example.env .config/docker.env
+-cp ./compose_example.yml ./compose.yml
+-```
+-
+-三行分别完成了三件互相独立的事，行与行之间**没有依赖顺序**，但每一行的「来源」和「目标」都不同——这正是混淆的来源。执行完之后，仓库里会同时存在「示例文件」和「生效文件」；官方没有要求你删除示例文件，所以两种情况并存是正常状态。
+-
+-#### 执行前后：目录里多了什么
+-
+-下面把这一步前后与本章相关的目录条目并排列出（`...` 表示仓库中与本章无关的其他内容）：
+-
+-**执行前**——只有一份份 `*_example` 样板：
+-
+-```text
+-misskey/                          # git clone 得到的仓库根目录
+-├── compose_example.yml           # 编排示例（尚未生效）
+-├── ...
+-└── .config/
+-    ├── docker_example.yml        # 应用配置示例（尚未生效）
+-    ├── docker_example.env        # 数据库口令示例（尚未生效）
+-    └── ...
+-```
+-
+-**执行后**——三个不带 `_example` 的「生效文件」出现，与样板并存：
+-
+-```text
+-misskey/
+-├── compose_example.yml           # 保留，不动
+-├── compose.yml                   # ← 从 compose_example.yml 拷来（生效）
+-├── ...
+-└── .config/
+-    ├── docker_example.yml        # 保留，不动
+-    ├── docker_example.env        # 保留，不动
+-    ├── default.yml               # ← 从 docker_example.yml 拷来（生效）
+-    ├── docker.env                # ← 从 docker_example.env 拷来（生效）
+-    └── ...
+-```
+-
+-一眼能看出规律：`_example` 全部留在原地，真正被 Docker 和 Misskey 读取的是拷贝出来的那三个**不带 `_example`** 的文件。后续第三、四章要改的字段，全都在右边的三个文件里，改左边的示例文件毫无作用。
+-
+-> [!tip] 大白话
+-> 把 `*_example` 文件想成楼盘售楼处的样板间，`cp` 就是照着样板间在你自己那套房子里真砌了一堵墙。你去样板间里刷漆，自家房子不会变——所以改配置永远改拷贝出来的那一份，别改 `_example`。
+-
+----
+-
+-### 1.4 三份产物辨析：它们到底各管什么 【官方】
+-
+-三份示例文件的命名高度相似，这是读者最容易翻车的地方。先把命名陷阱点破：
+-
+-- `compose_example.yml`（根目录）与 `.config/docker_example.yml`（`.config` 目录下）后缀相同、都带 `example`，只有前缀一个叫 `compose`、一个叫 `docker`；
+-- `.config/docker_example.yml` 与 `.config/docker_example.env` 同在 `.config` 目录、前缀完全相同，差别**只有最后的扩展名** `.yml` 与 `.env`。
+-
+-只差一两个字符，控制的却是完全不同的东西。下表是本章的核心产出——「源文件 → 目标文件 → 谁读它 → 它实际控制什么」四列对照：
+-
+-| 拷来的源文件 | 目标文件（生效） | 谁读它 | 它实际控制什么 |
+-| --- | --- | --- | --- |
+-| `./compose_example.yml` | `./compose.yml` | `docker compose` 命令本身 | **编排**：起哪几个容器、用哪个镜像、谁等谁、连哪个网络、映射哪个端口、挂哪些目录 |
+-| `.config/docker_example.yml` | `.config/default.yml` | Misskey 应用进程 | **应用配置**：实例 URL、数据库连接、Redis 连接、ID 生成方式等 |
+-| `.config/docker_example.env` | `.config/docker.env` | `db` 服务（经 `env_file` 加载） | **数据库口令**：`POSTGRES_PASSWORD` / `POSTGRES_USER` / `POSTGRES_DB` 及拼出的 `DATABASE_URL`[^c1-3] |
+-
+-两个「谁读它」的细节值得记住，它们是后面章节的解释基础：
+-
+-1. `.config/default.yml` 之所以能被 Misskey 读到，是因为编排文件把 `.config` 目录整个以**只读**方式挂进了 `web` 容器（`./.config:/misskey/.config:ro`）[^c1-2]。所以应用配置**必须**放在 compose 文件旁边的 `.config/` 目录里，换个位置就不生效了。
+-2. `.config/docker.env` 是被编排文件里 `db` 服务的 `env_file` 指令加载的[^c1-2]，也就是说这份文件是给数据库容器用的。
+-
+-> [!tip] 大白话
+-> 把整套部署想成开一家餐厅：`compose.yml` 是**厨房排班表**——开几个灶、谁先备菜谁后开火（服务与依赖顺序）；`.config/default.yml` 是**店规和门牌**——店名叫什么、地址挂在哪（实例 URL 等应用配置）；`.config/docker.env` 是**保险柜密码条**——只交给后厨管库房的人（`db` 容器）。
+-> 三张纸都放在桌上、名字都带 `docker` 或 `example`，但一张给调度、一张给店长、一张给库管。认错纸，活儿就派错人。
+-
+----
+-
+-### 1.5 接下来该改哪一份 【官方】
+-
+-官方对三份文件的编辑要求措辞不同，原文是这样的：
+-
+-> Please edit `default.yml` and `docker.env` file as per the description. Also edit `compose.yml` as needed. (If you want to change the port etc.)
+-
+-| 文件 | 官方原话 | 官方给出的改动示例 |
+-| --- | --- | --- |
+-| `.config/default.yml` | edit … **as per the description**（按文件里的说明改） | 未举例，由文件内注释说明 |
+-| `.config/docker.env` | edit … **as per the description**（按文件里的说明改） | 未举例，由文件内注释说明 |
+-| `compose.yml` | edit … **as needed**（按需改） | 「If you want to change the port etc.」，即例如改端口 |
+-
+-具体的字段级操作分别在后面章节展开：`default.yml` 见第三章，`docker.env` 见第四章，`compose.yml` 见第二章。本章只需要建立一个观念——**「按文件内注释改」是官方的默认工作方式**，`default.yml` 和 `docker.env` 这两个文件里的大量注释本身就是说明书。
+-
+-> [!tip] 大白话
+-> 把这两个配置文件想成一份「填空式表格」：每一项旁边都印着灰色小字说明该填什么，你只需要把孩子填进去。官方说「按说明改」，意思就是别凭感觉删注释、别自作主张改结构——留着那些说明文字，它是你以后回看时的唯一线索。
+-
+----
+-
+-### 1.6 一个必须知道的文档缺陷：页面目录不可信 【官方】
+-
+-打开这份指南时，页面顶部的目录（Table of Contents）看起来很正常，但它**漏掉了四个正文章节**。下面是页内目录实际列出的条目，与正文实际存在的章节对照：
+-
+-| 页内目录实际列出 | 正文实际存在的章节 |
+-| --- | --- |
+-| Clone the Repository | Clone the Repository |
+-| How to execute CLI commands? | Configuration |
+-| （未列出） | Build & Initialize |
+-| （未列出） | Startup |
+-| （未列出） | Updating Misskey |
+-| How to execute CLI commands? | How to execute CLI commands? |
+-
+-四个被漏掉的正是从「配置」到「升级」的完整主干。若你按页面目录当作步骤索引来读，会直接跳过本文档第三到六章要讲的全部内容。**结论：不要用这份文档的页内目录当导航，直接按正文章节顺序读。**
+-
+-（顺带记一笔：官方页面正文里还有一处更严重的缺陷——更新流程最后一行两条命令粘连成了一条不可执行的命令。那属于第六章的范围，本章不展开，但提前告诉你「这份文档不能无脑照抄」，读的时候保持警觉。）
+-
+----
+-
+-### 小结
+-
+-- **前置条件只有一条**：装好 Docker 与 Docker Compose，官方未给最低版本号。
+-- **克隆用官方原文**：`git clone -b master https://github.com/misskey-dev/misskey.git`，随后 `cd misskey` 与 `git checkout master` 都保留，不自行优化。
+-- **三连拷贝是三件独立的事**：`compose_example.yml` → `compose.yml`、`.config/docker_example.yml` → `.config/default.yml`、`.config/docker_example.env` → `.config/docker.env`。
+-- **三者职责完全不同**：根目录的 `compose.yml` 管编排，`.config/default.yml` 管应用配置（靠 `.config` 只读挂载被读到），`.config/docker.env` 管数据库口令（由 `db` 服务经 `env_file` 读取）。
+-- **只改生效文件，不改 `_example`**：官方对 `default.yml` / `docker.env` 的要求是「按文件内说明改」，对 `compose.yml` 是「按需改（如端口）」。
+-- **文档缺陷**：页内目录遗漏 Configuration、Build & Initialize、Startup、Updating 四节，不可当作步骤索引。
+-
+-### 下一章预告
+-
+-产物已就位，下一章打开 `compose.yml`，逐段拆解这份编排文件：为什么 `web` 不是从镜像仓库拉取而是本地构建、`web` 如何等到数据库和 Redis 双双健康才启动、只有哪些端口真正对外、以及三处绑定挂载各自把宿主目录映射到了哪里——其中数据库那一处的目标路径有一个很容易写错的细节。
+-
+----
+-
+-## 第二章：`compose.yml`——服务栈、依赖顺序、网络与挂载
+-
+-上一章把三份产物摆到了位，但你还没看过其中任何一份的内容。本章只做一件事：把 `compose.yml` 从头到尾读一遍。它决定了这台机器上到底要跑哪几个容器、谁必须等谁、谁能对外开端口、以及数据最终落在宿主机的哪个目录——这四处全是后续配置与启动的落脚点，读错一处，第三章到第五章的努力都会打空。
+-
+-> 本章读的是文件，不是操作。你不需要在本章执行任何命令；构建、初始化、启动是第五章的事。
+-
+----
+-
+-### 2.1 先睹为快：整份文件长什么样
+-
+-先把整份文件完整过一遍，建立轮廓，再逐段拆讲。下面是官方仓库 `compose_example.yml` 的全文（你上一章已把它拷成 `compose.yml`）【官方】[^c2-1]：
+-
+-```yaml
+-# compose_example.yml（仓库根目录；拷成 compose.yml 后内容不变）
+-services:
+-  web:
+-    build: .
+-    restart: always
+-    links:
+-      - db
+-      - redis
+-#     - mcaptcha
+-#     - meilisearch
+-    depends_on:
+-      db:
+-        condition: service_healthy
+-      redis:
+-        condition: service_healthy
+-    ports:
+-      - "3000:3000"
+-    networks:
+-      - internal_network
+-      - external_network
+-    # env_file:
+-    #   - .config/docker.env
+-    volumes:
+-      - ./files:/misskey/files
+-      - ./.config:/misskey/.config:ro
+-
+-  redis:
+-    restart: always
+-    image: redis:7-alpine
+-    networks:
+-      - internal_network
+-    volumes:
+-      - ./redis:/data
+-    healthcheck:
+-      test: "redis-cli ping"
+-      interval: 5s
+-      retries: 20
+-
+-  db:
+-    restart: always
+-    image: postgres:18-alpine
+-    networks:
+-      - internal_network
+-    env_file:
+-      - .config/docker.env
+-    volumes:
+-      - ./db:/var/lib/postgresql
+-    healthcheck:
+-      test: "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"
+-      interval: 5s
+-      retries: 20
+-
+-#  mcaptcha:
+-#    restart: always
+-#    image: mcaptcha/mcaptcha:latest
+-#    networks:
+-#      internal_network:
+-#      external_network:
+-#        aliases:
+-#          - localhost
+-#    ports:
+-#      - 7493:7493
+-#    env_file:
+-#      - .config/docker.env
+-#    environment:
+-#      PORT: 7493
+-#      MCAPTCHA_redis_URL: "redis://mcaptcha_redis/"
+-#    depends_on:
+-#      db:
+-#        condition: service_healthy
+-#      mcaptcha_redis:
+-#        condition: service_healthy
+-#
+-#  mcaptcha_redis:
+-#    image: mcaptcha/cache:latest
+-#    networks:
+-#      - internal_network
+-#    healthcheck:
+-#      test: "redis-cli ping"
+-#      interval: 5s
+-#      retries: 20
+-
+-#  meilisearch:
+-#    restart: always
+-#    image: getmeili/meilisearch:v1.3.4
+-#    environment:
+-#      - MEILI_NO_ANALYTICS=true
+-#      - MEILI_ENV=production
+-#    env_file:
+-#      - .config/meilisearch.env
+-#    networks:
+-#      - internal_network
+-#    volumes:
+-#      - ./meili_data:/meili_data
+-
+-networks:
+-  internal_network:
+-    internal: true
+-  external_network:
+-```
+-
+-轮廓上，这份文件只有三块：`services`（要跑的容器）、`networks`（容器间怎么连通）、以及一大段被 `#` 注释掉的尾部。下面按块拆开。
+-
+----
+-
+-### 2.2 三个启用的服务
+-
+-真正启用的服务只有三个，其余都在注释里（见 2.7）：
+-
+-| 服务名 | 来源 | 角色 |
+-| --- | --- | --- |
+-| `web` | `build: .`（本地构建，无 `image:`） | Misskey 本体（后端 + 前端） |
+-| `redis` | `image: redis:7-alpine` | 缓存与实例内部通信 |
+-| `db` | `image: postgres:18-alpine` | 主数据库 |
+-
+-【官方】`web` 这一条最需要留意：它**没有** `image:` 字段，用的是 `build: .`。意思是「拿当前目录（也就是仓库根目录）的 Dockerfile 现场构建」，而不是从任何镜像仓库拉一个现成镜像【官方】[^c2-1]。
+-
+-对 NAS / 自建服务器来说，这一行直接改写了部署要求：**宿主机上必须保留一份完整的源码树**。你不能像跑 Nginx 那样只丢一个 `compose.yml` 到机器上就完事——没有 `packages/`、`Dockerfile` 这些源码文件，`build: .` 无从下手。上一章强调「先 `git clone` 再拷贝」，原因就在这里。
+-
+-> [!tip] 大白话
+-> 把 `build: .` 想成**现场装修**，而不是买成品房拎包入住：`image: redis:7-alpine` 是「去建材市场拉一套成品」，`build: .` 是「拿着图纸在你家院子里现盖」。所以院子里（仓库根目录）的图纸和材料一份都不能少——源码树不在，装修队就开不了工。
+-
+-（顺带一提，`db` 用的是原版 `postgres:18-alpine`，**不是** PGroonga 镜像。这与第三章要讲的 `fulltextSearch.provider: sqlLike` 是配套的：默认配置走 PostgreSQL 标准能力，不需要全文检索扩展。）
+-
+----
+-
+-### 2.3 启动顺序：`web` 等 `db` 和 `redis` 双双体检合格
+-
+-`web` 的 `depends_on` 段落明确写了两个依赖，且都带 `condition: service_healthy`：
+-
+-```yaml
+-# compose.yml · web 服务片段（节选）
+-    depends_on:
+-      db:
+-        condition: service_healthy
+-      redis:
+-        condition: service_healthy
+-```
+-
+-【官方】含义是：`web` 必须等到 `db` 与 `redis` **都**通过各自的健康检查，才会被启动【官方】[^c2-1]。两个健康检查定义在各自服务里：
+-
+-```yaml
+-# compose.yml · redis 与 db 的健康检查（节选，逐字保留）
+-  redis:
+-    healthcheck:
+-      test: "redis-cli ping"
+-      interval: 5s
+-      retries: 20
+-
+-  db:
+-    healthcheck:
+-      test: "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"
+-      interval: 5s
+-      retries: 20
+-```
+-
+-逐项核对：
+-
+-| 项 | `redis` | `db` |
+-| --- | --- | --- |
+-| `test` | `redis-cli ping` | `pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB` |
+-| `interval` | `5s` | `5s` |
+-| `retries` | `20` | `20` |
+-| `timeout` | 未设置 | 未设置 |
+-| `start_period` | 未设置 | 未设置 |
+-
+-【官方】三条要点：
+-
+-1. 两个检查的 `interval` 与 `retries` 完全相同，都是「每 5 秒探一次，最多 20 次」。
+-2. 两个检查都**只**设了 `test` / `interval` / `retries`，**没有** `timeout`，也**没有** `start_period`【官方】[^c2-1]。
+-3. `db` 的 `test` 里那两个 `$$` 是 Compose 的转义写法：`$$` 在 compose 解析阶段会被还原成一个字面 `$` 传进容器，容器里的 shell 再把它展开成实际的用户名与库名（值来自 `db` 的 `env_file`，第四章细说）。所以这里**不能**手滑「修正」成单个 `$`，否则含义会变。
+-
+-第 2 点在本机跑时无关痛痒，在 NAS 上是实打实的隐患：没有 `timeout` 意味着探测命令若卡住会一直挂着，没有 `start_period` 意味着容器刚起来那几秒的失败也会计入 `retries`。磁盘 I/O 慢的机器上，数据库首次初始化本身就要写不少文件，健康检查可能在数据库还没站稳时就被判失败【推断】（这一后果官方未陈述，是由「未设 `timeout`/`start_period`」这一官方事实推出的）。
+-
+-> [!tip] 大白话
+-> 把 `condition: service_healthy` 想成**员工上岗前的体检**：`db` 和 `redis` 是两名员工，`web` 是前台——前台不许比同事先到岗，必须等这两位都拿到体检合格证明才开门。而「没有 `start_period`」相当于体检不给人热身时间：慢速存储上，员工还在系鞋带就被判不合格。
+-
+----
+-
+-### 2.4 端口与网络：只有 `web` 对外开窗
+-
+-三个服务的对外暴露面差异极大：
+-
+-| 服务 | 发布宿主端口 | 内部监听端口 | 加入的网络 |
+-| --- | --- | --- | --- |
+-| `web` | `"3000:3000"` | 3000 | `internal_network` + `external_network` |
+-| `redis` | 无 | 6379 | 仅 `internal_network` |
+-| `db` | 无 | 5432 | 仅 `internal_network` |
+-
+-【官方】只有 `web` 通过 `ports: - "3000:3000"` 把容器端口映射到宿主机；`redis` 与 `db` **完全没有** `ports` 段，因此从宿主机或外部网络都访问不到它们，只能在 compose 网络内部被其他服务按服务名访问【官方】[^c2-1]。这正是 `default.yml` 里能直接写 `db.host: db`、`redis.host: redis` 的原因——服务名就是网内主机名（第三章展开）。
+-
+-两个网络定义在文件底部：
+-
+-```yaml
+-# compose.yml · 网络定义（节选）
+-networks:
+-  internal_network:
+-    internal: true
+-  external_network:
+-```
+-
+-- `internal_network` 带 `internal: true`，即「内网」：接入它的服务不直连外部网络。
+-- `external_network` 没有任何配置项（冒号后为空），是一个普通桥接网络，提供对外连通性。
+-
+-`web` 同时加入两者：走 `internal_network` 跟 `db`、`redis` 说内网话，走 `external_network` 对外收发（拉取远程内容、联邦通信等）。`redis` 与 `db` 只接 `internal_network`，与外部隔离。【官方】[^c2-1]
+-
+-`web` 还单独声明了 `links` 指向 `db` 与 `redis`。`links` 是 Compose 早期的连接机制（附带主机名别名与隐式启动顺序）；在当前 Compose v2 里，同一网络内的服务名本身就能互相解析，所以这两个 `links` 条目对连通性而言基本是冗余的历史写法，保留它不影响运行【推断】（`links` 的实际语义官方未在示例中说明，属通用 Compose 知识，此处不另立来源）。
+-
+-> [!tip] 大白话
+-> 把端口发布想成**开窗**：`web` 在临街墙上开了一扇 3000 号窗，外面能看见；`db` 和 `redis` 一扇窗都没开，只能靠楼里的内部走廊（`internal_network`）找到它们。所以你别指望从浏览器直连 5432 去连数据库——设计上就没这门。
+-
+----
+-
+-### 2.5 三处绑定挂载（以及那个最容易写错的路径）
+-
+-三个服务各挂一个宿主目录，把该持久化的数据留在宿主机上，容器重建不丢：
+-
+-| 宿主路径 | 容器内目标 | 用途 | 备注 |
+-| --- | --- | --- | --- |
+-| `./db` | `/var/lib/postgresql` | PostgreSQL 数据目录 | **注意不是 `…/data`**，见下 |
+-| `./redis` | `/data` | Redis 持久化 | |
+-| `./files` | `/misskey/files` | 用户上传的文件 | 权限敏感，见 2.8 |
+-| `./.config`（只读） | `/misskey/.config:ro` | 应用配置 | `:ro` 只读，`web` 专用 |
+-
+-【官方】四处挂载在文件中的原文分别是 `./files:/misskey/files`、`./redis:/data`、`./db:/var/lib/postgresql`，以及 `web` 上的 `./.config:/misskey/.config:ro`【官方】[^c2-1]。
+-
+-`.config` 以 `:ro` 只读方式挂进 `web`，这解释了上一章的一条硬约束：**应用配置必须放在 compose 文件同级的 `.config/` 目录里**，换个位置容器就看不到【官方】[^c2-1]。第三章的 `default.yml`、第四章的 `docker.env` 都住在这里的缘由即在此。
+-
+-用目录树看更直观——克隆后的仓库根目录，加上三个数据目录：
+-
+-```text
+-misskey/                      # git clone 出来的仓库根（也是 compose 文件的所在）
+-├── compose.yml               # 本章的文件
+-├── Dockerfile                # build: . 要用到它
+-├── db/                       # ← ./db       → /var/lib/postgresql
+-├── redis/                    # ← ./redis    → /data
+-├── files/                    # ← ./files    → /misskey/files
+-├── .config/
+-│   ├── default.yml           # ← ./.config 以只读方式整体挂进 /misskey/.config
+-│   └── docker.env            #     （db 还单独用 env_file 读它）
+-└── packages/ …               # 源码树：build: . 的原料
+-```
+-
+-#### 最容易写错的一处：`/var/lib/postgresql` 不是 `/var/lib/postgresql/data`
+-
+-`db` 的挂载目标是 `/var/lib/postgresql`，**父目录本身**，结尾没有 `data`【官方】[^c2-1]。这一处是本文件里最容易「顺手改错」的地方，因为网上绝大多数第三方 PostgreSQL / Compose 教程教的都是挂到 `/var/lib/postgresql/data`。两者只差一个目录层级，后果却不小：
+-
+-```yaml
+-# compose.yml · db 挂载（正确，逐字保留）
+-    volumes:
+-      - ./db:/var/lib/postgresql
+-```
+-
+-```yaml
+-# 多数第三方 PostgreSQL 教程的写法 —— 不要照搬到本文件
+-    volumes:
+-      - ./db:/var/lib/postgresql/data
+-```
+-
+-写错会怎样：容器真正写入的路径（本镜像的 PGDATA 所在层级）落在未被挂载的容器层里，宿主机 `./db` 反而空空如也；容器一旦被 `docker compose down` 或重建，数据就随之消失。所以请把这一段当作**不可自作聪明修正**的原文，原样保留。
+-
+-> [!tip] 大白话
+-> 把挂载目标想成**保险箱的钥匙孔**：钥匙（`./db`）必须插进本镜像指定的那个孔（`/var/lib/postgresql`）。第三方教程给的孔位（`…/data`）是另一把锁的位置——孔插错了，东西是存进去了，但存进了你下次会一起扔掉的那个抽屉。
+-
+-【推断】以上「为什么容易错」的解释（第三方教程普遍使用 `…/data`、postgres:18 镜像的目录层级不同）属本文档分析，官方示例文件本身只给了路径，未加说明。
+-
+----
+-
+-### 2.6 `restart: always` 出现在全部三个服务上
+-
+-【官方】`web`、`redis`、`db` 三个服务的定义里都有 `restart: always`【官方】[^c2-1]。含义是容器因任何原因退出（包括宿主机重启）都会被自动拉起。对自建实例而言这是必要的兜底：NAS 断电重来后不需要你手工 `up`，栈会自行恢复。
+-
+-但要注意「自动拉起」不等于「启动顺序被保证」：`restart` 只负责各自复活，顺序仍需靠 2.3 的 `depends_on`。重启过程中若 `web` 比 `db` 先起来，`web` 会在启动时短暂连不上数据库，待 `db` 就绪后恢复正常。
+-
+----
+-
+-### 2.7 只以注释存在的服务：不要以为它们在栈里
+-
+-文件下半部分有一大段以 `#` 开头的服务定义，涉及三个名字：`mcaptcha`（`mcaptcha/mcaptcha:latest`）、`mcaptcha_redis`（`mcaptcha/cache:latest`）、`meilisearch`（`getmeili/meilisearch:v1.3.4`）【官方】[^c2-1]。
+-
+-【官方】关键点：**它们全部被注释，默认不启用**，不属于当前服务栈【官方】[^c2-1]。只是顺手扫一眼文件的人，容易误以为这些名字也是要跑的服务——尤其在 `web.links` 里还留了两行注释形式的 `# - mcaptcha`、`# - meilisearch`，视觉上更像是「栈的一部分」。判断某服务是否启用，唯一可靠依据是它的定义是否被 `#` 注释掉。
+-
+-本轮不展开这三个注释服务的配置（验证码是可选的反滥用组件，`meilisearch` 是备选全文检索方案，默认配置用的是 `sqlLike`）。你现在只需要记住：**它们没有在跑**。
+-
+-> [!tip] 大白话
+-> 把注释块想成**样板间**：售楼处里摆着几套精装修的样板，看着像在卖，其实没有一户真的交付。文件里 `mcaptcha`、`meilisearch` 就是这种样板间——写在纸上、没接线。别把它们当成你机器上正在运行的东西。
+-
+----
+-
+-### 2.8 卷权限：v13 的历史故障与仍未确认的现状
+-
+-三个绑定挂载目录需要在宿主机上可写【推断】（本文档推断，官方 compose 示例未直接陈述）。历史上这里出过一次具体的故障，值得知道，但不必惊恐——它是 2023 年的一次性事件。
+-
+-【官方】事实来自 Issue #9613（2023-01-16 开、同日关闭）[^c2-2]：
+-
+-- 现象出现在从 **v13** 升级后的 Docker 实例上：容器内 `/misskey/files/` 下的文件属主是数字 `991`（UID/GID 991）。
+-- 容器日志报 `Error: EACCES: permission denied, open '/misskey/files/...'`，对客户端表现为 `StatusError: 500 Internal Server Error`。
+-- **已有文件访问与新文件上传同时失败**，并非只影响历史文件。
+-- 报告者预期的修复手段是 `sudo chown -hR 991:991 ./files`，但执行后**仍未恢复访问**。
+-- 该 issue 在开启当日即被关闭，正文中**没有记录任何修复提交、修复版本或绕过方法**。
+-
+-原文中的文件权限行与报错如下（逐字保留）：
+-
+-```text
+-# Issue #9613 报告者贴出的现状
+-$ sudo ls -al files/ba692cfd-ac26-4042-a293-7340d82c901e
+--rw-r--r-- 1 991 991 7550 Oct 26 02:55 files/ba692cfd-ac26-4042-a293-7340d82c901e
+-
+-Error: EACCES: permission denied, open '/misskey/files/23dbcdab-5583-4ab6-808d-727021cf0aa0'
+-StatusError: 500 Internal Server Error
+-```
+-
+-【推断】把上面的官方事实向下推一步：**没有任何来源能确认当前版本容器的实际 UID/GID**——`991:991` 只是 v13 时代的一个观测值，`PUID`/`PGID` 之类的配置变量在官方文件里也不存在。因此「现在的 Misskey 容器用哪个 UID/GID、当年那个问题是否已修」都是**未知项**，不能当作已知事实使用【推断】[^c2-2]。
+-
+-对本章而言，可落地的动作只有一条：**留意 `./files`（以及 `./db`、`./redis`）的宿主目录权限**。如果日后日志里出现 `EACCES` + `500`，这条历史记录给了你一个排查方向——但它给的只是一段 2023 年的历史，不是一份可直接照抄的修复方案。
+-
+-> [!tip] 大白话
+-> 把容器内 UID/GID 想成**门禁卡的编号**：宿主机上 `./files` 这扇门认某个编号的卡。v13 那次是卡号（991）与门锁对不上，文件就在眼前却打不开——而且把门重新配成 991 号也没用，说明问题比「配错一张卡」更绕。至于今天这把锁认几号，档案里没写。
+-
+-> 相关：容器 UID/GID 与宿主机文件权限的通用排查思路见 [[docker里的GID和UID]]；本节只记录 Misskey 这边的具体历史。
+-
+----
+-
+-### 小结
+-
+-- `compose.yml` 只启用三个服务：`web`（`build: .` 本地构建）、`redis:7-alpine`、`db: postgres:18-alpine`；`web` 不从镜像仓库拉取，所以部署机上必须保留完整源码树。
+-- 启动顺序由 `depends_on` + `condition: service_healthy` 保证：`web` 等 `db` 与 `redis` 双双健康才起；两个健康检查都是 `interval: 5s`、`retries: 20`，且**都未设 `timeout` 与 `start_period`**。
+-- 只有 `web` 发布宿主端口 `"3000:3000"`；`redis`、`db` 不开端口，仅在 `internal_network` 内可达。`web` 同时加入内、外两个网络。
+-- 三处绑定挂载：`./db → /var/lib/postgresql`（**不是 `…/data`**，全文件最易错处）、`./redis → /data`、`./files → /misskey/files`；另有 `./.config → /misskey/.config:ro` 只读挂入 `web`。三个服务均设 `restart: always`。
+-- `mcaptcha`、`mcaptcha_redis`、`meilisearch` 只以注释存在，默认不启用；卷权限方面，v13 曾出现 UID/GID `991` 导致的 EACCES 与 500，`chown` 无效、issue 当日关闭无修复记录，当前版本的实际 UID/GID 无来源可确认【推断】。
+-
+-### 下一章预告
+-
+-编排文件已经读通：容器怎么起、谁等谁、数据落哪，都清楚了。但 `web` 容器里跑起来之后要连哪个域名、用哪个数据库用户、端口对不对得上，这些不在 `compose.yml` 里，而在通过只读挂载送进去的那份应用配置里。下一章就打开 `.config/default.yml`，逐个过一遍**必须改**的字段、哪些可留默认，以及那几个「启动后改了就出事」的不可变项。
+-
+----
+-
+-## 第三章：`.config/default.yml`——应用配置必改字段与不可变项
+-
+-> 标注约定：`【官方】`＝官方文档或官方仓库一手文件直接陈述；`【推断】`＝本文档推断、无官方来源；`【过时】`＝已失效信息，按历史口径呈现。
+-
+-上一章读的是 `compose.yml`，它只回答「跑哪些容器、它们怎么连」。这一章要处理的 `.config/default.yml` 回答的是另一个问题：**Misskey 这个应用自己怎么工作**——对外叫什么名字、连的数据库在哪、缓存用哪个实例、帖子 ID 怎么生成。
+-
+-为什么这份文件值得单独用一章、而且比编排文件更危险？因为三份产物里只有它含有**一旦实例启动就基本不能再改**的字段，其中 `url` 一个字符写错，代价可能是把整个联邦关系网打碎。所以这一章的重点不是「把每一行都讲一遍」，而是**先把不可变的字段定死，再看哪些字段需要改、哪些保持注释即可**。
+-
+----
+-
+-### 3.1 先睹为快：这份文件长什么样
+-
+-这份文件不是你手写的，而是第一步「三连拷贝」里从官方示例复制过来的【官方】[^c3-2]：
+-
+-```bash
+-# 在克隆目录内执行
+-cp .config/docker_example.yml .config/default.yml
+-```
+-
+-复制之后，官方给的编辑指引是一句话：**「请按文件里的说明（as per the description）编辑 `default.yml`」**【官方】[^c3-2]。原文是：
+-
+-> Please edit `default.yml` and `docker.env` file as per the description. Also edit `compose.yml` as needed. (If you want to change the port etc.)
+-
+-这句话是本章的阅读方法：**这份配置文件自带的注释，就是官方给你写的说明书**。它给每个字段都标了用途、取值和警告，你不需要另找一份文档对照。所以在逐段拆解之前，先完整看一遍原文，建立「哪里有什么」的地图【官方】[^c3-1]。
+-
+-下面是 `.config/default.yml` 的完整内容（由 `.config/docker_example.yml` 拷贝而来，逐字保留）：
+-
+-```yaml
+-# .config/default.yml
+-#━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-# Misskey configuration
+-#━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-
+-#   ┌─────┐
+-#───┘ URL └─────────────────────────────────────────────────────
+-
+-# Final accessible URL seen by a user.
+-# You can set url from an environment variable instead.
+-url: https://example.tld/
+-
+-# ONCE YOU HAVE STARTED THE INSTANCE, DO NOT CHANGE THE
+-# URL SETTINGS AFTER THAT!
+-
+-#   ┌───────────────────────┐
+-#───┘ Port and TLS settings └───────────────────────────────────
+-
+-#
+-# Misskey requires a reverse proxy to support HTTPS connections.
+-#
+-#                 +----- https://example.tld/ ------------+
+-#   +------+      |+-------------+      +----------------+|
+-#   | User | ---> || Proxy (443) | ---> | Misskey (3000) ||
+-#   +------+      |+-------------+      +----------------+|
+-#                 +---------------------------------------+
+-#
+-#   You need to set up a reverse proxy. (e.g. nginx)
+-#   An encrypted connection with HTTPS is highly recommended
+-#   because tokens may be transferred in GET requests.
+-
+-# The port that your Misskey server should listen on.
+-port: 3000
+-
+-#   ┌──────────────────────────┐
+-#───┘ PostgreSQL configuration └────────────────────────────────
+-
+-db:
+-  host: db
+-  port: 5432
+-
+-  # Database name
+-  # You can set db from an environment variable instead.
+-  db: misskey
+-
+-  # Auth
+-  # You can set user and pass from environment variables instead.
+-  user: example-misskey-user
+-  pass: example-misskey-pass
+-
+-  # Whether disable Caching queries
+-  #disableCache: true
+-
+-  # Extra Connection options
+-  #extra:
+-  #  ssl: true
+-
+-dbReplications: false
+-
+-# You can configure any number of replicas here
+-#dbSlaves:
+-#  -
+-#    host:
+-#    port:
+-#    db:
+-#    user:
+-#    pass:
+-#  -
+-#    host:
+-#    port:
+-#    db:
+-#    user:
+-#    pass:
+-
+-#   ┌─────────────────────┐
+-#───┘ Redis configuration └─────────────────────────────────────
+-
+-redis:
+-  host: redis
+-  port: 6379
+-  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-  #pass: example-pass
+-  #prefix: example-prefix
+-  #db: 1
+-
+-#redisForPubsub:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#redisForJobQueue:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#redisForTimelines:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#redisForReactions:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#   ┌───────────────────────────────┐
+-#───┘ Fulltext search configuration └─────────────────────────────
+-
+-# These are the setting items for the full-text search provider.
+-fulltextSearch:
+-  # You can select the ID generation method.
+-  # - sqlLike (default)
+-  #   Use SQL-like search.
+-  #   This is a standard feature of PostgreSQL, so no special extensions are required.
+-  # - sqlPgroonga
+-  #   Use pgroonga.
+-  #   You need to install pgroonga and configure it as a PostgreSQL extension.
+-  #   In addition to the above, you need to create a pgroonga index on the text column of the note table.
+-  #   see: https://pgroonga.github.io/tutorial/
+-  # - meilisearch
+-  #   Use Meilisearch.
+-  #   You need to install Meilisearch and configure.
+-  provider: sqlLike
+-
+-# For Meilisearch settings.
+-# If you select "meilisearch" for "fulltextSearch.provider", it must be set.
+-# You can set scope to local (default value) or global
+-# (include notes from remote).
+-
+-#meilisearch:
+-#  host: meilisearch
+-#  port: 7700
+-#  apiKey: ''
+-#  ssl: true
+-#  index: ''
+-#  scope: local
+-
+-#   ┌───────────────┐
+-#───┘ ID generation └───────────────────────────────────────────
+-
+-# You can select the ID generation method.
+-# You don't usually need to change this setting, but you can
+-# change it according to your preferences.
+-
+-# Available methods:
+-# aid ... Short, Millisecond accuracy
+-# aidx ... Millisecond accuracy
+-# meid ... Similar to ObjectID, Millisecond accuracy
+-# ulid ... Millisecond accuracy
+-# objectid ... This is left for backward compatibility
+-
+-# ONCE YOU HAVE STARTED THE INSTANCE, DO NOT CHANGE THE
+-# ID SETTINGS AFTER THAT!
+-
+-id: 'aidx'
+-
+-#   ┌────────────────┐
+-#───┘ Error tracking └──────────────────────────────────────────
+-
+-# Sentry is available for error tracking.
+-# See the Sentry documentation for more details on options.
+-
+-#sentryForBackend:
+-#  enableNodeProfiling: true
+-#  # Specify Sentry integration names to disable individual auto-instrumentation.
+-#  # The names are integration .name values, not factory function names.
+-#  # To check enabled names, set `options.debug: true` and see
+-#  # "Integration installed: <name>" in the Sentry logs.
+-#  #
+-#  # As of 2026-07-07 / @sentry/node 10.62.0, useful names for Misskey include:
+-#  #   Postgres  ... DB queries (when pg is externalized)
+-#  #   Redis     ... ioredis commands
+-#  #   Fastify   ... inbound HTTP routes
+-#  #   Http      ... inbound/outbound HTTP; disabling this can also affect request isolation
+-#  #   NodeFetch ... fetch/undici requests
+-#  disabledIntegrations: ['Postgres']
+-#  options:
+-#    dsn: 'https://examplePublicKey@o0.ingest.sentry.io/0'
+-#    # By default, Misskey prevents Sentry trace headers (`sentry-trace` and
+-#    # `baggage`) from being sent to remote ActivityPub/Webhook/etc. hosts.
+-#    # To intentionally propagate distributed traces to trusted internal services,
+-#    # list only those internal URL patterns here.
+-#    # Avoid broad patterns that match remote servers unless you intentionally
+-#    # want to restore Sentry's legacy behavior of propagating traces to all
+-#    # outbound HTTP requests.
+-#    #tracePropagationTargets: []
+-#    # Internal allowlist example:
+-#    #tracePropagationTargets:
+-#    #  - 'internal-service.example'
+-
+-#sentryForFrontend:
+-#  vueIntegration:
+-#    tracingOptions:
+-#      trackComponents: true
+-#  browserTracingIntegration:
+-#  replayIntegration:
+-#  options:
+-#    dsn: 'https://examplePublicKey@o0.ingest.sentry.io/0'
+-
+-#   ┌─────────────────────┐
+-#───┘ Other configuration └─────────────────────────────────────
+-
+-# Whether disable HSTS
+-#disableHsts: true
+-
+-# Number of worker processes
+-#clusterLimit: 1
+-
+-# Number of threads of extra thread pool for CPU-intensive tasks (per worker)
+-#threadPoolSize: 1
+-
+-# Job concurrency per worker
+-# deliverJobConcurrency: 128
+-# inboxJobConcurrency: 16
+-
+-# Job rate limiter
+-# deliverJobPerSec: 128
+-# inboxJobPerSec: 32
+-
+-# Job attempts
+-# deliverJobMaxAttempts: 12
+-# inboxJobMaxAttempts: 8
+-
+-# IP address family used for outgoing request (ipv4, ipv6 or dual)
+-#outgoingAddressFamily: ipv4
+-
+-# Proxy for HTTP/HTTPS
+-#proxy: http://127.0.0.1:3128
+-
+-proxyBypassHosts:
+-  - api.deepl.com
+-  - api-free.deepl.com
+-  - www.recaptcha.net
+-  - hcaptcha.com
+-  - challenges.cloudflare.com
+-
+-# Proxy for SMTP/SMTPS
+-#proxySmtp: http://127.0.0.1:3128   # use HTTP/1.1 CONNECT
+-#proxySmtp: socks4://127.0.0.1:1080 # use SOCKS4
+-#proxySmtp: socks5://127.0.0.1:1080 # use SOCKS5
+-
+-# Media Proxy
+-#mediaProxy: https://example.com/proxy
+-
+-# For security reasons, uploading attachments from the intranet is prohibited,
+-# but exceptions can be made from the following settings. Default value is "undefined".
+-# Read changelog to learn more (Improvements of 12.90.0 (2021/09/04)).
+-#allowedPrivateNetworks:
+-#  - '127.0.0.1/32'
+-
+-# Upload or download file size limits (bytes)
+-#maxFileSize: 262144000
+-
+-# Log settings
+-# logging:
+-#   # Log output format. "json" outputs one-line JSON; defaults to "pretty".
+-#   format: pretty
+-#   # Minimum level for all loggers. Defaults to info in production and debug otherwise.
+-#   level: info
+-#   # The longest matching logger domain takes precedence over the global level.
+-#   domains:
+-#     core.boot: info
+-#     queue: error
+-#     queue.deliver: debug
+-#     db.sql: off
+-#   # HTTP status classes to record in the access log. No output when unspecified.
+-#   access:
+-#     statusClasses:
+-#       - '2xx'
+-#       - '3xx'
+-#       - '4xx'
+-#       - '5xx'
+-#     # Enable body logging explicitly only during development.
+-#     bodies:
+-#       request: false
+-#       response: false
+-#       # 16 KiB by default, up to 128 KiB.
+-#       maxBytes: 16384
+-#   sql:
+-#     # Outputs query parameters during SQL execution to the log.
+-#     # default: false
+-#     enableQueryParamLogging: false
+-#     # Disable query truncation. If set to true, the full text of the query will be output to the log.
+-#     # default: false
+-#     disableQueryTruncation: false
+-```
+-
+-这份文件被以**只读**方式挂载进 `web` 容器（上一章的 `./.config:/misskey/.config:ro`），所以你只能在宿主机上改它、再重启容器生效，容器内改不了【官方】[^c3-1]。
+-
+-先看结构地图：文件按区段组织，**每一段开头都有一条用 `#` 画的横幅**（`URL`、`PostgreSQL configuration`、`Redis configuration`……），这就是它的目录。按风险从高到低，逐段拆。
+-
+----
+-
+-### 3.2 `url`：全篇风险最高的一个字段
+-
+-这是整章的重心，也是整份笔记里最不能出错的一行。因为它有两个叠加属性：**必须改**（默认是占位符）＋ **改完就基本不能反悔**。
+-
+-#### 官方原文
+-
+-```yaml
+-# .config/default.yml
+-#   ┌─────┐
+-#───┘ URL └─────────────────────────────────────────────────────
+-
+-# Final accessible URL seen by a user.
+-# You can set url from an environment variable instead.
+-url: https://example.tld/
+-
+-# ONCE YOU HAVE STARTED THE INSTANCE, DO NOT CHANGE THE
+-# URL SETTINGS AFTER THAT!
+-```
+-
+-注意三层信息【官方】[^c3-1]：
+-
+-1. 注释 `# Final accessible URL seen by a user.` —— 它的定义是「**用户最终在浏览器里看到的、可访问的地址**」；
+-2. `url: https://example.tld/` —— `example.tld` 是占位符，**不是能直接用的值**；
+-3. 紧跟的警告 —— `ONCE YOU HAVE STARTED THE INSTANCE, DO NOT CHANGE THE URL SETTINGS AFTER THAT!`（实例一旦启动，就不要改 URL 设置）。
+-
+-#### 要改成什么
+-
+-【官方】排错页把这条讲得最直白[^c3-3]：
+-
+-> **In `url` , write the URL that is **(or you want to be)** displayed in the address bar when accessing the server via a browser.**
+-
+-也就是「**你访问这个服务器时，浏览器地址栏里出现的（或你希望出现的）那个地址**」——不是容器端口，不是内网 IP，不是 `localhost`，而是**用户真正敲进浏览器、最终生效的那一串**。
+-
+-| `url` 取值 | 含义 | 是否正确 |
+-| --- | --- | --- |
+-| `https://example.tld/` | 官方占位符，示例用 | 永远不正确，必须替换 |
+-| `https://你的域名/`（示意） | 用户浏览器地址栏应该看到的地址 | 对外提供服务时的正确形态 |
+-| `http://localhost:3000` | 本机开发自测 | 仅开发环境口径（见本章末尾）【官方】[^c3-4] |
+-
+-> [!tip] 大白话
+-> 把 `url` 想成这个实例的**门牌号＋身份证号**：它不只是「网站地址」，还是这个实例在联邦网络里对外的身份。你在装修阶段（还没上线）换门牌号不要紧；一旦挂着这个门牌号开门营业、把名片发给了全网各个服务器，再换就会让所有人手里的旧名片作废。
+-> 所以：**先把 `url` 想清楚、写死，再启动实例。**
+-
+-#### 为什么「启动后不可改」——四处独立信号
+-
+-这不是某一个页面的口头提醒，而是四个互相独立的位置在说同一件事，官方把风险级别定得很高：
+-
+-| # | 位置 | 原文 | 标注 |
+-| --- | --- | --- | --- |
+-| 1 | 配置文件本身 | `ONCE YOU HAVE STARTED THE INSTANCE, DO NOT CHANGE THE URL SETTINGS AFTER THAT!` | 【官方】[^c3-1] |
+-| 2 | Docker 部署指南页首 Danger 提示 | `Do not recreate the database with the domain/hostname of the server once you have started using it!` | 【官方】[^c3-2] |
+-| 3 | Ubuntu 安装指南页首 Danger 提示 | `Do not recreate the database for a domain/hostname that is already in use on a running server!` | 【官方】[^c3-4] |
+-| 4 | Ubuntu 安装指南正文 | `Never change the domain name or hostname of a server once it has been put into use!` | 【官方】[^c3-4] |
+-
+-第 2、3 条是同一件事的两种表述，必须原样理解：**它禁止的是「用一个已在运行的服务器曾经用过的域名/主机名去重建数据库」**。换个说法——"这个域名我之前用过，现在想拿它重装一台新库" 这条路是被明确堵死的。它同时说明了为什么 `url` 属于「启动前必须定死」的字段。
+-
+-反方向并没有被禁止：**全新域名 + 全新数据库**是正常的首次部署，不存在「用过」的包袱。
+-
+-#### 写错的症状：无法注册
+-
+-如果 `url` 填得不对，会怎样？【官方】排错页在 `Cannot Sign Up`（无法注册）条目下给了它一个具名原因[^c3-3]：
+-
+-> It seems like it cannot connect to the API. Check if the `url:` at the beginning of `default.yml` is set correctly. Check the Node.js version and installation settings again carefully.
+-
+-也就是说，客户端**连不上 API**，对外表现就是「注册不了」。这条信息很有用：当你的实例界面能打开、却卡在注册时，第一反应应该去回看 `default.yml` 开头的 `url`，而不是去猜数据库口令。
+-
+-#### 启动后改动会怎样：社区给出的答案
+-
+-配置文件说「不要改」，但没说「改了会怎样」。这个答案在官方仓库的一条问答讨论里，由维护者给出【官方】[^c3-5]：
+-
+-> **I would highly recommend _not_ changing your URL. Due to how the Fediverse/ActivityPub works, changing your URL will most likely result in entirely broken federation.**
+-
+-（强烈建议不要改 URL。由于 Fediverse/ActivityPub 的运作方式，改 URL **极有可能导致联邦完全损坏**。）
+-
+-同一讨论里，有人追问「那你自己不是改过吗，怎么做到的」，维护者的回答同样值得原样保留，因为它恰好说明了「极少数成功案例」的真实成色【官方】[^c3-5]：
+-
+-> 1. I changed it with my servers running **Firefish, not Misskey**
+-> 2. The whole process involved multiple custom scripts talking both to the server API and the database directly and was overall **extremely janky**. I wouldn't recommend that anyone try and recreate what I did tbh.
+-
+-拆开看这两条：唯一被提到的成功案例**不在 Misskey 上**（那是另一个联邦软件 Firefish）；做法是一堆自定义脚本同时操作服务端 API 和数据库，作者自己评价为 extremely janky（极其粗糙），并且**明确不建议任何人效仿**。所以对 Misskey 用户来说，结论是：**没有可复制的正当路径**。
+-
+-#### 【推断】文档没写、但你该意识到的后果
+-
+-【官方】只说了「注册不了」和「联邦完全损坏」两个症状。**为什么会损坏**、损坏到什么粒度，官方没有展开。下面这条是本文档的推断，请与上面的官方结论分开看：
+-
+-【推断】`url` 会被用来构造这个实例对外广播的身份标识（比如帖子和用户的 URI）。一旦这个值变了，**远端服务器数据库里记住的仍然是旧域名**——那些指向你实例的引用不会自动跟着改，于是形成「新旧地址并存、互相指不到对方」的错位状态。这解释了为什么官方宁愿让你「启动前定死」也不提供迁移方案：问题不在改这一行本身，而在于这个值早已被复制到了你控制不到的地方。
+-
+-这是一条**推断**，没有官方原文支撑；它只用于帮你理解「为什么官方态度这么强硬」，不作为操作依据。
+-
+-#### 还有两条路：环境变量与开发环境
+-
+-【官方】配置文件里留了一句：`# You can set url from an environment variable instead.`——**`url` 也可以改用环境变量提供**。但要注意：**示例文件里并没有写出这个环境变量的名字**【官方】[^c3-1]。所以除非你去别处查到确切变量名，否则照示例直接改这一行是最稳的做法。
+-
+-另一条是给开发环境的口径【官方】[^c3-4]：
+-
+-> For a development environment, specify the URL as `url: http://localhost:3000`
+-
+-这是**开发环境**的写法，来源是 Ubuntu 安装指南的 Tips，不要把它当成生产/内网部署的推荐值。你的目标场景（NAS、可能只有内网）属于官方**完全没有覆盖**的空白区——那部分设计属于本篇的推断范畴，会在后续章节单独讨论，本章只管把「`url` 是什么、为什么不能反悔」讲透。
+-
+----
+-
+-### 3.3 第二个启动后不可改的字段：`id`
+-
+-除了 `url`，还有一处带**一字不差的同款警告**——帖子 ID 的生成方式【官方】[^c3-1]：
+-
+-```yaml
+-# .config/default.yml
+-#   ┌───────────────┐
+-#───┘ ID generation └───────────────────────────────────────────
+-
+-# You can select the ID generation method.
+-# You don't usually need to change this setting, but you can
+-# change it according to your preferences.
+-
+-# Available methods:
+-# aid ... Short, Millisecond accuracy
+-# aidx ... Millisecond accuracy
+-# meid ... Similar to ObjectID, Millisecond accuracy
+-# ulid ... Millisecond accuracy
+-# objectid ... This is left for backward compatibility
+-
+-# ONCE YOU HAVE STARTED THE INSTANCE, DO NOT CHANGE THE
+-# ID SETTINGS AFTER THAT!
+-
+-id: 'aidx'
+-```
+-
+-关键点【官方】[^c3-1]：
+-
+-- 示例**出厂就给了一个生效值**：`id: 'aidx'`（注意带单引号）；
+-- 警告与 `url` 完全同款，只是把 `URL SETTINGS` 换成 `ID SETTINGS`：**实例启动后不要再改**；
+-- 文件自己也承认「你通常不需要改这个设置」（`You don't usually need to change this setting`）。
+-
+-备选值及官方对它们的描述，逐字列在这里：
+-
+-| 取值 | 官方描述 | 中文理解 |
+-| --- | --- | --- |
+-| `aid` | Short, Millisecond accuracy | 短、毫秒精度 |
+-| `aidx` | Millisecond accuracy | 毫秒精度（**示例出厂值**） |
+-| `meid` | Similar to ObjectID, Millisecond accuracy | 类似 ObjectID、毫秒精度 |
+-| `ulid` | Millisecond accuracy | 毫秒精度 |
+-| `objectid` | This is left for backward compatibility | 仅为向后兼容保留 |
+-
+-【官方】既然示例已经显式给了 `aidx`，而且文件说「通常不用改」，**保持默认即可**——你要做的是知道它存在、且和 `url` 一样属于启动前定死的字段。
+-
+----
+-
+-### 3.4 数据库连接：`db.*`
+-
+-这一段要处理「Misskey 去哪里找数据库」。先把原文摆出来【官方】[^c3-1]：
+-
+-```yaml
+-# .config/default.yml
+-db:
+-  host: db
+-  port: 5432
+-
+-  # Database name
+-  # You can set db from an environment variable instead.
+-  db: misskey
+-
+-  # Auth
+-  # You can set user and pass from environment variables instead.
+-  user: example-misskey-user
+-  pass: example-misskey-pass
+-
+-  # Whether disable Caching queries
+-  #disableCache: true
+-
+-  # Extra Connection options
+-  #extra:
+-  #  ssl: true
+-
+-dbReplications: false
+-
+-# You can configure any number of replicas here
+-#dbSlaves:
+-#  -
+-#    host:
+-#    port:
+-#    db:
+-#    user:
+-#    pass:
+-#  -
+-#    host:
+-#    port:
+-#    db:
+-#    user:
+-#    pass:
+-```
+-
+-按「性质」把每个字段分类，这是本段最重要的一张表：
+-
+-| 字段 | 示例值 | 性质 | 说明 |
+-| --- | --- | --- | --- |
+-| `db.host` | `db` | **生效** | 必须与 compose 的服务名对应【官方】 |
+-| `db.port` | `5432` | **生效** | PostgreSQL 端口，与服务定义对应【官方】 |
+-| `db.db` | `misskey` | **生效** | 数据库名；示例取值即默认 |
+-| `db.user` | `example-misskey-user` | **生效·占位** | 占位值，需与 `docker.env` 一致【官方】 |
+-| `db.pass` | `example-misskey-pass` | **生效·占位** | 占位值，需与 `docker.env` 一致【官方】 |
+-| `db.disableCache` | `true` | **注释** | 仅示例，取消注释才生效【官方】 |
+-| `db.extra.ssl` | `true` | **注释** | 仅示例，取消注释才生效【官方】 |
+-| `dbReplications` | `false` | **生效** | 显式关闭【官方】 |
+-| `dbSlaves` | — | **注释** | 副本列表模板，未启用【官方】 |
+-
+-两个必须记住的关联【官方】[^c3-1]：
+-
+-1. **`host` 值与 compose 服务名一一对应。** `db.host: db` 里的这个 `db`，正是 `compose.yml` 里那个数据库服务的名字；`redis.host: redis` 同理。**改一处的服务名，另一处必须同步改**，否则应用会找不到数据库。
+-2. **`user` / `pass` 是占位值，且必须与 `.config/docker.env` 保持一致。** 两份文件是两套配置入口，但指向同一个数据库账户；对不上就连不上。口令那一半在下一章（`.config/docker.env`）处理，这里只需要知道「它俩必须一致」。
+-
+-`db.db: misskey` 这一行的注释还提示：数据库名同样可以用环境变量提供（`# You can set db from an environment variable instead.`）【官方】。
+-
+-> [!tip] 大白话
+-> 把 compose 里的服务名想成**同一栋楼里的房间号**：容器之间不靠 IP，靠「你叫什么名字」互相找到对方。`db.host: db` 的意思是「数据库住在一个叫 `db` 的房间」。
+-> 所以只要你给 compose 里的数据库服务改了名（比如从 `db` 改成 `postgres`），就得回来把这里的 `db` 一起改——**两边名字对不上，Misskey 就找不到数据库，启动后直接连不上。**
+-
+----
+-
+-### 3.5 Redis：默认一个实例扛下所有角色
+-
+-Redis 段是这份文件里「注释密度」最高的地方之一，先把原文摆出来【官方】[^c3-1]：
+-
+-```yaml
+-# .config/default.yml
+-redis:
+-  host: redis
+-  port: 6379
+-  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-  #pass: example-pass
+-  #prefix: example-prefix
+-  #db: 1
+-
+-#redisForPubsub:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#redisForJobQueue:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#redisForTimelines:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-
+-#redisForReactions:
+-#  host: redis
+-#  port: 6379
+-#  #family: 0  # 0=Both, 4=IPv4, 6=IPv6
+-#  #pass: example-pass
+-#  #prefix: example-prefix
+-#  #db: 1
+-```
+-
+-拆开看，这一段实际上分成**六个块**，但只有**第一个块的主体是生效的**【官方】[^c3-1]：
+-
+-| 块 | 状态 | 生效内容 |
+-| --- | --- | --- |
+-| `redis:` | 主体**生效** | 只有 `host: redis` 与 `port: 6379` |
+-| `redis:` 内部的 `family`/`pass`/`prefix`/`db` | 全部**注释** | 不生效 |
+-| `redisForPubsub:` | **整块注释** | 不生效 |
+-| `redisForJobQueue:` | **整块注释** | 不生效 |
+-| `redisForTimelines:` | **整块注释** | 不生效 |
+-| `redisForReactions:` | **整块注释** | 不生效 |
+-
+-结论很直接：**示例的出厂状态是「一个 Redis 实例承担全部角色」**【官方】[^c3-1]。后四个角色专用块（发布订阅 / 任务队列 / 时间线 / 表情回应）是**给你将来做分流用的模板**——只有当你确实要用多个 Redis 实例分别扛不同职责时，才去取消注释并逐个填。默认用法下，你不需要碰它们。
+-
+-和数据库一样，`host: redis` 里的 `redis` 就是 compose 里那个 Redis 服务的名字，两者对应【官方】。
+-
+-> [!tip] 大白话
+-> 把基础 `redis:` 块想成「一个大通间」，把那四个角色专用块想成「可以分租出去的隔间」。示例默认只开了大通间——**所有活儿由一个 Redis 干**。
+-> 你现在不需要划分隔间；只有当实例变大、想让不同工作负载互不干扰时，才有必要把隔间（那几个注释块）打开。
+-
+----
+-
+-### 3.6 全文检索：`fulltextSearch.provider` 的出厂值
+-
+-原文【官方】[^c3-1]：
+-
+-```yaml
+-# .config/default.yml
+-#   ┌───────────────────────────────┐
+-#───┘ Fulltext search configuration └─────────────────────────────
+-
+-# These are the setting items for the full-text search provider.
+-fulltextSearch:
+-  # You can select the ID generation method.
+-  # - sqlLike (default)
+-  #   Use SQL-like search.
+-  #   This is a standard feature of PostgreSQL, so no special extensions are required.
+-  # - sqlPgroonga
+-  #   Use pgroonga.
+-  #   You need to install pgroonga and configure it as a PostgreSQL extension.
+-  #   In addition to the above, you need to create a pgroonga index on the text column of the note table.
+-  #   see: https://pgroonga.github.io/tutorial/
+-  # - meilisearch
+-  #   Use Meilisearch.
+-  #   You need to install Meilisearch and configure.
+-  provider: sqlLike
+-```
+-
+-只讲结论，不展开对比【官方】[^c3-1]：
+-
+-- 出厂值就是 `provider: sqlLike`；
+-- 文件自述 `sqlLike` 是 **default（默认值）**；
+-- 注释明确说它是 **`This is a standard feature of PostgreSQL, so no special extensions are required.`**——使用 PostgreSQL 的**标准能力，不需要安装任何扩展**。
+-
+-也就是说：**你什么都不用做，这个默认值就能用**。同一段注释里还并列点了另外两个可选项的名字（`sqlPgroonga`、`meilisearch`）；本章不比较这三者、也不给 PGroonga 的安装步骤——只保留一句：**改它们意味着引入额外组件，不属于「跑通最小闭环」的必要动作**。
+-
+-紧接着还有一段注释掉的 `#meilisearch:` 连接设置块（`host: meilisearch`、`port: 7700`、`apiKey: ''`、`ssl: true`、`index: ''`、`scope: local`）。它是上方注释所说的「只有当你把 `provider` 选成 `meilisearch` 时才需要设置」的那部分，默认**整块注释、不生效**【官方】[^c3-1]。
+-
+-#### 一处文档缺陷：串位的注释
+-
+-在 `fulltextSearch:` 块的第一行，有一句注释：
+-
+-```yaml
+-fulltextSearch:
+-  # You can select the ID generation method.
+-```
+-
+-这句话属于**从 `id` 块复制粘贴时留下的错位注释**——它和全文检索毫无关系（`id` 块里也有一句一字不差的 `# You can select the ID generation method.`）。读到它直接忽略即可，**不要因为这句话去找什么「ID generation」设置**【官方】[^c3-1]。
+-
+----
+-
+-### 3.7 端口与代理绕行：`port` / `proxyBypassHosts`
+-
+-这两个字段分散在文件的不同区段，但共同点是：**默认值即可，通常不需要改**。
+-
+-#### `port`
+-
+-```yaml
+-# .config/default.yml
+-# The port that your Misskey server should listen on.
+-port: 3000
+-```
+-
+-【官方】`port: 3000` 表示 Misskey 应用在**容器内部**监听 3000。它与上一章 compose 里 `web` 发布的端口映射 `"3000:3000"` 相对应——宿主机的 3000 转发到容器的 3000【官方】[^c3-1]。所以：
+-
+-- 如果你**不改** compose 的端口映射，这里就保持 `3000`；
+-- 只有当你在 compose 里换了宿主机端口（比如改成 `"8080:3000"`），才需要关心这个数字的对应关系。
+-
+-同一区段的注释还画了一张图，说明 Misskey 需要反向代理来支持 HTTPS：用户 → 代理（443）→ Misskey（3000）。这里只是背景——**反代与 TLS 不是本章要解决的问题**，你只需要知道文件里这段注释是在解释「为什么 `url` 用 https、而 `port` 只是内部的 3000」【官方】[^c3-1]。
+-
+-#### `proxyBypassHosts`
+-
+-这是文件里**少数「生效、但通常无需修改」的区块**——它是一个**非注释的、真实生效的列表**【官方】[^c3-1]：
+-
+-```yaml
+-# .config/default.yml
+-proxyBypassHosts:
+-  - api.deepl.com
+-  - api-free.deepl.com
+-  - www.recaptcha.net
+-  - hcaptcha.com
+-  - challenges.cloudflare.com
+-```
+-
+-逐条列出（共五项）【官方】[^c3-1]：
+-
+-| 列表项 | 从域名可直观判断的用途 |
+-| --- | --- |
+-| `api.deepl.com` | DeepL 翻译 API |
+-| `api-free.deepl.com` | DeepL 免费版翻译 API |
+-| `www.recaptcha.net` | reCAPTCHA 验证 |
+-| `hcaptcha.com` | hCaptcha 验证 |
+-| `challenges.cloudflare.com` | Cloudflare 挑战（challenge） |
+-
+-一眼能看出这是「即使你配了 HTTP 代理，也要绕开、不要走代理」的例外名单（`proxyBypassHosts` 字面意思即「代理绕行主机」）——都是第三方服务的域名，**保持默认即可**。
+-
+----
+-
+-### 3.8 一大片「只以注释存在」的字段
+-
+-从 `# Other configuration` 区段开始，文件里出现了大量**只有注释、没有生效值**的字段。理解这一段的**模式**比记住每个字段更重要：
+-
+-> **在这个文件里，被 `#` 注释掉 = 该字段取默认值 + 当前不生效。** 只有把行首的 `#` 去掉（取消注释）并重新加载，它才会起作用【官方】[^c3-1]。
+-
+-这个模式是通用的：前面 `db.disableCache`、`db.extra.ssl`、Redis 的四个角色块、`#meilisearch:` 块，全部遵循同一条规则——**你不动它，它就不参与运行**。
+-
+-下面按区段把这一大片字段紧凑列出，方便你扫描。**全部为注释示例、默认不生效**【官方】[^c3-1]：
+-
+-| 字段 | 注释里的示例值 | 作用（按文件自述） |
+-| --- | --- | --- |
+-| `disableHsts` | `true` | 是否禁用 HSTS |
+-| `clusterLimit` | `1` | worker 进程数 |
+-| `threadPoolSize` | `1` | 每个 worker 的 CPU 密集任务线程数 |
+-| `deliverJobConcurrency` | `128` | 每个 worker 的投递任务并发 |
+-| `inboxJobConcurrency` | `16` | 每个 worker 的收件任务并发 |
+-| `deliverJobPerSec` | `128` | 投递速率限制 |
+-| `inboxJobPerSec` | `32` | 收件速率限制 |
+-| `deliverJobMaxAttempts` | `12` | 投递最大尝试次数 |
+-| `inboxJobMaxAttempts` | `8` | 收件最大尝试次数 |
+-| `outgoingAddressFamily` | `ipv4` | 出站请求用的 IP 协议族（`ipv4` / `ipv6` / `dual`） |
+-| `proxy` | `http://127.0.0.1:3128` | HTTP/HTTPS 代理 |
+-| `proxySmtp` | `http://127.0.0.1:3128`（另有 `socks4://…`、`socks5://…` 两行备选） | SMTP/SMTPS 代理 |
+-| `mediaProxy` | `https://example.com/proxy` | 媒体代理 |
+-| `allowedPrivateNetworks` | `- '127.0.0.1/32'` | 内网上传白名单；文件注明默认值是 `"undefined"` |
+-| `maxFileSize` | `262144000` | 上传/下载文件大小上限（字节） |
+-| `logging` | 见下方 | 日志设置块 |
+-| `sentryForBackend` / `sentryForFrontend` | 见下方 | 错误追踪块 |
+-
+-其中两个块内容较多，单独说明：
+-
+-**`logging` 块**（整块注释，取值即示例所写的默认口径）【官方】[^c3-1]：
+-
+-- `format: pretty` —— 日志输出格式，文件注明「`json` 输出单行 JSON；默认 `pretty`」；
+-- `level: info` —— 全局最低日志级别，文件注明「生产环境默认 `info`，否则 `debug`」；
+-- `domains:` —— 按域覆盖级别的例子（`core.boot: info`、`queue: error`、`queue.deliver: debug`、`db.sql: off`），注释说明「匹配最长的日志域优先于全局级别」；
+-- `access.statusClasses:` —— 访问日志记录的 HTTP 状态类（`'2xx'`、`'3xx'`、`'4xx'`、`'5xx'`），注释说明「未指定则不输出」；
+-- `access.bodies:` —— `request: false`、`response: false`，附 `maxBytes: 16384`，注释写明「默认 16 KiB，最大 128 KiB」；
+-- `sql.enableQueryParamLogging: false`（默认 `false`）、`sql.disableQueryTruncation: false`（默认 `false`）。
+-
+-**`sentryForBackend` / `sentryForFrontend` 块**（整块注释）【官方】[^c3-1]：DSN 占位值均为 `https://examplePublicKey@o0.ingest.sentry.io/0`，属于「接入 Sentry 错误追踪」时才需要的内容，默认完全不参与运行。
+-
+-另外，`db` 与 `redis` 两段里也各有一小撮注释字段，前文已列出：`db.disableCache`、`db.extra.ssl`、`dbSlaves`，以及 Redis 的 `family`/`pass`/`prefix`/`db` 与四个角色块——它们遵循**同一条注释规则**，此处不再重复。
+-
+-> [!tip] 大白话
+-> 把这一大片注释字段想成**出厂设置贴纸上被盖住的那几行**：产品已经按默认参数跑着了，贴纸只是告诉你「如果你想把某项调成别的值，标的是这样」。**没撕开贴纸（去掉 `#`），它就一直是默认值**。
+-> 所以看到它们**不要慌、不要逐条取消注释**——默认值就是给你用的。
+-
+----
+-
+-### 3.9 YAML 正确性：一个缩进就能让 Misskey 停摆
+-
+-这是整份文件里**最廉价、也最容易踩**的坑：语法正确性。
+-
+-三条官方原文【官方】：
+-
+-1. 关于注释：`In YAML format, everything from `#` to the end of the line is treated as a comment.`（YAML 里，从 `#` 到行尾都算注释）[^c3-3]；
+-2. 关于缩进（排错页）：`There might be a syntax error in default.yml. Are there any extra spaces at the beginning of a line?`（可能是 `default.yml` 的语法错误——**行首是不是多了空格？**）[^c3-3]；
+-3. 关于后果（Ubuntu 指南）：`This configuration file is written in YAML format, so be particularly careful with the number of spaces at the beginning of each line; if incorrect, Misskey will not work.`（**行首空格数写错，Misskey 就不会工作**）[^c3-4]。
+-
+-把这三条合起来：**YAML 用缩进表达层级；行首空格数错一格，整个文件的层级结构就变了，Misskey 直接不工作。** 编辑时务必用等宽编辑器、确认没有混入 Tab、并且别把某个字段的行首缩进多敲一格。
+-
+-> [!tip] 大白话
+-> 把 YAML 的缩进想成**楼层号**：`db:` 是 1 楼，它下面缩进两格的 `host`、`port` 是 2 楼——「住在 1 楼的这间房子里」。你如果把某个 2 楼字段多缩了一格，它就被算到别的「房子」底下去了。
+-> 所以 YAML 里**缩进就是语法**，不是排版美化；多一个空格，Misskey 就读不懂这份文件，于是干脆不工作。
+-
+-最后再把两条与「编辑方式」相关的提醒收在这里：
+-
+-- **这份文件的注释就是官方说明书。** 官方让你「按文件里的说明编辑」（`as per the description`）【官方】[^c3-2]，文件里每个字段都自带用途与警告（本章已逐段验证过）。这正是第一章提到的工作方法：**遇到不确定的字段，先读它上面的注释，而不是去别处搜**。
+-- **本章开头展示的那段「串位注释」是文档缺陷，不是你要处理的配置。** `fulltextSearch:` 块首那句 `# You can select the ID generation method.` 是从 `id` 块复制粘贴的残留，忽略即可【官方】[^c3-1]。
+-
+----
+-
+-### 本章小结
+-
+-- **`url` 是本章的重心，也是整篇笔记风险最高的一个字段。** 它默认是占位符 `https://example.tld/`，必须改成「用户浏览器地址栏里应该看到的地址」；写错会导致**无法注册**（客户端连不上 API），而**启动后改动极可能导致联邦完全损坏**——唯一的成功案例发生在 Firefish（非 Misskey）上，靠多个自定义脚本操作 API 与数据库，作者自评极其粗糙、不建议效仿。配套的官方禁令是：**不要用已投入使用的服务器域名/主机名去重建数据库**。
+-- **还有一个同款不可变字段 `id`。** 出厂值 `id: 'aidx'`，备选 `aid`/`aidx`/`meid`/`ulid`/`objectid`，带一字不差的「启动后不可更改」警告；文件自述通常不需要改，保持默认即可。
+-- **需要动手改的其实很少。** `db.host: db`、`db.port: 5432`、`redis.host: redis`、`redis.port: 6379` 都必须与 compose 的服务名/端口对应（改一处要同步另一处）；`db.user`/`db.pass` 是占位值且必须与 `.config/docker.env` 一致——口令那一半留到下一章。
+-- **大量字段「只以注释存在」＝取默认值、当前不生效**（`disableCache`、`extra.ssl`、四个 Redis 角色块、`disableHsts`、`clusterLimit`、`threadPoolSize`、各投递并发与重试、`proxy`、`maxFileSize`、`logging`、`sentry*` 等）；不取消注释就不参与运行，**默认值就是给你用的**。
+-- **两个「无需改动」的出厂设置**：`fulltextSearch.provider: sqlLike` 是默认值、只依赖 PostgreSQL 标准能力、**不需要任何扩展**；`proxyBypassHosts` 是生效的非注释列表（`api.deepl.com`、`api-free.deepl.com`、`www.recaptcha.net`、`hcaptcha.com`、`challenges.cloudflare.com`）。另外，YAML **行首缩进写错会让 Misskey 不工作**，`fulltextSearch` 块首那句串位注释是文档缺陷、可直接忽略。
+-
+-### 下一章预告
+-
+-到这里，应用配置已经定死：实例叫什么、连哪个数据库、缓存怎么用、帖子 ID 怎么生成，全部有了答案。但还有一块拼图没接上——`db.user`/`db.pass` 这两个占位值**必须和另一份文件保持一致**，而那份文件还管着数据库容器的启动口令。下一章就进入 `.config/docker.env`，把「口令」这一环补齐，并说清一个反直觉的事实：改了这份文件，并不是所有地方都会跟着变。
+-
+----
+-
+-## 第四章：`.config/docker.env`——数据库口令与变量注入
+-
+-前两章分别处理了「起哪些容器」（`compose.yml`）和「Misskey 自己怎么跑」（`default.yml`）。还差一环：数据库容器的账号密码从哪来。答案就是这个只有 11 行的 `.config/docker.env`。它一分钟能读完，却埋着全篇唯一一个「不改就一定出事」的安全陷阱，所以单独成章。
+-
+----
+-
+-### 4.1 先看全文
+-
+-它是从 `.config/docker_example.env` 拷来的，全文如下（`【官方】`：与仓库示例逐字一致，`master` 与 `develop` 分支相同[^c4-1]）：
+-
+-```env
+-# .config/docker.env
+-# misskey settings
+-# MISSKEY_URL=https://example.tld/
+-
+-# db settings
+-POSTGRES_PASSWORD=example-misskey-pass
+-# DATABASE_PASSWORD=${POSTGRES_PASSWORD}
+-POSTGRES_USER=example-misskey-user
+-# DATABASE_USER=${POSTGRES_USER}
+-POSTGRES_DB=misskey
+-# DATABASE_DB=${POSTGRES_DB}
+-DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+-```
+-
+-逐行拆开，只有 4 行真正生效，其余全被 `#` 注释掉 `【官方】`：
+-
+-| 变量 | 值 | 状态 | 作用 |
+-| --- | --- | --- | --- |
+-| `MISSKEY_URL` | `https://example.tld/` | 注释 | 未说明用途（见 4.4） |
+-| `POSTGRES_PASSWORD` | `example-misskey-pass` | **生效** | 数据库口令——**必须改** |
+-| `DATABASE_PASSWORD` | `${POSTGRES_PASSWORD}` | 注释 | 备选写法（见 4.3） |
+-| `POSTGRES_USER` | `example-misskey-user` | **生效** | 数据库用户名 |
+-| `DATABASE_USER` | `${POSTGRES_USER}` | 注释 | 备选写法 |
+-| `POSTGRES_DB` | `misskey` | **生效** | 数据库名 |
+-| `DATABASE_DB` | `${POSTGRES_DB}` | 注释 | 备选写法 |
+-| `DATABASE_URL` | `postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}` | **生效** | 拼出来的连接串 |
+-
+-所以这个文件的职责只有一件事：**给数据库容器一组账号、口令、库名，再顺手拼一个连接串。**
+-
+-> [!tip] 大白话
+-> 把它想成「出租屋的水电开户单」——户名（`POSTGRES_USER`）、门锁密码（`POSTGRES_PASSWORD`）、房号（`POSTGRES_DB`），最后一行 `DATABASE_URL` 是把这三项抄成一句「门牌+钥匙」的完整地址。它不决定 Misskey 长什么样，只决定**数据库这扇门怎么开**——这也正是下一节那个陷阱危险的原因：门锁密码印在公开说明书上。
+-
+----
+-
+-### 4.2 最大的坑：占位口令是一把真的能用的钥匙
+-
+-这是本章最重要的一点 `【官方】`：`POSTGRES_PASSWORD=example-misskey-pass` 里的 `example-misskey-pass` **不是空占位符，也不是格式非法的假值**，而是一个语法完全合法、容器启动后立刻被采纳为真实口令的字符串[^c4-1]。也就是说：
+-
+-- `cp` 完示例直接 `docker compose up`，数据库**会正常跑起来**，不会有任何报错提示你「密码没改」；
+-- 与此同时，你的实例口令就是 `example-misskey-pass`——一个写在 GitHub 公开仓库里、谁都能 `curl` 到的字符串。
+-
+-【官方】把它列为必改清单的首要项[^c4-2]。危险恰恰在于它「不报错」：空口令会失败，非法格式可能被拒，而一个可用的弱口令会安静地跑下去。
+-
+-改动时要连带处理一致性 `【官方】`：`default.yml` 的 `db.user` / `db.pass` 示例值同样是 `example-misskey-user` / `example-misskey-pass`，与这里必须对得上[^c4-3]。两处填的不是两个密码，而是**同一把钥匙的两份副本**，只改一边就连不上库。
+-
+-> [!warning] 易错点
+-> 改口令要同时改两处：`.config/docker.env` 的 `POSTGRES_PASSWORD`（数据库容器用）与 `.config/default.yml` 的 `db.pass`（Misskey 应用用）。注意 `default.yml` 有一行注释说 `user` / `pass` **也可由环境变量提供**，但示例没写出变量名，所以默认仍按「写死在 YAML 里」理解。
+-
+----
+-
+-### 4.3 `DATABASE_URL` 是拼出来的；另有三行注释备选
+-
+-最后一行值得单独看：
+-
+-```env
+-# .config/docker.env
+-DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+-```
+-
+-`${...}` 是**变量插值**：加载方先把大括号里的名字替换成上面几行的值，再得到最终字符串。代入示例默认值，它展开成 `【官方】`：
+-
+-```text
+-postgres://example-misskey-user:example-misskey-pass@db:5432/misskey
+-          └── POSTGRES_USER ──┘ └─ POSTGRES_PASSWORD ─┘ │    └ POSTGRES_DB
+-                                                         └── 主机名 db，端口 5432
+-```
+-
+-两个可直接落地的结论：主机名 `db` / 端口 `5432` 必须与 `compose.yml` 的服务名、`default.yml` 的 `db.host` 一致；改口令只需动 `POSTGRES_PASSWORD` 一处，`DATABASE_URL` 展开后自动跟着变，反之若把连接串写成明文，就等于把口令抄了第二份，日后必然遗忘同步。
+-
+-【推断】文件把连接串交给 `${VAR}` 插值而非写死字面量，意味着加载它的程序（Compose / dotenv 类实现）必须支持变量展开；若某环境不展开 `${}`，这行拿到的就是带花括号的原始字符串。文件本身没说展开由谁负责。
+-
+-紧跟每个 `POSTGRES_*` 之后各有一行「镜像」写法，全部被注释 `【官方】`：`DATABASE_PASSWORD=${POSTGRES_PASSWORD}`、`DATABASE_USER=${POSTGRES_USER}`、`DATABASE_DB=${POSTGRES_DB}`。这说明 Misskey 也接受**把连接信息分项给**，由程序自己组装。三行都用 `${...}` 回指上面的 `POSTGRES_*`，可见作者本意不是让你另填一份值，而是换个变量名走另一条读取路径。至于两者同时存在时谁优先、哪种写法在哪些版本生效，示例没说，本笔记不猜 `【官方】`。
+-
+----
+-
+-### 4.4 `MISSKEY_URL`：存在，但文件没说它是干什么的
+-
+-第一行 `# MISSKEY_URL=https://example.tld/` 被注释，所以默认不生效 `【官方】`。它是文件里唯一的 `MISSKEY_*` 变量，位于 `# misskey settings` 注释组下，值是 `https://example.tld/`——与 `default.yml` 里 `url` 的占位值一模一样。
+-
+-本笔记对此**不作断言**。若要给方向性判断，那只能是：【推断】它很可能与 `default.yml` 的 `url` 对应，用于从环境变量提供实例地址；但文件既把它注明为可选（已注释），又没给任何说明，因此不影响照抄示例跑通流程。
+-
+----
+-
+-### 4.5 谁在真正读这个文件——「改了全局生效」是错的
+-
+-这是本章第二个必须记住的点。回到 `compose.yml`，看两个服务的差别 `【官方】`[^c4-4]：
+-
+-```yaml
+-# compose.yml（节选）
+-services:
+-  web:
+-    build: .
+-    # env_file:              ← 整行被注释掉
+-    #   - .config/docker.env
+-    volumes:
+-      - ./.config:/misskey/.config:ro   # 实际配置从只读挂载进容器
+-
+-  db:
+-    image: postgres:18-alpine
+-    env_file:
+-      - .config/docker.env               # ← 这一行是生效的
+-```
+-
+-| 服务 | 是否读 `docker.env` | 实际配置来源 |
+-| --- | --- | --- |
+-| `db` | **读**（`env_file` 生效） | `.config/docker.env` |
+-| `web` | **不读**（`env_file` 被注释） | `.config/` 只读挂载 → 即 `default.yml` |
+-
+-由此得到两个必须记住的推论：
+-
+-1. **改 `docker.env` 不会全局重配 Misskey。** 它只喂给 `db` 容器；`web`（Misskey 本体进程）拿配置的通道是 `.config` 只读挂载，读的是 `default.yml`。所以「我改了 `docker.env`，Misskey 就该用新口令」是**错误预期**：应用侧口令在 `default.yml` 的 `db.pass`，两个文件各管一半。
+-2. **这个文件是隐式必需的。** 因为 `db` 的 `env_file` 确实生效，`.config/docker.env` 一旦不存在，`db` 启动就失败——不像 `web` 有「不读也行」的余地。第一章「三连拷贝」不能漏掉任何一份，这里给出了其中一份的硬理由。
+-
+-> [!tip] 大白话
+-> 把 `env_file` 想成「这张卡能刷开哪个房间的门」：`db` 那行没被注释，是「能刷开数据库房间」；`web` 那行加了 `#`，等于「刷不开 Misskey 房间的门」，而 Misskey 房间的钥匙挂在另一面墙（`.config/default.yml`）上。所以指望「改一次 `docker.env`，全楼换锁」不成立。
+-
+----
+-
+-### 小结
+-
+-- 职责单一：给 `db` 容器提供 `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`，并拼出 `DATABASE_URL` `【官方】`。
+-- **首要必改项**：`POSTGRES_PASSWORD=example-misskey-pass` 是可直接生效的占位口令，照抄不改会得到一个口令公开可知的实例 `【官方】`。
+-- `POSTGRES_USER` 默认 `example-misskey-user`、`POSTGRES_DB` 默认 `misskey`；同名的 `DATABASE_*` 三行是注释备选写法，说明 Misskey 也能分项读取连接信息 `【官方】`。
+-- `DATABASE_URL` 由 `${VAR}` 插值拼出，改 `POSTGRES_*` 会自动同步；主机名 `db` / 端口 `5432` 必须与 `compose.yml`、`default.yml` 一致 `【官方】`。
+-- `MISSKEY_URL` 存在但被注释、未说明用途；**改 `docker.env` 不等于重配 Misskey**——`web` 的 `env_file` 被注释，应用配置走 `.config` 只读挂载，而 `db` 的 `env_file` 生效使本文件成为隐式必需文件 `【官方】`。
+-
+----
+-
+-三份产物到这里全部处理完：编排、应用配置、数据库口令。下一章进入执行环节——按官方三步走 `build` → `run --rm web pnpm run init` → `up -d`，并在上机前对照内存地板与 CPU 指令集门槛做一次自查。
+-
+----
+-
+-## 第五章：构建 → 初始化 → 启动——跑通链路
+-
+-前面几章我们把 `compose.yml`、`.config/default.yml`、`.config/docker.env` 都改完了，但屏幕上还没有任何东西在跑——配置再正确，也只是三份躺在磁盘上的文本。这一章就是兑现前面所有准备的地方：按顺序跑三条命令，让 Misskey 真正起来。但它不是「照着敲三条命令」那么简单——在你按下回车之前，有两个硬件门槛会直接决定这次部署是「跑通」还是「根本跑不起来」，其中一个是从 2026.7.0 才开始生效的硬性要求，老旧 NAS 上很可能属于「还没开始就已经结束」。
+-
+----
+-
+-### 开始之前：先自查两个硬件门槛
+-
+-这两个检查必须在跑命令之前完成。它们不看你配置得对不对，只看你机器行不行。
+-
+-#### 门槛一：CPU 指令集 SSE4.2（2026.7.0 起的 go / no-go）【官方】
+-
+-这是本轮升级里最容易被忽略、代价却最大的变化。2026.7.0 的发布说明在开头就单独列出了它：
+-
+-> バックエンドで画像処理に用いているライブラリ sharp のシステム要件の変更により、**SSE4.2 命令セットをサポートしていない x86_64 CPU では Misskey が正しく動作しなくなります**。仮想マシンに Misskey をデプロイしている場合や、古いハードウェアをお使いの場合は、アップデート前にお使いの環境をご確認ください。なお、**ARM64 など x86_64 ではない環境においてはこの変更による影響はありません**。[^c5-4]
+-
+-拆开看，这条约束的边界非常清楚：
+-
+-| 维度 | 内容 |
+-| --- | --- |
+-| 从哪个版本开始 | **2026.7.0** 起生效 |
+-| 成因 | 后端图像处理库 **sharp** 的系统要求变更 |
+-| 影响谁 | **不支持 SSE4.2 的 x86_64 CPU** |
+-| 不影响谁 | **ARM64 等所有非 x86_64 环境** |
+-| 对老旧 NAS 意味着什么 | 用老旧 Celeron / Atom 这类低端 x86_64 芯片的 NAS、以及在旧 PC 上跑的虚拟机，可能**无法正确运行 Misskey** |
+-
+-请注意这里的措辞是「无法**正确**运行」，不是「跑不起来会报错」——这类指令集缺失往往表现为运行期异常，而不是构建期就拦住你。所以别指望「能构建成功」就等于「没问题」：构建通过只说明镜像造出来了，跑起来还需要 CPU 本身支持 SSE4.2。对你手上的 NAS，正确做法是去买之前先查这颗 CPU 的规格说明里有没有 SSE4.2，而不是先部署再排查。
+-
+-> [!tip] 大白话
+-> 把 SSE4.2 想成新家电要求的插座规格：说明书上写着「必须要三孔带地线」，你家墙上老式两孔插排插上去，未必当场冒烟，但电器就是不能正常转。所以选购 NAS 或按下部署键之前，先确认这台机器的「插座」合不合规。
+-
+-#### 门槛二：内存——两个口径，千万别记混【官方】
+-
+-内存这块最容易出错的地方，是把不同作用范围的两个数字揉成一个。官方给出的其实是**两把不同尺子**：
+-
+-| 数字 | 口径（作用范围） | 性质 | 来源 |
+-| --- | --- | --- | --- |
+-| **至少 2GB** | **构建 Misskey + 执行数据库迁移（含初始化）** | 硬地板，低于此构建会失败 | 手动安装指南[^c5-2] / 排错页[^c5-3] |
+-| **推荐约 4GB** | **运行整体** | 推荐值 | 手动安装指南[^c5-2] |
+-| ~~约 1.5GB~~ | ~~构建~~ | **【过时】** 历史口径，已失效 | 手动安装指南[^c5-2] |
+-
+-三个数字的原文口径分别是：
+-
+-- 2GB【官方】：「Building Misskey and running database migrations (including initialization) require at least 2GB of RAM.」——这是**构建 + 迁移**的硬地板，它管的是「能不能造出来」。[^c5-2]
+-- 4GB【官方】：「It is recommended to have around 4 GB of memory.」——这是面向**整机运行**的推荐值，它管的是「跑起来顺不顺」。[^c5-2]
+-- 1.5GB【过时】：「Previously, it was explained that the build could be completed with approximately 1.5 GB of memory due to the introduction of Vite. However, the frontend build requirements have recently become more demanding again.」——曾经成立，因前端构建需求回升而失效，只作历史说明。[^c5-2]
+-
+-排错页独立给了一句同口径的表述：「Empirically, Misskey requires at least 2GB of memory to build.」[^c5-3]
+-
+-> [!warning] 一个必须点破的错觉
+-> 「2GB」和「4GB」**不是同一个指标的两个版本**，不能理解成「官方说 4GB 就够，2GB 是旧的」。它们量的是两件事：一个是「构建时别被 OOM 杀掉」的地板，一个是「实例长期运行」的推荐配置。本章后面提到的任何内存数字，都请回到这张表对照它的作用范围。
+-
+-内存不够时，官方给出两条缓解路径【官方】[^c5-2]：
+-
+-1. **给服务器加 swap 空间**；
+-2. **在本机（你的 PC）构建，再通过 SFTP 把构建好的目录传到服务器**。
+-
+-排错页给出的是同一思路的另一半：也可以「扩大服务器规格，或者在自己的 PC 上构建后再部署上去」[^c5-3]。
+-
+-> [!tip] 大白话
+-> 把这两个数字想成装修：2GB 是「楼板最低承重」——低于它，材料一上楼就塌（构建失败）；4GB 是「住进来之后的活动面积」——住人、走线、摆家具都得算进去。拿承重标准去衡量居住面积，或者反过来，都会得出错误结论。
+-
+-#### 附：支持架构，以及一个「什么都查不到」的事实【官方】
+-
+-支持架构为 **amd64 与 arm64**，官方同时描述「较新的 CPU 足以以极少资源运行本系统」[^c5-2]。这句话要和上面的 SSE4.2 门槛一起读：官方说「较新的 CPU 够用」，而 2026.7.0 之后「够用」的前置条件里加上了 x86_64 必须支持 SSE4.2。
+-
+-还有一个反直觉的事实值得单独说：**容器版部署指南与 env 示例里，没有任何内存 / CPU / 磁盘数字**【官方】。上面 2GB / 4GB / 1.5GB 全部只出自「手动安装」路径（手动 Ubuntu 指南与排错页），容器指南只在资源索引里指向一篇单独的 Scaling 文章[^c5-1][^c5-2][^c5-9]。也就是说，如果你只看容器指南，是永远看不到内存门槛的——这正是它最危险的盲区。
+-
+----
+-
+-### 三条命令，按顺序跑
+-
+-先把完整链路一次性摆出来，再逐条解释。这三条命令都出自容器指南，`sudo` 前缀是官方原文，**原样保留、不要省略、不要重排**【官方】[^c5-1]：
+-
+-```bash
+-# 执行位置：misskey 仓库根目录（clone 出来的那个目录）
+-sudo docker compose build                          # 第一步：本地构建 web 镜像
+-sudo docker compose run --rm web pnpm run init     # 第二步：执行数据库初始化
+-sudo docker compose up -d                          # 第三步：后台启动整个服务栈
+-```
+-
+-指南在这一节的原话是：「The next set of commands will build Misskey image and perform database initialization. **This will take some time.**」——官方明确提醒这会花不少时间，别以为卡住了。[^c5-1]
+-
+-注意：**第一步和第二步是两条独立命令，必须按顺序分别执行**，不存在「一条命令顺手把初始化也做了」的方式，也不存在一个叫 `init` 的独立服务【官方】[^c5-1]。
+-
+-> [!tip] 大白话
+-> 把 `docker compose build` 想成「在自家厨房把所有食材先处理备齐」：切配、腌制、预热，一步都不能少，且最耗时间。后面的启动只是「菜备好了，开火下锅」。跳过备料直接下锅，端上来的是一盘夹生菜。
+-
+-#### 第一步：构建 `sudo docker compose build`【官方】
+-
+-这条命令对应第二章讲过的 `web: build: .`——Misskey 的 web 镜像**不是从镜像仓库拉下来的**，而是用仓库根目录的 Dockerfile 在本机现场构建的[^c5-5]。所以：
+-
+-- 目标机器上**必须保留完整的源码树**，不能只留几个配置文件；
+-- 构建过程本身就是内存最吃紧的时刻，也就是上面那张表里 **2GB 硬地板**真正发挥作用的地方——内存不足是服务端构建失败的具名原因[^c5-2]；
+-- 官方没有为这一步提供任何预构建镜像方案，NAS 上「现场构建」几乎是必经之路。
+-
+-这一步官方没有给出样例输出。判断成功的通用信号是命令正常退出、没有构建错误（而不是被 OOM 中途杀掉）。如果你在 NAS 上跑到一半失败，先回到内存门槛那一节——多数情况是内存问题，而不是配置问题。
+-
+-#### 第二步：初始化 `sudo docker compose run --rm web pnpm run init`【官方】
+-
+-这条命令做的，就是发布说明里所说的「database migrations (including initialization)」——**数据库迁移与初始化**[^c5-2]。
+-
+-关于它的形态，有三个要点必须记住：
+-
+-1. **它跑在一个一次性的 `web` 容器里**，不是某个常驻的 init 服务[^c5-1]。
+-2. **`--rm` 是关键**：它表示容器退出后立即删除。初始化是一次性的活，干完就散，不需要留下这个容器占着磁盘或干扰后续 `up`。
+-3. 它复用 `web` 这个服务定义，所以它和第三步启动的**是同一套配置、同一个镜像**——第二、三步之间不需要重新构建。
+-
+-> [!tip] 大白话
+-> 把 `--rm` 想成请了一次性的临时工：他拿着临时工牌进场，把「初始化数据库」这件事干完，出门时工牌当场回收、人也不留在名册上。如果不要 `--rm`，这个干完活的临时工会一直挂在你的容器列表里，成了没人管的僵尸记录。
+-
+-#### 第三步：启动 `sudo docker compose up -d`【官方】
+-
+-`-d` 表示 detached，**后台运行**：命令会返回，容器继续在后台跑[^c5-1][^c5-5]。这一步没有新东西要你配置——它启动的就是第二章读过的服务栈：`web`、`redis`、`db`，并按 `depends_on` + `condition: service_healthy` 的规则等 `db` 与 `redis` 双双健康后才拉起 `web`[^c5-5]。你不需要手工先起数据库，顺序由编排文件替你保证了。
+-
+-> [!tip] 大白话
+-> `-d` 就像按下空调遥控器的开机键：灯亮、机器开始工作，但你不必站在出风口前一直守着。命令一返回，你的终端就能干别的了。
+-
+----
+-
+-### 跑起来之后：NAS 上会「慢」在哪【推断】
+-
+-链路如果一切正常，到这一步你已经有一个在跑的实例了。但在 NAS 这类磁盘 I/O 较慢的环境上，有两个可以预期的现象，需要提前有心理准备。
+-
+-**首次 `docker compose up -d` 的等待会明显更久。** 原因不是 Misskey 变慢了，而是两个健康检查各自的参数：`redis` 用 `redis-cli ping`、`db` 用 `pg_isready`，两者都只设了 `interval: 5s` 与 `retries: 20`，**都没有设置 `timeout` 与 `start_period`**[^c5-5]。健康检查要反复探测、在慢速存储上每次探测本身也慢，于是「等健康」这一段的累积时间被拉长。这一条属于**本文的推断**——容器指南与示例文件都没有讨论 NAS 场景，是从「健康检查缺 `timeout`/`start_period`」这个已核实的事实，加上慢速存储这个前提推出的，不是官方陈述。
+-
+-应对方式很简单：**首次启动多等一会儿，不要看到进度慢就急着反复重启**。反复重启只会让数据库与 Redis 反复经历冷启动，把慢变成更慢。
+-
+-> [!warning] 与内存门槛的关系
+-> 这里说的「慢」是 I/O 慢，不是内存不够。别把「启动等很久」误判成「内存不够」从而去加 swap——两者是不同的症状：内存不足通常表现为**构建阶段**被 OOM 杀掉（对应那张表里的 2GB 地板），而不是启动阶段单纯地慢。
+-
+----
+-
+-### 资源相关设置：都在注释里，别去正文找【官方】
+-
+-如果你翻回第三章看 `.config/default.yml`，会发现唯一与资源相关的可调项是 `clusterLimit`（worker 进程数）与 `threadPoolSize`（每个 worker 的 CPU 密集任务线程数）——两者**都是注释状态、不取消注释即不生效、默认值均为 `1`**[^c5-8]。也就是说，当前配置模型里没有一个「内存上限」之类的开关：内存能不能满足，靠的是你选机器，而不是改 YAML。
+-
+-> [!tip] 大白话
+-> 把 `.config/default.yml` 里那些资源相关的行想成「装修图册里的可选方案页」：印在册子上不等于砌进墙里，不把注释符号去掉，它们就永远只是纸面上的建议。想靠改这个文件「加大内存」，方向就错了。
+-
+----
+-
+-### 顺手记住：临时跑一条后端命令
+-
+-跑通之后，你迟早会需要单独执行一条后端命令（比如查状态、跑维护脚本）。官方给的统一套路是复用同一个「一次性容器」模式【官方】[^c5-1]：
+-
+-```bash
+-# 执行位置：misskey 仓库根目录
+-sudo docker compose run --rm web node packages/backend/built/tools/foo bar
+-```
+-
+-把结尾的 `packages/backend/built/tools/foo bar` 换成你真正要执行的那个脚本及其参数即可。模式和你刚跑过的初始化完全一样：`run --rm` + 一次性的 `web` 容器。记住这个形状，后面遇到需要「进 Misskey 内部跑一条命令」的场景，直接套用。
+-
+-> [!tip] 大白话
+-> 把这条命令想成「给工厂里临时派一张工单」：不用把整条产线停掉，只叫一名临时工进来，单独把 `foo bar` 这活干完就走。你不需要改动正在运行的服务，也不需要在容器列表里留下痕迹。
+-
+----
+-
+-### 小结
+-
+-- **上机前先过两道硬件关卡**：CPU 侧是 2026.7.0 起的 SSE4.2 硬门槛（只影响 x86_64，不影响 ARM64）；内存侧要分清 **2GB 是「构建+迁移」的硬地板**、**约 4GB 是「运行整体」的推荐值**，两者不可合并，`1.5GB` 已是【过时】口径。
+-- **三条命令按顺序跑**：`sudo docker compose build` → `sudo docker compose run --rm web pnpm run init` → `sudo docker compose up -d`；`sudo` 与全部参数为官方原文，逐字保留。构建会明显耗时。
+-- **初始化是一次性容器，不是独立服务**：`--rm` 让它在干完活后自动消失；第一步与第二步是两条**独立且有序**的命令。
+-- **`up -d` 是后台启动**，依赖顺序由编排文件内的健康检查保证，你不需要手工先起数据库。
+-- **NAS 慢不是错的信号**：健康检查缺 `timeout`/`start_period`，慢速存储上首次启动会更久（【推断】）；这与「内存不足导致构建失败」是两回事。
+-
+-### 下一章预告
+-
+-现在你有一个能访问、能注册、能发帖的实例了，但「跑起来」只是起点——Misskey 会持续发布新版本，其中还包括明确要求尽快升级的安全版本。下一章我们进入长期维护视角：完整的升级流程（以及官方文档里那条**粘连到不能照抄**的命令要怎么拆开）、镜像标签策略，以及 NAS 上那些仍然悬而未决的遗留约束。
+-
+----
+-
+-## 第六章：升级流程与 NAS 遗留约束
+-
+-前五章把实例跑起来了：产物落位、编排文件、应用配置、数据库口令、构建初始化启动。但一个自建实例真正的寿命是从第二次升级开始的——Misskey 迭代很快，近期连续几个版本都带着会改变运行环境的破坏性变更。这一章解决两个问题：**照着官方流程安全地升级一次**，以及**在 NAS 这种非标准环境上，哪些结论有官方依据、哪些只是本文推断、哪些已经过时**。读完它，你应该能独立判断「这次升级我能不能直接上」。
+-
+-> [!warning] 升级前的第一动作不是敲命令
+-> 官方在更新章节明确要求：**升级前务必先查阅 release notes / `CHANGELOG.md`，提前确认本次变更内容以及是否需要额外步骤（通常不需要）**。【官方】[^c6-1] 这句话不是客套——后文 6.4 列出的破坏性变更，全部只能从发布说明里读到，升级流程本身不会提示你。
+-
+----
+-
+-### 6.1 官方升级流程，逐条拆解
+-
+-官方容器版指南给出的更新流程是一条直线，按顺序执行即可。先把完整产物放出来，再逐条解释为什么这么写。
+-
+-```bash
+-# 在 Misskey 仓库根目录执行（来源：S01「Updating Misskey」）
+-git stash
+-git checkout master
+-git pull
+-git submodule update --init
+-git stash pop
+-sudo docker compose build
+-# 原文此处两条命令粘连，已拆分为两步，见 6.1.1
+-sudo docker compose stop
+-sudo docker compose up -d
+-```
+-
+-| 步骤 | 命令 | 作用 |
+-| --- | --- | --- |
+-| 1 | `git stash` | 把本地对源码树的改动（含你改过的配置）暂存起来 |
+-| 2 | `git checkout master` | 切到官方主干分支 |
+-| 3 | `git pull` | 拉取最新代码 |
+-| 4 | `git submodule update --init` | 同步子模块 |
+-| 5 | `git stash pop` | 把暂存的本地改动重新盖回来 |
+-| 6 | `sudo docker compose build` | 用新代码重新本地构建镜像 |
+-| 7 | `sudo docker compose stop` | 停服（原文粘连行的前半段） |
+-| 8 | `sudo docker compose up -d` | 启动（原文粘连行的后半段） |
+-
+-**为什么先 stash 再 pop**：这份流程刻意把本地改动藏起来、拉完代码再放回来，目的就是**保留你对配置文件的修改**。【官方】[^c6-2] 如果你改的是 `.config/default.yml`、`.config/docker.env` 这类被 git 跟踪的文件，这一步保证它们不会被 `git pull` 冲掉。
+-
+-> [!tip] 大白话
+-> 把 `git stash` / `git stash pop` 想成「升级前先把自己桌上的私人物品收进抽屉，等装修队换完地板再摆回原位」——不这么做，装修队（`git pull`）会把你桌上的东西当垃圾清走。所以这两步是成对的，缺了 `pop`，你的配置改动就失踪了。
+-
+-#### 6.1.1 文档缺陷：末行两条命令粘连
+-
+-上面的拆解里第 7、8 步并不是官方原文的分行，而是**本文对一处上游文档缺陷的修正**。S01 更新流程的最后一行把两条命令粘在了一起，中间没有任何分隔符：
+-
+-```text
+-# 来源：S01「Updating Misskey」原文末行（缺陷：两条命令粘连、无分隔符，照抄不可执行）
+-sudo docker compose stop sudo docker compose up -d
+-```
+-
+-这行**不能照抄执行**——shell 会把 `stop` 后面的整串当成参数，而不是第二条命令。它实际想表达的是「停服」和「启动」两步。官方页面在这里丢失了一个换行，本文按两步呈现。【官方（缺陷）】[^c6-3]
+-
+-> [!tip] 大白话
+-> 这就像说明书把「关电源」和「按启动键」两个按钮的图印嵌在一起，看起来像一个按钮。你要做的是把它们当两个动作分开执行，而不是去按那个不存在的合并按钮。
+-
+-#### 6.1.2 升级路径里没有什么
+-
+-比「有什么」更重要的是「没有什么」，因为这直接决定你升级时**不需要**多做什么：
+-
+-- 升级流程**没有**重复 `pnpm run init`。初始化只在首次部署时做过一次。【官方】[^c6-4]
+-- 除了一句「通常不需要额外步骤」，官方**没有给出任何显式的数据库迁移命令**。【官方】[^c6-5]
+-
+-换句话说，照着上面 8 步走完，迁移是构建与启动过程内部完成的，不需要你手工触发。这也再次说明**为什么升级前必须读发布说明**：一旦某个版本真的需要额外步骤，官方只会写在 `CHANGELOG.md` 里，流程本身不会提醒。
+-
+-**耗时预期**：升级耗时取决于**本次更新内容**与**数据库规模**。【官方】[^c6-6] 在 NAS 上，磁盘 I/O 偏慢会把这段时间进一步拉长。
+-
+-> 相关：容器更新的通用做法（含镜像加速与版本锁定）见 [[docker容器如何更新]]；本节只讲 Misskey 自己的升级路径。
+-
+----
+-
+-### 6.2 镜像标签策略：哪些固定、哪些浮动
+-
+-升级时另一个绕不开的问题是「镜像从哪里来、版本锁没锁」。把编排文件里的实际写法摊开看最清楚。
+-
+-| 服务 | 镜像写法 | 标签是否固定 |
+-| --- | --- | --- |
+-| `web` | `build: .`（本地构建） | 不适用——无镜像标签 |
+-| `redis` | `redis:7-alpine` | 固定主版本 |
+-| `db` | `postgres:18-alpine` | 固定主版本 |
+-| `mcaptcha`（注释，未启用） | `mcaptcha/mcaptcha:latest` | 浮动 |
+-| `mcaptcha_redis`（注释，未启用） | `mcaptcha/cache:latest` | 浮动 |
+-| `meilisearch`（注释，未启用） | `getmeili/meilisearch:v1.3.4` | 固定 |
+-
+-数据来源：S07 编排示例。【官方】[^c6-7]
+-
+-这里最关键的一点是 **`web` 应用镜像不是从 registry 拉取的，而是用仓库根目录的 Dockerfile 本地构建**（`build: .`）。【官方】[^c6-8] 因此：
+-
+-- **不存在一个「官方发布的、带版本号的应用镜像」供你固定**。你升级应用的方式是 `git pull` 换代码、再 `docker compose build` 重建，而不是改一个 tag。
+-- 真正会被「拉取」的只有数据库和 Redis 两个基础镜像，它们的标签是固定的。
+-- 官方**没有给出** registry 预构建镜像或版本固定策略。【官方】[^c6-9]
+-
+-补充一个容易漏掉的相邻事实：官方资源索引里确实存在一篇 **「How to push to Docker Hub using GitHub Actions」**，指向仓库内的 `/.github/workflows/docker.yml` 示例。【官方】[^c6-10] 但那是给你**自己推送镜像**用的示例，不是官方替你发布了一个可拉取的发行镜像——别把它误读成「有官方镜像可以 pin」。
+-
+-> [!tip] 大白话
+-> 把 `web` 想成「自家厨房现做的菜」，`redis`/`db` 想成「超市买的固定品牌调料」。升级时你换的是自家厨房的菜谱（`git pull` 新代码）然后重做，而不是去货架上换一包「Misskey 2026.9.0 预包装版」——因为市面上根本没有这包预包装版。而浮动的 `latest` 标签则像「让厨师自由发挥」，每次可能给你不同的东西，所以那两项目前只是注释、并未启用。
+-
+----
+-
+-### 6.3 升级前必须自查的破坏性变更
+-
+-这一节是本篇最该反复看的部分。以下变更多半来自 **2026.7.0**，其中包含硬件门槛、运行环境版本和配置书写方式三类「不看就会踩」的改动。
+-
+-| 版本 | 变更 | 对升级的实际影响 |
+-| --- | --- | --- |
+-| 2026.7.0 | Docker 镜像基础环境升级：Node.js → `26.4.0`，Debian → trixie (v13) | 镜像底层整体重建，glibc / Debian 大版本同时跃迁 |
+-| 2026.7.0 | 最低 Node.js 版本提高到 **22.22.2 / 24.17.0 / 26.4.0** | 非容器运行或自建镜像者需先升 Node；v22 仍可用但计划未来移除 |
+-| 2026.7.0 | x86_64 必须支持 **SSE4.2** 指令集 | VM 与老旧硬件升级前须自查；**不影响 ARM64** |
+-| 2026.7.0 | 敏感媒体判定改为调用外部服务 `sensitive-detector` | 依赖此功能的实例需自建服务，否则功能静默失效 |
+-| 2026.7.0 | YAML 解析器更严格，旧写法可能启动报语法错误 | 升级前须检查 `.config/default.yml` |
+-| 2026.7.0 | 移除 2025.4.0 及更早版本的客户端设置迁移 | 跨版本跳跃者需先经过一次 2026.5.1 |
+-| 2026.9.0 | 安全版本，含 7 个 GHSA 公告 | 官方要求尽快升级；未见重述 2026.7.0 的要求变更 |
+-
+-数据来源：S10b（2026.7.0）、S10a（2026.9.0）。【官方】[^c6-11] 下面逐条展开。
+-
+-#### 6.3.1 运行环境基线跃迁（2026.7.0）
+-
+-2026.7.0 把 Docker 镜像的 Node.js 升到 **26.4.0**、Debian 升到 **trixie (v13)**。【官方】[^c6-12] 同时把最低 Node.js 版本提高到 **22.22.2 / 24.17.0 / 26.4.0**：v24 与 v26 受支持，v22 仍能运行但**计划在未来版本移除支持**。【官方】[^c6-13]
+-
+-对容器部署的你来说，这一条大多由镜像替你消化；但如果你曾经把 Misskey 装到裸机、或自己维护镜像，就必须先确认运行时的 Node 版本已达标。
+-
+-#### 6.3.2 CPU 指令集门槛（2026.7.0）
+-
+-这是第五章讲过的硬件门槛，在这里换一个视角看：它是一条**「升级前必须确认」的版本级变更**。2026.7.0 起，**不支持 SSE4.2 指令集的 x86_64 CPU 将无法正确运行 Misskey**，成因是后端图像处理库 **sharp** 的系统要求变更；影响虚拟机与老旧硬件，**ARM64 等非 x86_64 环境不受影响**。【官方】[^c6-14]
+-
+-对 NAS 用户尤其重要：老旧 Celeron / Atom 类 CPU 可能不满足，升级前应先在目标机上确认指令集。
+-
+-#### 6.3.3 敏感媒体检测外置（2026.7.0）
+-
+-NSFW 判定从「本体内置 `nsfwjs` 推理」改为「对外部服务 `sensitive-detector` 的 HTTP 调用」。【官方】[^c6-15] 具体分工是：**图像的归一化、视频抽帧、阈值判定与聚合仍由 Misskey 本体完成**，只把「已归一化图像的推理」这一步委托给外部服务。【官方】[^c6-16]
+-
+-关键后果：依赖敏感检测的实例需要**自行部署 `sensitive-detector`**，并在控制台「モデレーション > センシティブなメディアの検出」里填连接地址；**若连接地址未配置，则完全不进行判定，一切按非敏感处理**。【官方】[^c6-17]
+-
+-> [!warning] 静默失效，不会报错
+-> 「未配置即不检测」意味着升级后你的实例不会崩、不会报错，只是**敏感媒体不会再被自动标记**。这是一个容易在升级后被忽略的功能缺口，升级后务必到控制台确认该地址是否已填。
+-
+-#### 6.3.4 配置解析更严格（2026.7.0）
+-
+-YAML 解析器升级后校验更严格，**启动时读取 config 可能因语法错误而失败**。【官方】[^c6-18] 发布说明点名的例子是 `allowPrivateNetworks`：如果你沿用 2026.6.0 及更早的 `example.yml` 写法，就需要**把数组的闭括号缩进提高，或改写为 list 形式**。【官方】[^c6-19] 换言之，第三章那份「YAML 行首缩进写错会直接导致 Misskey 无法工作」的警告，在 2026.7.0 之后被解析器本身强化了。
+-
+-#### 6.3.5 客户端设置迁移（2026.7.0）
+-
+-2026.7.0 **移除了从 2025.4.0 及更早版本迁移客户端设置的能力**：若你想从 2025.4.0 直接跳到 2026.6.0 以上，设置**不会**被迁移；想迁移必须**先经过一次 2026.5.1**。【官方】[^c6-20] 这条只影响「跨了很大版本跨度」的实例，长期跟着升级的用户不会遇到。
+-
+-#### 6.3.6 最新版本：2026.9.0 是安全版本
+-
+-2026.9.0 是一个**安全版本，包含 7 个 GHSA 公告**，上游以醒目提示要求尽快升级到该版本或最新版。【官方】[^c6-21] 需要留意的是：**它没有重述或修订 2026.7.0 的那批要求变更**——也就是说，2026.7.0 的 SSE4.2、Node 最低版本、sensitive-detector 等要求，在 2026.9.0 的发布说明里既没被重申，也没被取消。【官方】[^c6-22]
+-
+----
+-
+-### 6.4 【推断】三则：有本文结论、无官方来源
+-
+-从第一章到这一章，大部分结论都指向官方一手来源。但有三处是**本文档的推断，没有任何官方出处**。把它们集中在这里，方便你给它们的可信度降一档看待。
+-
+-| # | 推断内容 | 为什么是推断 |
+-| --- | --- | --- |
+-| 推断 1 | **仅内网 / 无公网域名方案** | 官方文档完全没有覆盖该场景；反代文档只给「公网域名 + Let's Encrypt」的配置 |
+-| 推断 2 | **NAS 分步指引** | 未找到 NAS 专属一手实操记录，只有聚合类二手教程，本期不再依赖 |
+-| 推断 3 | **需要 `docker compose` v2** | 官方只要求「已安装」；是从示例用到的特性反推出来的 |
+-
+-**推断 1 —— 仅内网 / 无公网域名方案**。官方文档**完全没有**覆盖无公网域名的场景，反向代理文档只给出公网域名 + Let's Encrypt 的配置。【推断】本文中凡是涉及「仅内网使用」的建议，都是需要你自行设计的空白区，不是官方指引。
+-
+-**推断 2 —— NAS 分步指引**。本期未找到 NAS 专属的一手实操记录，只有聚合类二手教程。因此本篇不依赖任何「NAS 专属步骤」，相关步骤一律按通用路径改写并标注为推断。【推断】
+-
+-**推断 3 —— `docker compose` 版本**。官方只要求「Docker 与 Docker Compose 已安装」，未给最低版本。【官方】[^c6-23] 但示例编排文件使用了 `depends_on.condition: service_healthy` 与顶层 `networks` 这类特性，**实际上需要 Compose v2**。这是从示例用到的能力反推出的要求，官方并未明说。【推断】
+-
+-> [!tip] 大白话
+-> 把三类标记想成食品保质期的三种标注法：【官方】是「厂家印刷的成分表」，【推断】是「本店厨师的口味建议」，【过时】是「上一版包装上的旧配方」。买东西先看厂家成分表，口味建议可以参考但可能不合你胃口，旧配方则只能当历史看——别照着旧配方做菜。学会扫一眼标记，就不会把「厨师建议」当成「厂家承诺」。
+-
+----
+-
+-### 6.5 【过时】两则：只能按历史口径读
+-
+-以下两条信息在官方页面上仍然存在，但**已经过时**，本章按历史信息呈现，正文不得据此操作。
+-
+-#### 6.5.1 安装指南里的 Node.js 版本 pin
+-
+-S06（Ubuntu 手动安装指南）的安装命令把 Node 源 pin 在 **`NODE_MAJOR=20`**：
+-
+-```bash
+-# S06 安装命令中的 Node 源（已过时，勿据此操作）
+-NODE_MAJOR=20; echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_$NODE_MAJOR.x nodistro main" | sudo tee /etc/apt/sources.list.d/nodesource.list;
+-```
+-
+-但**同一页面**的验证文字却说：如果输出类似 **`v22.x.x`** 则安装成功。【过时】[^c6-24] 同一页面对 Node 版本自相矛盾，说明该段落已滞后。**处理原则：以发布说明为准**——即 6.3.1 给出的最低版本 **22.22.2 / 24.17.0 / 26.4.0**。【过时】
+-
+-#### 6.5.2 Redis 密码条目
+-
+-排错页（S04）声称：**11.20.2 之前的版本无法解析 Redis 密码**，因此 Redis 必须不设密码、并把 `default.yml` 里 `redis:` 下的 `pass:` 行注释掉。【过时】[^c6-25] 该页面自身标注为「2018-10-07 撰写、2021-12-20 最后更新」，这条指引只对 11.20.2 之前的老版本成立，**已不适用于当前版本线**。【官方（页面日期）】
+-
+-> [!warning] 不要把旧条目当现行最佳实践
+-> 你若在网上看到「Misskey 的 Redis 必须无密码」这类说法，源头多半就是这条 2021 年的旧条目。它描述的是 11.20.2 之前的限制，不是当前版本的配置建议。遇到历史信息与发布说明打架，**发布说明优先**。
+-
+----
+-
+-### 6.6 相邻官方事实
+-
+-以下几条有官方依据、值得知道，但都不构成需要你执行的配置步骤，各一句话带过：
+-
+-- **反向代理**：官方建议用 **nginx** 作反向代理，并把 Misskey 运行在不直接暴露到公网的状态下。【官方】[^c6-26]
+-- **CDN**：对外发布时，官方**强烈建议使用 Cloudflare 等 CDN**。【官方】[^c6-27]
+-- **家用服务器的端口**：若在家用服务器上托管，需确认路由器允许 **80 与 443** 入站连接。【官方】[^c6-28]
+-- **FFmpeg 与 ImageMagick**：**FFmpeg 用于处理视频与音频、是需要的**；而 **ImageMagick 明确不需要**。【官方】[^c6-29]
+-- **AGPL-3.0 披露义务**：Misskey 采用 AGPL-3.0，**fork 或修改其源码会触发修改披露义务**。【官方】[^c6-30]
+-
+-> 本文按用户决定**不展开**反向代理配置步骤、TLS 设置、全文检索 provider 对比、PGroonga 安装、对象存储与邮件配置。
+-
+----
+-
+-### 6.7 遗留问题：尚未确定的事
+-
+-以下是本篇**无法给出结论**的开放项，写作时一律按「未确定」标注，不得当作已知事实：
+-
+-1. **当前版本容器的实际 UID/GID 未知**——唯一可查的数字是 v13 时代的 `991:991`，当前版本没有任何来源给出具体值，也不存在 `PUID`/`PGID` 式变量。【开放】
+-2. **v13 的卷权限缺陷是否已在后续版本修复、以何种方式修复，无可查来源**——当初的 issue 当日即关闭，未记录修复提交或版本。【开放】
+-3. **2GB 构建内存地板是否仍适用于 2026.7.0 之后的版本**未知——该数字出自更早的两处来源，都早于近期的 Node / Debian 大版本跃迁。【开放】
+-4. **2026.9.0 是否调整了 2026.7.0 的 SSE4.2 / Node 最低版本 / sensitive-detector 要求**，发布说明未重述，无从判断。【开放】
+-5. **不存在官方的「仅内网」指引**——无公网域名的部署方案没有一手来源可依。【开放】
+-
+----
+-
+-### 小结
+-
+-- 官方升级流程是 **`git stash` → `git checkout master` → `git pull` → `git submodule update --init` → `git stash pop` → `sudo docker compose build` → 停服 → 启动**；刻意 stash/pop 是为了保留本地配置改动。【官方】
+-- 升级路径**不重复初始化**、**没有显式迁移命令**，官方只提示「通常不需要额外步骤」；但**升级前必须先读 release notes / `CHANGELOG.md`**，耗时取决于更新内容与数据库规模。【官方】
+-- 上游更新流程末行两条命令**粘连成一行、照抄不可执行**，须拆为「停服」「启动」两步。【官方（缺陷）】
+-- 应用镜像是**本地构建**（`build: .`），不存在可供固定的官方发行镜像；`redis`/`postgres`/`meilisearch` 标签固定，注释中的 `mcaptcha` 浮动。【官方】
+-- 近期破坏性变更集中在 **2026.7.0**（基础镜像跃迁、Node 最低版本、SSE4.2、sensitive-detector 外置、YAML 解析更严格、客户端设置迁移）；**2026.9.0 是含 7 个 GHSA 的安全版本**，且未重述上一版的要求。【官方】
+-- 三类内容必须分清：【官方】有出处，【推断】三则无官方来源，【过时】两则（Node pin、Redis 密码条目）只能按历史读。【官方 / 推断 / 过时】
+-
+-#### 结语：留两条线盯住
+-
+-走到这里，你已经能把实例从零部署起来、也知道怎么安全地升级和维护它。但有两件事本篇给不出确定答案，建议你后续自行跟踪：
+-
+-1. **`sensitive-detector` 的部署方式与资源占用**——本期只确认了「未配置则不检测」，它自己怎么部署、要吃多少资源，尚无一手资料。
+-2. **当前版本容器的实际 UID/GID，以及 v13 卷权限缺陷是否已在下游修复**——这直接决定 NAS 上 `./files`、`./db`、`./redis` 三个挂载目录应归谁所有。
+-
+-盯住这两条，你的自建实例就能从「跑起来」稳稳走到「长期跑下去」。
+-
+----
+-
+-## 参考来源
+-
+-> 说明：六章正文的脚注定义统一汇总于此，按章节分组；正文中的 `[^cN-x]` 可到对应章节组检索。脚注 ID 带有章节前缀（`c1-` … `c6-`），跨章不会冲突。
+->
+-> 下列定义中若出现 `S01`、`S10b` 这类简写代号，对应关系见下表：
+-
+-| 代号 | 来源 |
+-| --- | --- |
+-| S01 | [Building Misskey using Docker Compose — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/) |
+-| S02 | [Installation resources 索引 — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/install/resources/) |
+-| S03 | [Nginx configuration — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/install/resources/nginx/) |
+-| S04 | [Troubleshooting Manual Installation — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/install/resources/troubleshooting/) |
+-| S05 | [Note search — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/features/search/) |
+-| S06 | [Detailed guide to installing Misskey on Ubuntu — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/install/guides/ubuntu-manual/) |
+-| S07 | [compose_example.yml — misskey-dev/misskey](https://github.com/misskey-dev/misskey/blob/master/compose_example.yml) |
+-| S08 | [.config/docker_example.yml — misskey-dev/misskey](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.yml) |
+-| S09 | [.config/docker_example.env — misskey-dev/misskey](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.env) |
+-| S10a | [Release 2026.9.0 — misskey-dev/misskey](https://github.com/misskey-dev/misskey/releases/tag/2026.9.0) |
+-| S10b | [Release 2026.7.0 — misskey-dev/misskey](https://github.com/misskey-dev/misskey/releases/tag/2026.7.0) |
+-| S11 | [Issue #9613 — misskey-dev/misskey](https://github.com/misskey-dev/misskey/issues/9613) |
+-| S12 | [Discussion #9254 Changing Instance Domain — misskey-dev/misskey](https://github.com/misskey-dev/misskey/discussions/9254) |
+-
+-### 第一章来源
+-
+-[^c1-1]: [Building Misskey using Docker Compose — Misskey Hub](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)
+-[^c1-2]: [compose_example.yml — misskey-dev/misskey](https://github.com/misskey-dev/misskey/blob/master/compose_example.yml)
+-[^c1-3]: [.config/docker_example.env — misskey-dev/misskey](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.env)
+-
+-### 第二章来源
+-
+-[^c2-1]: [compose_example.yml — misskey-dev/misskey](https://github.com/misskey-dev/misskey/blob/master/compose_example.yml)
+-[^c2-2]: [Issue #9613 容器内已上传文件无法访问 — misskey-dev/misskey](https://github.com/misskey-dev/misskey/issues/9613)（2023-01-16 开、同日关闭）
+-
+-### 第三章来源
+-
+-[^c3-1]: [.config/docker_example.yml（Misskey 官方仓库示例配置文件）](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.yml)
+-[^c3-2]: [Building Misskey using Docker Compose（Misskey Hub 官方容器部署指南）](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)
+-[^c3-3]: [Troubleshooting Manual Installation（Misskey Hub 官方排错页）](https://misskey-hub.net/en/docs/for-admin/install/resources/troubleshooting/)
+-[^c3-4]: [Detailed guide to installing Misskey on Ubuntu（Misskey Hub 官方 Ubuntu 安装指南）](https://misskey-hub.net/en/docs/for-admin/install/guides/ubuntu-manual/)
+-[^c3-5]: [Discussion #9254 Changing Instance Domain（Misskey 官方仓库讨论）](https://github.com/misskey-dev/misskey/discussions/9254)
+-
+-### 第四章来源
+-
+-[^c4-1]: Misskey 仓库示例文件 [.config/docker_example.env](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.env)。
+-[^c4-2]: 官方指南要求「编辑 `default.yml` 和 `docker.env`（as per the description）」：[Building Misskey using Docker Compose](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)；`POSTGRES_PASSWORD` 即该文件中需替换的占位口令，见 S09。
+-[^c4-3]: Misskey 仓库示例文件 [.config/docker_example.yml](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.yml) 的 `db.user` / `db.pass`。
+-[^c4-4]: Misskey 仓库示例文件 [compose_example.yml](https://github.com/misskey-dev/misskey/blob/master/compose_example.yml)。
+-
+-### 第五章来源
+-
+-[^c5-1]: [Building Misskey using Docker Compose](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)（缓存：`sources/S01_docker-guide.md`）
+-[^c5-2]: [Detailed guide to installing Misskey on Ubuntu](https://misskey-hub.net/en/docs/for-admin/install/guides/ubuntu-manual/)（缓存：`sources/S06_ubuntu-manual.md`）
+-[^c5-3]: [Troubleshooting Manual Installation](https://misskey-hub.net/en/docs/for-admin/install/resources/troubleshooting/)（页面标注 2018-10-07 撰写、2021-12-20 最后更新；缓存：`sources/S04_troubleshooting.md`）
+-[^c5-4]: [Release 2026.7.0](https://github.com/misskey-dev/misskey/releases/tag/2026.7.0)（缓存：`sources/S10b_release_2026.7.0.md`）
+-[^c5-5]: [compose_example.yml](https://github.com/misskey-dev/misskey/blob/master/compose_example.yml)（缓存：`sources/S07_compose_example.yml.md`）
+-[^c5-8]: [.config/docker_example.yml](https://github.com/misskey-dev/misskey/blob/master/.config/docker_example.yml)（缓存：`sources/S08_docker_example.yml.md`）
+-[^c5-9]: [Installation resources 索引](https://misskey-hub.net/en/docs/for-admin/install/resources/)（其中指向单独的 Scaling Misskey 文章；缓存：`sources/S02_install-resources.md`）
+-
+-### 第六章来源
+-
+-[^c6-1]: S01「Updating Misskey」：When updating, be sure to check the release notes and review any changes and whether additional steps are required (usually none) in advance.
+-[^c6-2]: S01「Updating Misskey」：流程含 `git stash` 与 `git stash pop`，用于保留本地配置改动。
+-[^c6-3]: S01「Updating Misskey」原文末行印作 `sudo docker compose stop sudo docker compose up -d`，两条命令粘连、无分隔符。
+-[^c6-4]: S01 更新流程中未出现 `pnpm run init`，初始化仅见于「Build & Initialize」一节。
+-[^c6-5]: S01 更新章节除「usually none」外，未给出任何显式数据库迁移命令。
+-[^c6-6]: S01「Updating Misskey」：It may take time depending on the update content and the size of the database.
+-[^c6-7]: S07 `compose_example.yml` 中 `redis:7-alpine`、`postgres:18-alpine`、`getmeili/meilisearch:v1.3.4`、`mcaptcha/mcaptcha:latest`、`mcaptcha/cache:latest`。
+-[^c6-8]: S07 `web` 服务使用 `build: .` 本地构建，非 registry 拉取。
+-[^c6-9]: S01 仅提供 `build: .` 本地构建路径，未给出 registry 预构建镜像与版本固定策略。
+-[^c6-10]: S02「How to push to Docker Hub using GitHub Actions」：示例见原仓库 `/.github/workflows/docker.yml`。
+-[^c6-11]: S10b（2026.7.0）、S10a（2026.9.0）发布说明。
+-[^c6-12]: S10b：Docker Image の Node.js を 26.4.0 に、Debian を trixie (v13) に更新。
+-[^c6-13]: S10b：最低動作バージョンを 22.22.2 / 24.17.0 / 26.4.0 に引き上げ；v22 は今後サポート終了予定。
+-[^c6-14]: S10b：SSE4.2 命令セットをサポートしていない x86_64 CPU では Misskey が正しく動作しなくなります；ARM64 など x86_64 ではない環境では影響なし。
+-[^c6-15]: S10b：センシティブメディアの判定が外部サービス sensitive-detector への HTTP 呼び出し方式に変更。
+-[^c6-16]: S10b：画像の正規化・動画フレームの抽出・しきい値判定・集約は引き続き本体側で実施。
+-[^c6-17]: S10b：接続先が未設定の場合、センシティブ判定は行われません (すべて非センシティブ扱い)。
+-[^c6-18]: S10b：YAML パーサーをアップデートし、より厳格なチェックが行われるように；起動時に config の読み取りで構文エラーが発生する可能性。
+-[^c6-19]: S10b：例えば `allowPrivateNetworks` を 2026.6.0 までの `example.yml` の構文を元に記述している場合は、配列の閉じ括弧のインデントを上げるか、リスト表示に書き換える必要があります。
+-[^c6-20]: S10b：2025.4.0 以前の設定情報の移行処理が削除；2025.4.0 から直接 2026.6.0 以上にアップデートする場合は設定が移行されません…移行したい場合は一度 2026.5.1 を経由してください。
+-[^c6-21]: S10a：今回のアップデートでは重大な脆弱性を修正しています。可及的速やかにアップデートしてください；含 7 个 GHSA 公告（GHSA-rrm8-pwmf-gxm3、GHSA-5c3q-jmv3-r6fx、GHSA-vwfw-pgg7-5hg6、GHSA-xc6c-m4f7-jcc9、GHSA-jx9q-24fh-4fxw、GHSA-h3mq-w9gq-6mwm、GHSA-g3ph-65m3-x625）。
+-[^c6-22]: S10a 全文未见对 2026.7.0 SSE4.2 / Node / sensitive-detector 要求的重述或修订。
+-[^c6-23]: S01 前提条件：Make sure Docker and Docker Compose are installed on your system（未给最低版本）。
+-[^c6-24]: S06 安装命令 `NODE_MAJOR=20`，同页验证文字称输出类似 `v22.x.x` 则安装成功——页面内部矛盾。
+-[^c6-25]: S04「Cannot connect to redis」：Misskey versions prior to 11.20.2 cannot resolve redis passwords（页面标注 2018-10-07 撰写、2021-12-20 最后更新）。
+-[^c6-26]: S02「Nginx configuration」：We recommend using nginx as a reverse proxy and operating the Misskey server without exposing it directly to the Internet.
+-[^c6-27]: S02「CDN Configuration」：We strongly recommend using a CDN such as Cloudflare when publishing your Misskey server.
+-[^c6-28]: S06「Check Router Settings」：If you are hosting on a home server, make sure your router allows inbound connections on ports 80 and 443.
+-[^c6-29]: S06「FFmpeg」：FFmpeg is used for processing video and audio；S04「ImageMagick related」：ImageMagick is not required!
+-[^c6-30]: S02「Notes on Forking and Customizing Misskey」：The GNU Affero General Public License v3.0 (AGPL-3.0), adopted by Misskey, mandates the disclosure of any modifications made to the Misskey source code.
++像搬家时先认清书放在哪：固定 Web 入口和持久化目录，再验证重建容器后书架、配置仍在。历史笔记记录了容器目录、端口和扩展管理；实际值以正在使用的镜像为准，不从旧教程安装来路不明的扩展。优先用自己有权访问的资料做测试。
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/如何搭建漫画库.md
++++ merge_draft.md
+@@ -1,309 +1,28 @@
+ ---
+-title: 如何搭建漫画库（Suwayomi）
+-tags:
+-  - Docker
+-  - Suwayomi
+-  - 漫画
+-  - 自托管
+-  - 实战笔记
+-created: 2026-02-09
+-updated: 2026-10-06
+-status: 进行中
++title: "Docker 自托管案例"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-我们使用的是 Suwayomi 这个工具。
++# Docker 自托管案例
+ 
+-> [!info] 相关文档
+-> - [[Docker MOC]] - Docker 知识索引
+-> - [[github文件直链方式]] - GitHub raw 链接说明
++这三件事都用到 Docker，却不该套用同一份配置：**GHCR 是放镜像的仓库，Misskey 是多服务应用，Suwayomi 是漫画书架服务**。先选目标，再看各自需要备份什么。
+ 
+-# 1. 使用 Docker 进行搭建
++## 推送镜像到 GHCR
+ 
+-> [!summary] 一句话看懂
+-> Suwayomi 是一个**自托管的漫画阅读服务器**：你用 Docker 把它跑在自己的电脑或 NAS 上，它开一个网页界面，你就能在浏览器里搜漫画、看漫画、下载漫画。
+-> 它自己**不含任何漫画内容**，漫画要靠「扩展库」去各个漫画网站现抓——所以**这一章只负责把它跑起来**，跑起来后里面是空的，这是正常的，加漫画在第 2 章。
+->
+-> 全程 3 步：**建目录 → 写一份 compose → 一条命令启动**。
++GHCR 是 GitHub 的容器镜像仓库；GitHub 的 Raw 链接是普通文件内容，不是镜像地址。用 Raw 链接引用配置快照时，固定到具体提交比指向会变的分支更便于复现。
+ 
+-## 1.1 动手前的两个前提
++- 在 GitHub Actions 内使用 `GITHUB_TOKEN` 时检查工作流的 `packages: write`，以及运行仓库是否有权写目标包（已有包尤其要核对关联或 Actions 访问设置）。
++- 本地登录与 Actions 令牌是两套场景。用正确的仓库命名空间和官方文档规定的认证方式；不要把令牌写进仓库、命令历史或 Compose 文件。
++- [GitHub Container registry 文档](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+ 
+-1. 电脑上已经装好 **Docker** 和 **Docker Compose**。
+-   - Linux / Windows 安装见 [[Linux-Docker与DockerCompose安装指南-国内网络版]]、[[Windows-DockerDesktop安装指南-国内网络版]]。
+-2. 能拉到 `ghcr.io` 上的镜像。国内网络这一步**最容易卡住**，先看 1.7 的坑，别等到一半才发现拉不动。
++## 部署和维护 Misskey
+ 
+-## 1.2 先认识 2 条「固定管路」
++Misskey 是可联邦互通的社交服务。按所选版本拿其配套的 Compose 与应用模板，不混用不同提交的配置；区分 Web 应用、数据库、缓存和进站代理。部署前确定对外域名；升级前备份数据库、配置和媒体数据，并用同版本的文档核对迁移路径。[Misskey Docker Compose 指南](https://misskey-hub.net/en/docs/for-admin/install/guides/docker/)
+ 
+-Suwayomi 的 docker 镜像里，有几个位置是**作者定死的**，你只能改左边、改不了右边。先看懂这张图，后面就不会写错：
++## 部署漫画书架 Suwayomi
+ 
+-```text
+-你这边（宿主机 / NAS）         容器内部（suwayomi）
+-./data    ──── 挂载 ────►   /home/suwayomi/.local/share/Tachidesk
+-                              ├─ 配置 / 数据库 / 书架
+-                              └─ downloads/   ← 下载的漫画也在这里面
+-4567（可改） ──── 端口 ────►   4567（网页界面）
+-```
+-
+-| 位置 | 写法示例 | 谁说了算 | 能不能改 | 改错的后果 |
+-| --- | --- | --- | --- | --- |
+-| 宿主机路径（冒号左边） | `./data` | 你 | 随便改，指向你自己的目录 | 指向空目录 → 换容器后配置全丢 |
+-| 容器内路径（冒号右边） | `/home/suwayomi/.local/share/Tachidesk` | 镜像作者 | **不可改** | 改了就找不到数据，等于没挂 |
+-| 宿主机端口（`-p` 左边） | `4567` | 你 | 可改，端口冲突就换 | 记错端口 → 浏览器打不开 |
+-| 容器内端口（`-p` 右边） | `4567` | 镜像作者 | **不可改** | 改了就连不上服务 |
+-
+-> [!tip] 大白话
+-> 把容器想象成一套**随时能拆掉重盖的样板房**，`./data` 是你给它租的**储物间**。程序本身（容器）拆了不要紧——账号、书架、下载的漫画都在储物间里，重新盖上房接着用。但你要是把 `./data` 删了，等于把储物间清空，再启动就是一个全新的空 Suwayomi。
+-
+-## 1.3 第 1 步：建目录
+-
+-```bash
+-mkdir -p ~/suwayomi/data
+-cd ~/suwayomi
+-```
+-
+-- `~/suwayomi`：整个项目放这里，随便换路径。
+-- `data/`：对应上面的「储物间」，后面容器会自动在里面建 `downloads` 子目录。
+-
+-## 1.4 第 2 步：写 docker-compose.yml
+-
+-在 `~/suwayomi` 里新建一个 `docker-compose.yml`，内容如下：
+-
+-```yaml
+-services:
+-  suwayomi:
+-    image: ghcr.io/suwayomi/suwayomi-server:preview
+-    container_name: suwayomi
+-    user: 1000:1000
+-    environment:
+-      - TZ=Asia/Shanghai
+-      # 下面两条配合文件末尾的 flaresolverr 服务使用；不用它就把这两条一起删掉
+-      - FLARESOLVERR_ENABLED=true
+-      - FLARESOLVERR_URL=http://flaresolverr:8191
+-    volumes:
+-      - ./data:/home/suwayomi/.local/share/Tachidesk
+-    ports:
+-      - "4567:4567"
+-    restart: unless-stopped
+-
+-  # 可选的反爬服务：让带 Cloudflare 验证的网站也能被正常抓取。
+-  # 不需要就整段删掉，并把上面两条 FLARESOLVERR_* 也删掉。
+-  flaresolverr:
+-    image: ghcr.io/thephaseless/byparr:latest
+-    container_name: flaresolverr
+-    environment:
+-      - TZ=Asia/Shanghai
+-    restart: unless-stopped
+-```
+-
+-每一行是什么意思：
+-
+-| 这一行 | 作用 | 要改吗 |
+-| --- | --- | --- |
+-| `image: ...:stable` | 用官方**稳定版**镜像 | 不用改。想要最新界面 / 功能可换 `:preview` |
+-| `container_name: suwayomi` | 给容器起固定名字，方便 `docker logs suwayomi` | 可改可不改 |
+-| `user: 1000:1000` | 指定容器以 UID / GID `1000` 运行（镜像默认也是它，写明便于排查权限） | 一般不改 |
+-| `TZ=Asia/Shanghai` | 时区，影响日志时间和自动更新 | 建议保留 |
+-| `FLARESOLVERR_*` | 启用反爬服务，配合末尾的 `flaresolverr` | 不用反爬就删 |
+-| `./data:.../Tachidesk` | 把数据存到当前目录的 `data` 文件夹 | 想换位置就改左边 |
+-| `"4567:4567"` | 左边是你访问用的端口 | 端口被占用就改左边，如 `"8080:4567"` |
+-| `restart: unless-stopped` | 开机 / 崩溃后自动拉起 | 官方示例是 `on-failure:3`，见下方说明 |
+-
+-> [!tip] 两处和官方示例不同，都是有意为之
+-> - **`restart: unless-stopped`**：官方 compose 用的是 `on-failure:3`，意思是「只在失败时最多重启 3 次」，而且**重启机器后不会自动拉起**。自建服务一般希望重启机器后自动恢复，所以用 `unless-stopped`。想完全照官方就换回去。
+-> - **`:stable` 还是 `:preview`**：官方仓库 master 上的示例用的是 `:preview`（预览版，更早用上新界面和新扩展 API）。稳定优先就用 `:stable`。
+->
+-> 另外，`flaresolverr` 这一整段在官方 compose 里是默认存在的（官方用 `ghcr.io/thephaseless/byparr:latest` 这个镜像，与 FlareSolverr 接口兼容）。不需要它可以整段删掉。
+-
+-**注意：为 FlareSolverr 容器配置代理（最推荐）**
+-
+-因为该服务依赖从 GitHub / 外网拉取指纹和 GeoIP 数据，必须给该容器提供通畅的外网环境。
+-
+-在 Docker Compose 或容器环境变量中，为 FlareSolverr 增加代理配置（假设你的代理服务在局域网内运行，如 Clash/v2ray 在 `192.168.1.x:7890`）：
+-
+-## 1.5 第 3 步：启动
+-
+-```bash
+-docker compose up -d
+-```
+-
+-第一次会从网上下载镜像，耐心等一会儿。看到类似下面的输出就算成功：
+-
+-```text
+-Container suwayomi  Started
+-```
+-
+-## 1.6 验证：能打开网页就搭好了
+-
+-浏览器打开：
+-
+-```http
+-http://localhost:4567
+-```
+-
+-如果装在 NAS 或别的服务器上，把 `localhost` 换成那台机器的 IP，例如 `http://192.168.1.10:4567`。
+-
+-想确认运行状态：
+-
+-```bash
+-docker compose ps          # 看容器是不是 Up
+-docker compose logs -f suwayomi   # 实时看日志，Ctrl+C 退出
+-```
+-
+-> [!success] 判断标准
+-> 能看到 Suwayomi 的网页界面 = 搭建完成。
+-> **此时里面没有漫画是正常的**——Suwayomi 只是个「阅读器」，书得靠扩展库去抓，见第 2 章。
+-
+-## 1.7 常见的 5 个坑
+-
+-> [!warning] 坑 1：国内网络拉不动 `ghcr.io` 镜像
+-> 报错多为超时 / `connection refused`。两个办法：给 Docker 配镜像加速器（见 [[DockerDesktop镜像加速器配置]]），或让 Docker 走代理（见 [[docker进行代理]]）。
+-
+-> [!warning] 坑 2：目录权限报错（Permission denied）
+-> 容器以 UID / GID `1000`、名为 `suwayomi` 的用户运行，它会去写 `./data`。日志里出现 `Permission denied` 时，把目录交给这个用户：
+-> ```bash
+-> sudo chown -R 1000:1000 ~/suwayomi/data
+-> ```
+-> 原理见 [[docker里的GID和UID]]。
+-
+-> [!warning] 坑 3：端口被占用
+-> 报错 `port is already allocated` → 改 compose 里**左边**的端口，比如 `"4568:4567"`，再跑一次 `docker compose up -d`。
+-
+-> [!warning] 坑 4：改了配置没生效
+-> 容器启动时传的环境变量会**覆盖**网页界面里的设置。所以要么全在 compose 里配，要么全在网页里配，别两边打架。
+-
+-> [!warning] 坑 5：删了 `flaresolverr` 服务，日志却一直报错
+-> 如果删掉了末尾的 `flaresolverr` 段，却忘了删上面那两条 `FLARESOLVERR_*`，Suwayomi 会一直连不上那个地址。两处要**一起删**（或一起留）。
+-
+-> [!tip] 官方文档
+-> 本章只覆盖「能跑起来」的最小配置。认证登录、换数据库、自动备份等完整参数见官方仓库：
+-> ```http
+-> https://github.com/Suwayomi/Suwayomi-Server-docker
+-> ```
+-
+-但是我们搭建后是没有漫画的。
+-
+-# 2. 添加漫画扩展库
+-
+-> [!summary] 一句话看懂
+-> 第 1 章搭好的 Suwayomi 只是个**空书架**——它自己一页漫画都没有。漫画要靠「扩展」去各个漫画网站现抓。
+-> 本章 3 步：**加扩展库 → 装扩展 → 去图源搜漫画**。
+-
+-## 2.1 先分清 3 个词：扩展库 / 扩展 / 图源
+-
+-把 Suwayomi 想象成一个**刚开业、还没进货的书店**：
+-
+-- **扩展库** = 书店的**进货名录**：一份清单，告诉你市面上有哪些货源。你把它整个加进来，Suwayomi 才知道去哪儿找书。
+-- **扩展** = 名录里的**某一个货源**：比如「拷贝漫画」就是一个扩展，对应一个漫画网站。
+-- **图源** = 扩展装好后，在「浏览」里出现的**可搜索入口**：点进去才能搜书、加书架。
+-
+-| 名词 | 英文 | 到底是什么 | 在哪操作 |
+-| --- | --- | --- | --- |
+-| 扩展库 | Extension repository / store | 一份货源清单（一个链接，指向一个 `json` 文件） | 设置 → 浏览 → 扩展库 |
+-| 扩展 | Extension | 针对某个漫画网站的抓取插件（本质上是个 apk） | 浏览 → 扩展 |
+-| 图源 | Source | 装好扩展后出现的、可搜索的入口 | 浏览 → 图源 |
+-
+-> [!note] 为什么第 1 章搭完里面是空的
+-> Suwayomi 已经**不再自带任何扩展**，必须你自己加扩展库。所以「搭好了但一本漫画都没有」不是搭错了，是本来就这样。
+-
+-## 2.2 第 1 步：添加扩展库
+-
+-打开 Suwayomi 网页界面，走这条路径：
+-
+-```text
+-设置 → 浏览 → 扩展库
+-```
+-
+-> [!note] 名字的小差异
+-> 这一项在界面上叫「扩展库」；较新版本可能显示为「扩展商店 / Extension stores」。位置和用法一样，指的是同一处。
+-
+-点「添加（+）」，把下面的地址粘进去，保存。
+-
+-![](assets/如何搭建漫画库/file-20260209175749354.png)
+-
+-常用的扩展库地址（两个都加，覆盖面最广）：
+-
+-| 扩展库 | 地址 | 里面有什么 |
+-| --- | --- | --- |
+-| Keiyoushi（社区主库） | `https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json` | 扩展数量最多、最全，以英文/多语源为主 |
+-| LittleSurvival（中文源） | `https://raw.githubusercontent.com/LittleSurvival/copymanga-copy20/repo/index.min.json` | 中文资源：拷贝漫画、漫蛙、包子漫画等 |
+-
+-这两个地址对应的仓库（想看详情点这里）：
+-
+-```http
+-https://github.com/keiyoushi/extensions
+-```
+-```http
+-https://github.com/LittleSurvival/copymanga-copy20
+-```
+-
+-### 这个链接为什么长这样
+-
+-`index.min.json` 就是那份「货源清单」本身——一个普通的文本文件，里面列着这个仓库里有哪些扩展、每个扩展的下载地址。它放在 GitHub 上，上面那种 `raw.githubusercontent.com` 的链接就是**直接下载这个文件**的直链。含义可以看 [[github文件直链方式]]。
+-
+-拆开看，每一段都有意义：
+-
+-```text
+-https://raw.githubusercontent.com/LittleSurvival/copymanga-copy20/repo/index.min.json
+-└──────── raw 直链 ────────┘└── 用户名 ──┘└──── 仓库名 ────┘└分支┘└── 清单文件 ──┘
+-```
+-
+-> [!tip] 在线加库失败怎么办
+-> 如果加完扩展库、刷新后列表还是空的，可以改成**手动安装**：去扩展站 `https://keiyoushi.github.io/extensions/` 下载对应的 `.apk`，再到「浏览 → 扩展」页面右上角点「+」本地安装。
+-
+-## 2.3 第 2 步：安装扩展
+-
+-1. 扩展库加好后，切到 **浏览 → 扩展**。
+-2. 点一下**刷新**，会列出扩展库里的全部扩展。
+-3. 找到想要的（比如「拷贝漫画」），点**安装**。
+-
+-> [!warning] 扩展列表是空的？九成是语言过滤
+-> Suwayomi 默认只显示 **English** 和 **Local** 两类语言的源，中文扩展会被直接藏起来。
+-> 解决：在**扩展 / 图源页面**的**筛选（漏斗图标）**里，把语言改成「全部 / All」，或者手动勾上中文，扩展才会冒出来。
+-> 注意：「All」和「Other」是**语言分类**，不是通配符，得自己主动选。
+-
+-## 2.4 第 3 步：去图源里搜漫画
+-
+-扩展装好后，**浏览 → 图源** 里就会出现对应的入口。点进去即可搜漫画、加入书架、在线阅读和下载。
+-
+-> [!tip] 两个搜索框别搞混
+-> - **浏览 → 图源**：搜**网上的新漫画**。想找新书来这儿。
+-> - **书架**里的搜索框：只搜**你已经收藏**的漫画。
+->
+-> 在书架上搜不到新书是正常的，不是坏了。
+-
+-## 2.5 常见坑
+-
+-> [!warning] 坑 1：扩展列表 / 图源列表一直是空的
+-> 按顺序排查：① 扩展库地址有没有加对、加完有没有刷新；② **语言过滤**是不是只勾了 English（见 2.3）；③ 服务器能不能访问 GitHub（国内网络常见，见第 1 章的镜像 / 代理）；④ 重启一下容器 `docker compose restart suwayomi` 再刷新。
+-
+-> [!warning] 坑 2：扩展装上了，图源里却找不到
+-> 多半还是**语言过滤**——扩展列表和图源列表的筛选是**各自独立**的，两边都要放开语言才会显示。
+-
+-> [!warning] 坑 3：某个扩展装不上
+-> 个别扩展会失效或下架。可以在扩展页用「+」**本地安装 apk** 兜底，或换一个同类扩展。
+-
+-> [!tip] 下载的漫画在哪
+-> 就在第 1 章映射的 `./data` 里面（容器内路径为 `/home/suwayomi/.local/share/Tachidesk/downloads`）。想存成 CBZ 压缩包，可以设 `DOWNLOAD_AS_CBZ=true`。
+-
+-> [!danger] 安全提醒
+-> Suwayomi 本身不提供任何漫画资源，所有内容都来自第三方扩展。扩展库和扩展都是第三方维护的，能不能用、安不安全，需要自己判断。
+-
+-## 2.6 可选：用环境变量固化扩展库（进阶，新手可跳过）
+-
+-第 1 章提过：**容器启动时传的环境变量会覆盖网页界面里的设置**。所以你也可以把扩展库直接写进 `docker-compose.yml`，这样重建容器后扩展库自动带上，不用再手动加：
+-
+-```yaml
+-    environment:
+-      - TZ=Asia/Shanghai
+-      - EXTENSION_STORES=["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json","https://raw.githubusercontent.com/LittleSurvival/copymanga-copy20/repo/index.min.json"]
+-```
+-
+-改完执行 `docker compose up -d` 重建容器即可生效。注意两点：
+-
+-- 变量名就是官方 README 里的 **`EXTENSION_STORES`**（旧版 / 老教程里可能写作 `EXTENSION_REPOS`，新版会把旧的自动迁移）。
+-- 一旦用环境变量写死，之后在网页里改扩展库就不会生效了——两边二选一。
+-
+-# 3. android安装包
+-用下面的链接找：
+-```
+-https://github.com/Suwayomi/Tachidesk-Sorayomi
+-```
++像搬家时先认清书放在哪：固定 Web 入口和持久化目录，再验证重建容器后书架、配置仍在。历史笔记记录了容器目录、端口和扩展管理；实际值以正在使用的镜像为准，不从旧教程安装来路不明的扩展。优先用自己有权访问的资料做测试。

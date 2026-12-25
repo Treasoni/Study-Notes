@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/04_手动配置国内源.md",
+      "action": "merge",
+      "unique": "留三层下载的判断方法；不复制修改宿主内部文件的步骤"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/05_HAOS-CN极速版.md",
+      "action": "merge",
+      "unique": "留第三方发行信任、来源条件、可回退要求，过期版本只作历史"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/06_双路线对比与选型建议.md",
+      "action": "merge",
+      "unique": "将双路线争论收成官方默认、社区仅隔离评估和有恢复预案"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/05_HASupervised详解.md",
+      "action": "merge",
+      "unique": "保留安装历史和退役依据，不再推荐 Supervised"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/07_迁移路径与操作.md",
+      "action": "merge",
+      "unique": "保留备份、跨环境依赖重查和避免双实例重复执行"
+    }
+  ],
+  "conflicts": "旧文社区镜像及镜像地址不当作官方路径；无法保证速度、版本、兼容性。",
+  "risks": [
+    "版本或参数差异待核实：0.5%、0.95%、1.5 分钟、10 秒、120 秒、1ms、2.5%、3.3%、30 秒、500ms、50ms、V2",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "groups": [
+    {
+      "id": "fa3046b79ae7062e",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：2 分钟、90%、v4、v6",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    }
+  ],
+  "next": null
+}
+

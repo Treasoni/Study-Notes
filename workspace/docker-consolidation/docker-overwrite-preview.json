@@ -1,0 +1,64 @@
+[
+  {
+    "draft": "workspace/docker-consolidation/output/00 Docker 精简导航.md",
+    "target": "docker/Docker MOC.md",
+    "sha256": "7ea26496004f5c326b258e828b5e9fdd5854ca1cf88a76de968ca21d74c204b7",
+    "review": "dc3a651c72bc610fcc2502fbc7fa0e5aeb94f817d5922bf13224a4910d3ca000",
+    "baseline": "workspace/docker-consolidation/docker-moc-before-publish.md",
+    "replace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/01 Docker Compose 安装与运维.md",
+    "target": "docker/01 Docker Compose 安装与运维.md",
+    "sha256": "2bf18c686e7e444597b7bff2b67367f3a602a16e33938d6b265258750b4e3162",
+    "review": "34b0132e5baaf8ea570caf93407304e8dc3607e8381cdd063ab3abb9fdddc2e2"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/02 Docker 镜像拉取排错.md",
+    "target": "docker/02 Docker 镜像拉取排错.md",
+    "sha256": "c78a9aa725eeff4613be7e0bdbafc12f23a6944c235d03bac8c37ff8d6b2fd29",
+    "review": "4b4ab9c6ef9f679785ce61e4af6b8ce7727c388a268dfdb91a63730c526c0d79"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/03 Docker 网络与文件权限.md",
+    "target": "docker/03 Docker 网络与文件权限.md",
+    "sha256": "ae316e17395d721fa12bd29c9b3b191e56bdbba54576f1d8831faf36cb719893",
+    "review": "8fed391c52ffa48b7d8ce5098c7d0a312530a5111be4a67ccf6ffc693aa967bb"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/04 Docker 自托管案例.md",
+    "target": "docker/04 Docker 自托管案例.md",
+    "sha256": "25d08b8a88b1573cc1e410167c510d3acaeda577d2b09a6446e4aac7b280ac6a",
+    "review": "2df082fa20c27caf47f3db3bb1d98d4ffd43a2bf3776a513e7bef1243c033176"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/05 Music Tag Web 上手.md",
+    "target": "docker/05 Music Tag Web 上手.md",
+    "sha256": "42fb6b3fb5138b7ab1209fae95938308fa497fbb64b4e072b5461bdfdcff391b",
+    "review": "edebbcb4c6953a4c33605101051c52de2012005e339e068a5808a3d33e13f150"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/06 Music Tag Web 批处理.md",
+    "target": "docker/06 Music Tag Web 批处理.md",
+    "sha256": "5c3996760d1896ac84d3692de60506d31fe4fc5886296affeb9b1ab32efd686e",
+    "review": "4b367bcc8fff22d6e63881c562897ccbbe96abef0df969c9ac7e32a4456594a0"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/07 OpenList 和 WebDAV.md",
+    "target": "docker/07 OpenList 和 WebDAV.md",
+    "sha256": "becf81f27c0d47fc0b226436a06b10ce851f880f67110269657967da44ae0a6f",
+    "review": "5ce873e4fa0bdd4d73c6d9e87ca7f262c717aace6956aa9ff563c85ab912ff57"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/08 Rclone 挂载给 Docker.md",
+    "target": "docker/08 Rclone 挂载给 Docker.md",
+    "sha256": "0c9d839fc6db6455685f9eac7127def69caff764c39048a3afbac72e21d7e662",
+    "review": "60a1a8676f1bdaff035898ca576b0695d46ae9937775d069ba07ef55e87c569f"
+  },
+  {
+    "draft": "workspace/docker-consolidation/output/09 slskd 运维速览.md",
+    "target": "docker/09 slskd 运维速览.md",
+    "sha256": "90a27b8f6d5b43f44c40cfac24d4a2e436fe269616aa6b62da61c25cf39ba23c",
+    "review": "9fa15f57291dce55b9195a240cab359dd5a1528b01e6f43f01a3eb4725994209"
+  }
+]

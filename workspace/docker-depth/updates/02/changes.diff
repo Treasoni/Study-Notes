@@ -1,0 +1,28 @@
+--- docker/02 Docker 镜像拉取排错.md
++++ docker/02 Docker 镜像拉取排错.md · 增补稿
+@@ -23,6 +23,25 @@
+ 
+ ## 动手实践（可跳过）
+ 
++### 从报错中的域名往回查
++
++同样是 Docker Hub 镜像，可能在仓库域名、认证域名或层文件下载域名失败。不要先记忆“必改哪组 DNS”；抄下**实际报错中的域名**，再在引擎所在 Linux 主机检查该域名，而不是在你的客户端电脑检查另一个域名。如果有 Desktop、远程 context 或代理，中间每一层的网络都可能不同。
++
++### 识别两种看起来很像的“拉不下来”
++
++- 报 `x509`：优先核对系统时间、域名与证书是否匹配，是否经过组织代理。仅在确认来源可信并按组织流程授权后配置 CA，不关闭证书校验。
++- 报 `manifest unknown` 或 `no matching manifest`：前者优先核对镜像名和标签，后者核对仓库是否提供引擎平台对应的变体（如 arm64 对 amd64）。这是镜像内容兼容问题，换 DNS 往往无效。
++
+ 记下原镜像全名、实际报错域名和失败时间。一次只调整一个变量，重试同一条 `docker pull`；保留原配置以便恢复。不要为了绕过超时关闭 TLS 校验，也不要复制旧教程的镜像源地址或访问令牌。
+ 
++以下用 Docker Hub 仓库入口演示；其他镜像仓库换成实际域名：
++
++```bash
++getent ahosts registry-1.docker.io
++curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 5 https://registry-1.docker.io/v2/
++docker pull hello-world
++```
++
++第一条只检查 Linux 的名称解析；第二条若收到了 401，说明这个探测请求至少得到 HTTP 响应，不代表镜像鉴权通过；第三条才验证完整拉取链路。若最小镜像能拉、目标镜像不能，重点对比仓库、标签、平台和访问权限，不继续叠加代理配置。要恢复旧设置，先记录改动是通过 Desktop 界面、Engine 配置，还是系统服务环境完成的。
++
+ [Docker Hub 镜像](https://docs.docker.com/docker-hub/image-library/mirror/) · [Engine 代理](https://docs.docker.com/engine/daemon/proxy/) · [容器与构建的代理变量](https://docs.docker.com/engine/cli/proxy/)

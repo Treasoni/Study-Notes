@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/docker镜像拉取DNS解析超时排错.md",
+      "action": "merge",
+      "unique": "保留 systemd-resolved 与失效源导致错误的分诊线索，删去固定公共 DNS 建议。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/DockerDesktop镜像加速器配置.md",
+      "action": "merge",
+      "unique": "保留 Desktop 与原生 Engine 的配置界线；旧界面截图留历史。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/docker进行代理.md",
+      "action": "merge",
+      "unique": "保留容器代理和 localhost 陷阱；凭据和带值配置不带入。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/厚浪镜像HLmirror使用指南.md",
+      "action": "merge",
+      "unique": "保留前缀重写的机制；供应商地址、令牌与当时的可用性不转抄。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/镜像加速器vs代理-概念对比.md",
+      "action": "merge",
+      "unique": "保留镜像缓存、代理和使用场景的概念对照。"
+    }
+  ],
+  "conflicts": "不继承旧镜像站可用性或令牌传递的泛化结论；401 仅证明收到响应。",
+  "risks": [
+    "版本或参数差异待核实：1ms、v2、v2.6.1",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

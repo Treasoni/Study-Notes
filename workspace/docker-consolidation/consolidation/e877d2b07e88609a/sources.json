@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/GHCR 推送镜像权限配置.md",
+      "action": "merge",
+      "unique": "保留 GITHUB_TOKEN 的包写权限、包的仓库关联和本地认证分界。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/github文件直链方式.md",
+      "action": "merge",
+      "unique": "指出 Raw 文件与镜像两类 URL，保留提交固定提示。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/使用DockerCompose部署Misskey.md",
+      "action": "merge",
+      "unique": "保留多文件、反向代理、服务依赖与升级备份；完整命令留原文。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/如何搭建漫画库.md",
+      "action": "merge",
+      "unique": "保留 Web 入口与数据持久化要分开；历史扩展清单和截图留原件。"
+    }
+  ],
+  "conflicts": "Misskey 随所选版本核对模板；Suwayomi 未实机验证，不将旧镜像端口列作现行默认。",
+  "risks": [
+    "版本或参数差异待核实：5 秒、v1.3.4、v13、v2、v22、v24、v26、v3、v3.0、v4、v5、v6",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

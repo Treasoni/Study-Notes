@@ -1,0 +1,246 @@
+{
+  "retire": [
+    {
+      "path": "homeassistant/ai-smart-home-system/01_系统架构与部署选型.md",
+      "sha256": "1b18752c870e8264a8aa353c797c9362812939ddd905b772fd52441fc484484a"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/02_国内镜像链与Docker基础设施.md",
+      "sha256": "68806c327e8835c45eddad4642601c201e62d1ed0621760d265468d61122b6a1"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/03_一键部署install脚本与docker编排.md",
+      "sha256": "32f10a13ff752b494bf4b86003cece8c45bfe66e29f46d24807f1ca364523461"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/04_无头onboarding自动化.md",
+      "sha256": "6c65097b16ce63892f974bcfb99e2345e21058c78a68498f2bb1423ce3d677ac"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/05_跨品牌接入矩阵.md",
+      "sha256": "7ae54f6637065a30ef349d57a86821bc6c43aaa306a321f340ee116363ea2eba"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/06_AI智能体FastAPI与DeepSeek.md",
+      "sha256": "5e2c1d3971d391217b582c81ca4ce171c3e65fed9b1109cd45f177ffa242ab29"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/07_场景模板与自动化.md",
+      "sha256": "0d07e63ba32c73b564e902d077311c32d7b4094f87709af0e9ea014f8644f1c5"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/08_产品化复制与时效性风险.md",
+      "sha256": "fe06b813d294a17d37f698d5af70af61ea2aef70a3490473ac24ddb423a0857c"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/HAOS交付流程图.md",
+      "sha256": "cdf2a205312fbd88be78b0e7c1a098a6e9754a10e025ed2587c578ceec2cc39c"
+    },
+    {
+      "path": "homeassistant/ai-smart-home-system/系统架构图.md",
+      "sha256": "a156bb7efc1aca0e648b1059c37ce9ed0fc286a71f8ec321b35713e0542dabc4"
+    },
+    {
+      "path": "homeassistant/docker-ha/01_为什么是Docker版_部署架构与能力边界.md",
+      "sha256": "1fd5a1d8ad0cadfc84262cf1e6c588f92cf9a20a8b4e3cff9345170df403cc76"
+    },
+    {
+      "path": "homeassistant/docker-ha/02_快速起跑_docker-run部署与config目录结构.md",
+      "sha256": "e6898d13714a7cbc49127dfe16187a4cc6e16f97f03c385f3735519f920501af"
+    },
+    {
+      "path": "homeassistant/docker-ha/03_工程化部署_docker-compose完整配置与三大关键决策.md",
+      "sha256": "a08816d8c4ee45567bec01ee10c46468a4096607d3db9265894ed873b2f15843"
+    },
+    {
+      "path": "homeassistant/docker-ha/04_HACS安装_Docker三种路径与国内加速.md",
+      "sha256": "52d2d928fe25ab0d3fbfb86769df89d498369aef5b3abdbde0b80fc846084eea"
+    },
+    {
+      "path": "homeassistant/docker-ha/05_HACS首次配置与常用仓库实战.md",
+      "sha256": "62404609c578aeda9bffa059ff2d4a997ca304b2f1861bb048c25543e6639897"
+    },
+    {
+      "path": "homeassistant/docker-ha/06_国内稳定运行_版本锁定与镜像加速策略.md",
+      "sha256": "997b73e7bba289886998b1ef4f24604b3da048019a05efbd9037d25c0d405532"
+    },
+    {
+      "path": "homeassistant/docker-ha/07_更新回滚与备份_运维三件套.md",
+      "sha256": "2462f478c9582ebff2c366b01302eb3711657e24aecb940fd1d0ad6694ec9fb7"
+    },
+    {
+      "path": "homeassistant/docker-ha/08_Docker部署addon_把DockerHub变成你的AddonStore.md",
+      "sha256": "ecf6f5dab34b1a2281fc26afc738ea3dc8e74a6dce1f455a5c217c6eaf915f60"
+    },
+    {
+      "path": "homeassistant/docker-ha/09_addon通信网络架构与权限避坑.md",
+      "sha256": "514217e54dd84387ee72418e8cf4cad870608c96b4b27035ef42c15b6ca72e8e"
+    },
+    {
+      "path": "homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南.md",
+      "sha256": "84a859c454afb85ef85f56026ac18bf0b94a04e1f7ed9f89e81aee55e74e5f9c"
+    },
+    {
+      "path": "homeassistant/docker-ha/update_plan.md",
+      "sha256": "a62557fbb27d6afb9fc6f6ace44196c76c483fec0865e869bcee0c174187ea50"
+    },
+    {
+      "path": "homeassistant/docker-ha/update_report.md",
+      "sha256": "71e4e2b4331a377d3fd5830566f6c76105c341bbde2efd34344e55c2325e3ec5"
+    },
+    {
+      "path": "homeassistant/ha-command/01_认识 ha 命令.md",
+      "sha256": "757921f5b07d85e9b2649b49c9868799088b58bd1f86c922e639748d02049058"
+    },
+    {
+      "path": "homeassistant/ha-command/02_核心命令组实战.md",
+      "sha256": "1f4a63cbdbc3a1bb50cbcd513e315ec1f47460472b2b8e956f5af3633f02ebfe"
+    },
+    {
+      "path": "homeassistant/ha-command/03_系统级命令组.md",
+      "sha256": "d041b3c864c59c3d4c72dc835a758fa06811200d3ed4ac282120a2b89deaf73a"
+    },
+    {
+      "path": "homeassistant/ha-command/04_诊断命令组.md",
+      "sha256": "a3a2f21437a5fc7e20e02b9df4f0ac53c66c88cde04e1409906c3fd285f50526"
+    },
+    {
+      "path": "homeassistant/ha-command/05_备份与恢复.md",
+      "sha256": "88573ee6dd67cd795976f0cdb5e2a38e9cc74b7b2d1c843e354b290362b452e8"
+    },
+    {
+      "path": "homeassistant/ha-command/06_升级与运维流程.md",
+      "sha256": "f579d0415971791dbbd85a278adc99b707e8b29ac1f543f3d05a26d87b53da3d"
+    },
+    {
+      "path": "homeassistant/ha-command/07_常见坑与排障.md",
+      "sha256": "36cca82a46a46d27d5104b090785bb2df5b527f34504f7e6c9da9356b09cb135"
+    },
+    {
+      "path": "homeassistant/ha-command/08_完整速查表.md",
+      "sha256": "4650788d70a9aa006f869365f5594e3f7c4131cf9c19028389f9331f10462bd2"
+    },
+    {
+      "path": "homeassistant/ha-integration/01_认识HomeAssistant自定义集成.md",
+      "sha256": "b81dd279d68d2fe4ed80a05abd0dc64d8521fa15c874701d3b3f4aa394293b4f"
+    },
+    {
+      "path": "homeassistant/ha-integration/02_开发环境搭建.md",
+      "sha256": "e555d3961e843109f3895f5b95ac0c070619908840fe9b56072b646492e34d55"
+    },
+    {
+      "path": "homeassistant/ha-integration/03_集成骨架与manifest.md",
+      "sha256": "39e7fd40fa97a15af1bab54d8215478d33198dac2eafc18f84f12756d1dc63aa"
+    },
+    {
+      "path": "homeassistant/ha-integration/04_ConfigFlow配置流程.md",
+      "sha256": "019ebe39e8a0f4acef43d4474d73d772e2c1f07f539776a8de0cfa5ac9bd0ea0"
+    },
+    {
+      "path": "homeassistant/ha-integration/05_Entity平台与Sensor实体.md",
+      "sha256": "20c9afabf8a559fbbef5b29e3c1aecf61836ef05ba851b15399c88d2459790e7"
+    },
+    {
+      "path": "homeassistant/ha-integration/06_DataUpdateCoordinator数据轮询.md",
+      "sha256": "fc28368cc6915b666872564fa59e1b29bcc32a374939ca2c20a3386f40ab2306"
+    },
+    {
+      "path": "homeassistant/ha-integration/07_测试与调试.md",
+      "sha256": "0c62857f5d6dfd252df4881af68e61d94879ad1942ac258fa3354eb7080045c9"
+    },
+    {
+      "path": "homeassistant/ha-integration/08_HACS分发.md",
+      "sha256": "d6b87df623d42d5762102a37506507e1b8fdce5d121d41d27db5fafea3e5886c"
+    },
+    {
+      "path": "homeassistant/ha-integration/09_常见坑与最佳实践.md",
+      "sha256": "5f3c9b702f77c24fe79871f60f1c3b7d35d6f1fb7f4cc78d675cf63f82368698"
+    },
+    {
+      "path": "homeassistant/haos-deploy/01_绪论.md",
+      "sha256": "68d0e0b19b5776051d5b70355c55973588292ddbe55f68543f3e9e9362bbbc09"
+    },
+    {
+      "path": "homeassistant/haos-deploy/02_部署前置准备.md",
+      "sha256": "5161a1fa6e7f438ce63c10b38eb92329abdd90fa77d3ef58bd2f1eb3bbe7cfa3"
+    },
+    {
+      "path": "homeassistant/haos-deploy/03_官方原版HAOS安装实战.md",
+      "sha256": "c2a9ef0e4b5f617494f61c4314fcbad1e3e9698467fcd4988a1a641ea1c505e5"
+    },
+    {
+      "path": "homeassistant/haos-deploy/04_手动配置国内源.md",
+      "sha256": "8d3f7bfd95c40ea0afe490033618d9b9bae6c09d55d06de6a4da2431a0ed402a"
+    },
+    {
+      "path": "homeassistant/haos-deploy/05_HAOS-CN极速版.md",
+      "sha256": "a71e04f54c28096fa75eeab73d7ed69419947511d70aedece58aa05a7d973628"
+    },
+    {
+      "path": "homeassistant/haos-deploy/06_双路线对比与选型建议.md",
+      "sha256": "b66f3ddde150b202bea38f77e0d8f0ea141dc04b06b6a37d45093aa751aed003"
+    },
+    {
+      "path": "homeassistant/haos-deploy/07_稳定运行保障.md",
+      "sha256": "cd42af7d6f7346a0a84186d7687bf595aa43a5a5ce9bc92c41421cef88ee88ea"
+    },
+    {
+      "path": "homeassistant/haos-deploy/08_故障排查手册与长期运维.md",
+      "sha256": "63850ff9ec01bd18026bccaf516e92bf52bc56697b55d772a2fc52cb27f08b2b"
+    },
+    {
+      "path": "homeassistant/haos-deploy/09_HACS安装与国内源.md",
+      "sha256": "08ca37db87618b75c84a5f23022a2e1898933c6b42c54d393000a4e5dbd0018a"
+    },
+    {
+      "path": "homeassistant/haos-deploy/update_plan.md",
+      "sha256": "a805a9c22dba6da83e3c5019d716cc2f9c823be72b7d0fb3c99de3c6a4ab0e86"
+    },
+    {
+      "path": "homeassistant/haos-deploy/update_report.md",
+      "sha256": "b8fb138911dc6d810bf719432fb12b57ba299bdcf9e4c78e3d699c734a31b0bf"
+    },
+    {
+      "path": "homeassistant/haos-deploy/部署 HAOS 详细教程.md",
+      "sha256": "903c98ee6b2d9d46357fe01dfed6831c274cde66eaa361e3bd5ea3415decbf66"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/01_三种部署方式全景.md",
+      "sha256": "03772d77f9a0faa46bc2c5b3c8b0e8aabb343c47c7f5d2fdb47bf1225c137f4d"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/02_核心对比表.md",
+      "sha256": "9470905f4236c486563f5701ede96f9fcf5d16fadc9127c2f8c3be62d87e5fd8"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/03_HAOS虚拟机详解.md",
+      "sha256": "2901dd810436621c811d739ac065f789d6099eaaadbf7daa3d7b4c02d4c067bb"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/04_DockerContainer详解.md",
+      "sha256": "b8eb7e78c97e906e88f9a1f6a077af626b9f1ed8ef00893289e664332363bcb7"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/05_HASupervised详解.md",
+      "sha256": "6b930d82d7bfca3839c0c1730333b2ec9618b806ad8def39c3fcada58730c77c"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/06_选型决策树与建议.md",
+      "sha256": "c17c6f0b05ebfb96558e443efb822ee4a76ba068f88485181e948c677ceac78b"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/07_迁移路径与操作.md",
+      "sha256": "b323795b4bda2c2948ff05749f236271600960b739628e234097e79099c38a4b"
+    },
+    {
+      "path": "homeassistant/三种部署方式对比与选型/08_部署实操附录.md",
+      "sha256": "74096cac42826e31e55aa6bb8eac30e10581475442547b259ff7b9d592215401"
+    }
+  ],
+  "protected_assets": [
+    {
+      "path": "homeassistant/haos-deploy/assets/08_故障排查手册与长期运维/file-20260807000941023.png",
+      "sha256": "0c285af331dcaebdbaab4e5458f264ede7f76f14b1cf283a2b47d8487f97f378"
+    }
+  ]
+}

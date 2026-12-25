@@ -1,0 +1,606 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/04_诊断命令组.md
++++ merge_draft.md
+@@ -1,145 +1,21 @@
+ ---
+-title: "第四章：诊断命令组"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 4
++title: "按症状排障"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第四章：诊断命令组 —— info / jobs / resolution
++# 按症状排障
+ 
+-> [!summary] 本章讲什么
+-> 本章讲三组排障利器：`ha info`（系统总览）、`ha jobs`（后台任务队列）、`ha resolution`（Supervisor 健康检查）。掌握 `done: null` 堆积的已知 bug 处理、`Another job is running` 报错排查，以及一套「总览 → 任务 → 健康」的诊断组合拳。
++| 症状 | 第一步 | 暂时别做 |
++| --- | --- | --- |
++| 找不到 `homeassistant.local` | 从路由器查 IP；确认 VM 网卡在合适的局域网，一并记录 8123 端口可达性 | 直接重装或开放公网端口 |
++| 8123 不响应 | 查主机、容器/管理层是否活着，再看 Core 日志；某些 HAOS 环境可看 Observer（4357，诊断） | 反复整机断电 |
++| 首启拉取卡住 | 记下失败的仓库或主机名，分别查网络、DNS、时钟和存储；先解决一个明确错误 | 一口气换多个源或关闭校验 |
++| 界面起来，某个集成失败 | 看 Core 首个异常，记近一次改动；怀疑自定义集成时，确认后用安全模式隔离 | 修改 `.storage` 或盲删集成 |
++| Supervisor 提示任务冲突 | 查当前任务和日志，区分正在执行与卡住 | 默认重置任务队列或强制重启 |
++| 疑似数据库或磁盘损坏 | 先保存现有证据，检查 I/O；优先用离机备份恢复，不在唯一副本上修复 | 在线覆盖或直接删除数据库 |
+ 
+-系统报错、行为诡异、升级失败……这类时刻你需要的不再是"操作命令"，而是"诊断命令"。这一章讲三组排障利器：`ha info`（系统总览）、`ha jobs`（后台任务队列）、`ha resolution`（Supervisor 健康检查）。学会它们，你就能在系统出问题时先看清全局，再定位病灶。
+-
+-## ha info：系统总览
+-
+-`ha info` 是最先该敲的命令，它一行汇总了整台设备的关键信息：
+-
+-```bash
+-ha info
+-```
+-
+-输出的关键字段：
+-
+-| 字段 | 含义 | 排障价值 |
+-|------|------|---------|
+-| `arch` | 架构（aarch64/amd64/x86_64） | 确认系统架构是否被官方支持 |
+-| `channel` | 更新渠道（stable/beta/dev） | 判断当前是否在激进渠道 |
+-| `docker` | Docker 版本 | 过低版本会触发 unsupported |
+-| `hassos` | HAOS 版本 | 确认 OS 是否落后 |
+-| `homeassistant` | Core 版本 | 确认 Core 是否落后 |
+-| `hostname` | 主机名 | — |
+-| `machine` | 设备型号（树莓派/NUC 等） | — |
+-| `supervisor` | Supervisor 版本 | 升级第一优先级 |
+-| `timezone` | 时区 | 时区错误会影响自动化触发 |
+-| `supported_arch` | 支持的架构列表 | 判断当前架构是否被支持 |
+-
+-配套的还有 `ha core info`、`ha supervisor info`、`ha os info` 可以分别看每一层的详细版本。查版本落后情况、确认渠道，一个 `ha info` 就够。
+-
+-## ha jobs：后台任务队列
+-
+-Supervisor 后台跑着一堆任务（升级、备份、重建容器等）。`ha jobs` 让你看到它们在排队还是卡住了。
+-
+-```bash
+-# 查看运行中/排队任务
+-ha jobs info
+-```
+-
+-输出要点：每个任务有 `name`、`state`（running/success/failed）等字段。最典型的问题是看到 **`done: null` 的任务越积越多** —— 这是已知 bug（备份子任务未被清理），堆积时会导致内存高、后续任务无法排队。
+-
+-当遇到 `Another job is running for job group home_assistant_core` 这类报错，说明有任务卡住占用了 job group：
+-
+-```bash
+-# 查看卡住的任务
+-ha jobs info
+-
+-# 重置任务队列
+-ha jobs reset
+-```
+-
+-> [!tip] 处理顺序
+-> 先 `ha jobs info` 确认有 stuck job → `ha jobs reset` 清掉堆积 → 如果还不行，`ha core stop` 再 `ha core restart --safe-mode` → 最后手段是重启宿主机。卡住的常见诱因包括某些集成（如 Entso-e）长时间占用任务。
+-
+-`ha jobs options` 还可以管理任务运行条件（如允许/禁止某类任务并发）。
+-
+-## ha resolution：Supervisor 健康检查
+-
+-`ha resolution` 是 Supervisor 自带的体检报告，它会列出系统检测到的所有问题（issues）、建议（suggestions）和健康检查（checks）。
+-
+-```bash
+-# 查看当前所有问题/建议
+-ha resolution info
+-```
+-
+-输出的三块：
+-
+-| 区块 | 含义 | 示例 |
+-|------|------|------|
+-| `checks` | 健康检查项 | 各检查项的 pass/fail |
+-| `issues` | 检测到的问题 | `unsupported: job_conditions` |
+-| `suggestions` | 针对问题的修复建议 | 建议关闭某条件 |
+-
+-### 手动触发健康检查
+-
+-```bash
+-# 立即运行一次健康检查
+-ha resolution check run
+-
+-# 查看各检查项状态
+-ha resolution healthcheck
+-```
+-
+-### 处理问题与建议
+-
+-```bash
+-# 忽略某个问题（不想让它再报警）
+-ha resolution issue dismiss <slug>
+-
+-# 应用某个建议
+-ha resolution suggestion apply <slug>
+-
+-# 忽略某个建议
+-ha resolution suggestion dismiss <slug>
+-```
+-
+-实战场景：当 Web UI 顶部出现 "This system is unsupported / unhealthy" 的黄色警告横幅，先用 `ha resolution info` 看具体是什么问题，再决定是修复（`suggestion apply`）还是确认无害后忽略（`issue dismiss`）。比如常见的 `unsupported: job_conditions`，就可以通过关闭对应条件或应用建议来解决。
+-
+-### 排障组合拳
+-
+-把三组命令串成一套诊断流程：
+-
+-```bash
+-# 1. 全局总览
+-ha info
+-
+-# 2. 有没有卡住的任务
+-ha jobs info
+-
+-# 3. Supervisor 发现了什么问题
+-ha resolution info
+-
+-# 4. 手动跑一次健康检查
+-ha resolution check run
+-```
+-
+-按这个顺序，从"版本/渠道"到"任务队列"再到"健康问题"，基本能覆盖 90% 的"系统哪里不对劲"的场景。如果这三步都没发现问题，再看日志（`ha core logs -f`、`ha supervisor logs -f`）。
+-
+-## 本章小结
+-
+-- `ha info` 是系统总览第一命令：一个输出里含 arch/channel/docker/hassos/homeassistant/supervisor/timezone 等关键字段，排障前先敲它。
+-- `ha jobs info` 看后台任务队列；`done: null` 堆积是已知 bug，用 `ha jobs reset` 清掉；`Another job is running` 报错按"查 jobs → reset → 安全模式重启 → 重启主机"的顺序处理。
+-- `ha resolution info` 输出 checks/issues/suggestions 三块；`check run` 手动体检、`issue dismiss` 忽略问题、`suggestion apply` 应用建议。
+-- 标准诊断组合拳：`ha info` → `ha jobs info` → `ha resolution info` → `ha resolution check run`。
+-
+-下一章讲数据安全中最关键的一环：备份与恢复。`ha backups` 命令组能让你在命令行里完成全流程备份、查看备份、以及灾难后的恢复。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[03_系统级命令组|第三章：系统级命令组]] ｜ 下一章：[[05_备份与恢复|第五章：备份与恢复]] ➡️
++上报时提供安装类型、版本、复现时间、首个错误和最近改动；先遮掉账号、令牌、内网地址和设备识别信息。[系统信息说明](https://www.home-assistant.io/more-info/system-information/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/07_常见坑与排障.md
++++ merge_draft.md
+@@ -1,194 +1,21 @@
+ ---
+-title: "第七章：常见坑与排障"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 7
++title: "按症状排障"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第七章：常见坑与排障
++# 按症状排障
+ 
+-> [!summary] 本章讲什么
+-> 11 条 `ha` 命令高频坑逐个拆解（报错现场、原因、解决路径），并按「环境 / 任务卡住 / 备份恢复 / 命令过时」四类归因，最后给出一条通用排障判断路径：先 `ha core check` 排除配置问题，再动重启。
++| 症状 | 第一步 | 暂时别做 |
++| --- | --- | --- |
++| 找不到 `homeassistant.local` | 从路由器查 IP；确认 VM 网卡在合适的局域网，一并记录 8123 端口可达性 | 直接重装或开放公网端口 |
++| 8123 不响应 | 查主机、容器/管理层是否活着，再看 Core 日志；某些 HAOS 环境可看 Observer（4357，诊断） | 反复整机断电 |
++| 首启拉取卡住 | 记下失败的仓库或主机名，分别查网络、DNS、时钟和存储；先解决一个明确错误 | 一口气换多个源或关闭校验 |
++| 界面起来，某个集成失败 | 看 Core 首个异常，记近一次改动；怀疑自定义集成时，确认后用安全模式隔离 | 修改 `.storage` 或盲删集成 |
++| Supervisor 提示任务冲突 | 查当前任务和日志，区分正在执行与卡住 | 默认重置任务队列或强制重启 |
++| 疑似数据库或磁盘损坏 | 先保存现有证据，检查 I/O；优先用离机备份恢复，不在唯一副本上修复 | 在线覆盖或直接删除数据库 |
+ 
+-这一章是全书最"救命"的一章。`ha` 命令本身不复杂，但使用者踩的坑高度集中在 11 条上。我把它们逐个拆开，每条给出报错现场、原因、解决路径。遇到问题时按图索骥即可，平时也可以当 checklist 扫一遍。
+-
+-## 坑 1：`ha: command not found`
+-
+-这是出现频率最高的坑，原因也很简单：**当前环境里根本没有 `ha` 命令**。
+-
+-| 场景 | 解决办法 |
+-|------|---------|
+-| 用的是 Docker Container / Core 直装 | 没有 Supervisor，就没有 `ha`；改用 Supervisor REST API 或 `hassio.*` 服务 |
+-| 用的是 HA Supervised | 宿主 shell 里没有，进 CLI 容器：`docker exec -it hassio_cli bash` |
+-| HAOS 系统控制台在 `HA>` 提示符 | 先输入 `login` 进入 root shell 再敲 `ha` |
+-
+-应急命令：
+-
+-```bash
+-# HA Supervised 宿主上进入 CLI 容器
+-docker exec -it hassio_cli bash
+-```
+-
+-## 坑 2：`Another job is running for job group home_assistant_core`
+-
+-执行 `ha core` 相关命令时被拒绝，因为有一个任务卡住、占用了 `home_assistant_core` 这个任务组。
+-
+-处理路径：
+-
+-```bash
+-# 1. 看卡住的任务
+-ha jobs info
+-
+-# 2. 重置任务队列
+-ha jobs reset
+-
+-# 3. 还不行就安全模式重启
+-ha core stop
+-ha core restart --safe-mode
+-```
+-
+-排查方向：某些集成（如 Entso-e）长时间占用任务会导致这个问题；实在解不开，最后手段是重启宿主机（`ha host reboot`）。
+-
+-## 坑 3：`ha core options --duplicate-log-file=true` 后日志没出现
+-
+-开了 duplicate-log-file 但日志文件就是不出来。原因：**只改了选项，没重建容器**。这个选项需要重建镜像才生效。
+-
+-正确三步：
+-
+-```bash
+-ha core options --duplicate-log-file=true
+-ha core rebuild
+-ha core restart
+-```
+-
+-## 坑 4：`ha addons update` 无更新时退出码 1
+-
+-脚本里跑 `ha addons update <slug>`，明明没报错，退出码却是 1，脚本判失败。原因：**addon 已是最新版时，update 返回退出码 1 表示"无更新可升"**，这是正常行为不是错误。
+-
+-解决：脚本里忽略退出码 1，只把其他退出码当失败：
+-
+-```bash
+-ha addons update core_ssh
+-if [ $? -eq 1 ]; then
+-  echo "已经是新版，无需升级"
+-fi
+-```
+-
+-## 坑 5：restore 报 `only a partial backup`
+-
+-恢复备份时报 `only a partial backup`。原因：这是一个 partial（部分）备份，**restore 必须显式指定要恢复的内容**。
+-
+-解决：
+-
+-```bash
+-# partial 备份恢复必须指定内容
+-ha backups restore <slug> --folders homeassistant --app core_mosquitto
+-```
+-
+-要避免这个问题，日常全量备份请用自动化 `hassio.backup_full`（第五章讲过），而不是命令行 `ha backups new`。
+-
+-## 坑 6：restore 输登录密码被拒
+-
+-恢复加密备份时 `--password` 一直报错。原因：**`--password` 是备份加密密钥**（Web UI 里配置的那个），不是用户登录密码。
+-
+-解决：去 Settings > System > Backups 里找加密密钥，或者 emergency kit 里的密钥。换过密钥的旧备份要拿旧密钥解密。
+-
+-## 坑 7：`ha jobs info` 输出巨大、内存高
+-
+-`ha jobs info` 一次输出巨量数据，甚至内存暴涨。原因：**已知 bug**，备份子任务未被清理，导致 `done: null` 的任务越积越多。
+-
+-解决：
+-
+-```bash
+-ha jobs reset
+-# 或重启 Supervisor
+-ha supervisor restart
+-```
+-
+-## 坑 8：改静态 IP 不生效
+-
+-`ha network update` 改了 IP，`ha network info` 一看还是老样子。常见原因：没重载网络配置、或网关配置在了多个接口上。
+-
+-解决：
+-
+-```bash
+-# 1. 重载网络配置
+-ha network reload
+-
+-# 2. 确认网关只设在一个主接口
+-ha network info
+-```
+-
+-多网卡设备尤其注意：网关不要重复配置在多个接口上。
+-
+-## 坑 9：按旧文档敲 `ha host update` 报错
+-
+-`ha host update` 在旧文档里出现过，但**新版源码已移除该子命令**。
+-
+-解决：以 `ha <组> --help` 为准；OS 升级统一走 `ha os update`：
+-
+-```bash
+-ha os update
+-```
+-
+-通用技巧：任何命令不确定时，`ha <组> --help` 列出当前版本真实存在的子命令，永远以它为准。
+-
+-## 坑 10：`ha os datadisk wipe` 后数据仍在
+-
+-执行抹除后数据还在，怀疑没删干净。原因：多半是**坏盘**（抹除写不进），需要更换存储介质；部分硬件需要按实体按钮配合（Yellow+CM4 是红钮，Green 是黑钮），否则抹除流程不会真正完成。
+-
+-处理：更换存储介质，按硬件手册操作实体按钮后再执行 wipe。
+-
+-## 坑 11：shell_command 自动化调不到 `ha`
+-
+-在 `shell_command` 里写 `ha core restart`，执行报 command not found。原因：**`shell_command` 集成运行在 Core 容器内**，那里没有 `ha` 命令。
+-
+-解决：改用 `hassio.*` 服务（如 `hassio.host_reboot`、`hassio.backup_full`）或直接调 Supervisor REST API，不要指望 shell_command 里能敲 `ha`。
+-
+-## 排障判断路径
+-
+-遇到 `ha` 相关报错，按这条路径判断，能少走一半弯路：
+-
+-```bash
+-# 1. 先确认是"环境问题"还是"命令问题"
+-#    command not found → 看坑 1（环境/入口）
+-#    命令报错 → 继续下面
+-
+-# 2. 先校验配置（很多重启类问题源于配置错误）
+-ha core check
+-
+-# 3. 看是不是任务卡住
+-ha jobs info
+-
+-# 4. 看 Supervisor 健康检查
+-ha resolution info
+-
+-# 5. 看日志定位
+-ha core logs -f | grep -i error
+-ha supervisor logs -f | grep -i error
+-
+-# 6. 确认环境无虞后，才考虑安全模式重启
+-ha core restart --safe-mode
+-```
+-
+-原则：**先 `ha core check` 排除配置问题，再动重启**。改配置必 check，重启是最后手段。
+-
+-## 本章小结
+-
+-- 11 条坑高度集中在四类：环境不对（坑 1/11）、任务卡住（坑 2/7）、备份恢复误操作（坑 5/6）、命令文档过时（坑 9）。
+-- `command not found` 先判断部署方式；Supervised 用 `docker exec -it hassio_cli bash`。
+-- 备份 `--password` 是加密密钥不是登录密码；partial 恢复必须指定 `--folders/--app`。
+-- 配置改动生效要走 `options → rebuild → restart` 三步。
+-- 排障路径：`core check` → `jobs info` → `resolution info` → 看日志 → 安全模式重启。
+-
+-下一章是全书的收官：把 19 个命令组全量压成一张速查表，附全局 flags，日常不翻文档直接查它。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[06_升级与运维流程|第六章：升级与运维流程]] ｜ 下一章：[[08_完整速查表|第八章：完整速查表]] ➡️
++上报时提供安装类型、版本、复现时间、首个错误和最近改动；先遮掉账号、令牌、内网地址和设备识别信息。[系统信息说明](https://www.home-assistant.io/more-info/system-information/)
+--- /Users/zhqznc/Documents/项目/homeassistant/haos-deploy/08_故障排查手册与长期运维.md
++++ merge_draft.md
+@@ -1,210 +1,21 @@
+ ---
+-title: "第八章 故障排查手册与长期运维"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HAOS/部署教程
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: haos-deploy-tutorial
+-chapter: 8
++title: "按症状排障"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第八章 故障排查手册与长期运维
++# 按症状排障
+ 
+-> [!summary]
+-> 本章是排障手册 + 运维清单：错误码 1001–1005 与数据库 `.recover` 重建、8123 / 8124 / 4357 端口与正确重启方式、时区与 NTP 判别、首次启动网络死循环排障、四种国内远程访问方案对比，以及每周 / 每月的长期检查清单。命令与参数来自深度研究素材 §四，采集时间 2026-08-06。
++| 症状 | 第一步 | 暂时别做 |
++| --- | --- | --- |
++| 找不到 `homeassistant.local` | 从路由器查 IP；确认 VM 网卡在合适的局域网，一并记录 8123 端口可达性 | 直接重装或开放公网端口 |
++| 8123 不响应 | 查主机、容器/管理层是否活着，再看 Core 日志；某些 HAOS 环境可看 Observer（4357，诊断） | 反复整机断电 |
++| 首启拉取卡住 | 记下失败的仓库或主机名，分别查网络、DNS、时钟和存储；先解决一个明确错误 | 一口气换多个源或关闭校验 |
++| 界面起来，某个集成失败 | 看 Core 首个异常，记近一次改动；怀疑自定义集成时，确认后用安全模式隔离 | 修改 `.storage` 或盲删集成 |
++| Supervisor 提示任务冲突 | 查当前任务和日志，区分正在执行与卡住 | 默认重置任务队列或强制重启 |
++| 疑似数据库或磁盘损坏 | 先保存现有证据，检查 I/O；优先用离机备份恢复，不在唯一副本上修复 | 在线覆盖或直接删除数据库 |
+ 
+-## 8.1 错误码速查与数据库修复
+-
+-### 8.1.1 错误码速查
+-
+-> [!warning] 来源说明
+-> 下表为社区博客整理，以实际系统日志与官方文档为准（采集时间 2026-08-06）。
+-
+-| 错误码 | 含义 | 常见处理 |
+-|--------|------|----------|
+-| 1001 | 网络接口错误 | 检查网卡是否识别、接口名是否正确 |
+-| 1002 | 依赖工具缺失 | 补装 / 修复依赖，重跑安装校验 |
+-| 1003 | 启动失败 | 查看 `journalctl` 与启动日志定位崩溃点 |
+-| 1004 | 数据库不存在 | 检查数据库文件是否丢失 / 被误删，必要时重建 |
+-| 1005 | 配置文件格式错误 | 校验 YAML 缩进与类型，回滚最近改动 |
+-
+-### 8.1.2 无 IP 问题
+-
+-断电重启后 [[01_绪论|HAOS]] 常比 DHCP 先启动，接口不再重试就"拿不到 IP"。社区解法是手动把接口切回自动获取：
+-
+-```bash
+-network update enp1s0 --ipv4-method auto
+-```
+-
+-> [!tip] 建议静态 IP
+-> 给 [[01_绪论|HAOS]] 配固定 IP（路由器 DHCP 绑定或静态配置），既避免断电后无 IP，也让远程访问、自动化回调更稳定。
+-
+-### 8.1.3 数据库损坏与 .recover 重建
+-
+-HA 长期高频写入（尤其装在 TF 卡 / 异常断电）可能让 SQLite 数据库损坏。用 SQLite 自带的 `.recover` 把数据恢复到新库：
+-
+-```bash
+-# 先按 8.2 的"正确重启"停掉 HA，再在配置目录执行
+-sqlite3 database.sqlite3 ".recover" | sqlite3 new.db
+-mv database.sqlite3 database.sqlite3.bak
+-mv new.db database.sqlite3
+-```
+-
+-若重建后仍频繁出问题：把数据库迁移到 MariaDB，或确认存储已迁到 SSD（见第七章）。
+-
+-> [!warning] 非正常断电是主要诱因
+-> 数据库损坏多来自直接断电。[[01_绪论|HAOS]] 里"正确重启"必须走界面，而不是拔电或硬关机。
+-
+-## 8.2 端口、诊断通道与正确重启
+-
+-### 8.2.1 三个端口各管什么
+-
+-| 端口 | 归属 | 用途 |
+-|------|------|------|
+-| 8123 | Core / Web UI | 日常访问的仪表盘 |
+-| 8124 | Supervisor API | Supervisor 管理接口 |
+-| 4357 | HassOS Observer | 系统级诊断，Core 起不来时也能用 |
+-
+-Core 完全起不来、8123 打不开时，用 4357 通道确认系统状态：
+-
+-```bash
+-curl http://homeassistant.local:4357/
+-```
+-
+-返回系统健康信息，能帮你区分"是 Core 崩了"还是"整个系统起不来"。
+-
+-### 8.2.2 正确重启
+-
+-[[01_绪论|HAOS]] 的"正确重启"路径是：**设置 → 系统 → 硬件**，从界面触发重启 / 关机。走界面等于通知各组件优雅退出，数据库落盘后再断电。
+-
+-> [!warning] 别拔电
+-> 直接断电十有八九会留下损坏的 SQLite 数据库。真遇到"卡死"需要强制重启，重启后第一件事是跑 8.1.3 的 `.recover` 检查。
+-
+-## 8.3 时间同步排障
+-
+-时间错乱会让 HTTPS 证书校验失败、自动化不触发、更新拉不下来。先看状态：
+-
+-```bash
+-timedatectl
+-```
+-
+-看 `System clock synchronized: yes` 即为成功。时间不对时，先判别是时区还是 NTP：
+-
+-| 现象 | 根因 | 处理 |
+-|------|------|------|
+-| 差整 8 小时 | 时区未设 | 设置时区（Asia/Shanghai） |
+-| 差几分钟且持续增大 | NTP 同步失败 | 检查 NTP 源连通、配置国内源 |
+-
+-国内 NTP 源（配置方法见第四章 `/etc/systemd/timesyncd.conf`）：`ntp1~7.aliyun.com`、`ntp.tencent.com`、`ntp.ntsc.ac.cn`、`cn.pool.ntp.org`。容器环境用 chrony 加载项，把 `ntp_pool` 改成 `cn.pool.ntp.org`。
+-
+-> [!tip] 时间是一切更新的前提
+-> 证书、自动化、OTA 全依赖准确时间。NTP 国内化是"稳定"的隐性基础，别只当小事。
+-
+-## 8.4 首次启动网络死循环（Core 拉取卡死）
+-
+-> [!warning] 现象
+-> 首次初始化向导报「检测到网络问题」，日志反复打印 `Home Assistant Core installation in progress`，几十分钟原地打转。这不是机器坏了，是 [[04_手动配置国内源|第四章]] 预言的「首次启动拉 ~700MB Core 组件」在国内网络下的典型表现：Supervisor 反复拉取 Core 镜像，但解析不到地址或下载不到镜像。
+-
+-### 8.4.1 排查顺序（从快到慢）
+-
+-**① 向导里换 DNS（先试这个，2 分钟）**
+-
+-![](assets/08_故障排查手册与长期运维/file-20260807000941023.png)
+-DNS 列表里常混着 8.8.8.8 / 8.8.4.4（Google，国内不可达）和 ISP/教育网地址。在向导提示框选「使用自定义 DNS」：
+-
+-```text
+-223.5.5.5       # 阿里 DNS
+-119.29.29.29    # 腾讯 DNSPod
+-114.114.114.114
+-```
+-
+-IPv6 留空，保存后重试。若只是解析问题，这一步就能过。
+-
+-**② 确认 VMware 网络本身通（换 DNS 还不行再做）**
+-
+-- 虚拟机网络适配器必须是 **Bridged 桥接** + 勾选真实有线网卡，不要用 NAT / 仅主机 / 无线网卡（见第三章 3.2）；
+-- 确认 VM 能拿到 IP：DHCP 能下发 DNS 说明网络基本通。
+-
+-**③ ghcr.io 拉不动 → 控制台提前配 4.3 国内镜像（核心）**
+-
+-DNS 通了仍死循环，就是 ghcr.io 瓶颈。此时还没过初始化、SSH 开不了，但 **VM 控制台可以 `login` 进 root shell**，提前把 [[04_手动配置国内源|4.3]] 的镜像映射配好：
+-
+-```bash
+-# 在 VMware 控制台（不是浏览器）里：
+-login                          # 进入 root shell，无密码
+-
+-cp /usr/share/hassio/docker.json /usr/share/hassio/docker.json.bak
+-vi /usr/share/hassio/docker.json
+-# {
+-#   "registries": {},
+-#   "registries_mirror": { "ghcr.io": "ghcr.nju.edu.cn", "docker.io": "docker.nju.edu.cn" }
+-# }
+-
+-systemctl restart hassio-supervisor
+-```
+-
+-回浏览器向导点重试（或刷新页面）。Supervisor 再拉 Core 就走 `ghcr.nju.edu.cn`，几分钟内完成。
+-
+-> [!warning] 若保存提示只读
+-> 根文件系统只读、`vi` 存不进去时，说明该版本这个文件在只读区，直接走 ④。
+-
+-**④ 治本方案：换 HAOS-CN `-full` 完整包**
+-
+-免初始化等待、内置全套国内加速，Core 已内置不再现场下载。把 VM 磁盘换成 [[05_HAOS-CN极速版]] 的 `-full` 包重做即可（注意该包目前标为公测）。
+-
+-### 8.4.2 时间同步是隐藏诱因
+-
+-Core 拉取走 HTTPS，证书校验依赖准确时间。VMware 上 VM 时钟继承 Windows 宿主时间——如果宿主时间不准（差数年），会表现成「拉取莫名其妙失败」。排查前先确认 Windows 宿主时间正确，或用 8.3 的时间判别法。
+-
+-> [!tip] 过了这关后立刻补 4.3 / 4.5
+-> 首次启动能进向导 ≠ 国内化完成。Add-on 商店、系统更新、时间同步还会继续撞国内网络问题，按第四章逐节补完再开始日常使用。
+-
+-## 8.5 国内远程访问方案对比
+-
+-| 方案 | 前提条件 | 优点 | 注意点 |
+-|------|----------|------|--------|
+-| Tailscale | 无 | 官方插件、零配置、个人首选 | 访问地址形如 `.ts.net:8123` |
+-| Cloudflare Tunnel | 自有域名 | 无需公网 IP、可叠加访问控制 | 国内部分地区被污染，需先测连通 |
+-| FRP | 一台公网 VPS | 可控性强、性能好 | 需要维护 VPS |
+-| 公网 IP + Nginx 反代 | 运营商给公网 IP | 最直接 | 勿裸映射 8123，务必套 Nginx 反代 + HTTPS |
+-
+-> [!warning] 勿裸映射 8123
+-> 把 8123 直接端口映射到公网等于裸奔，会招来扫描与爆破。即使走"公网 IP + 端口映射"，也必须用 Nginx 反代加 HTTPS、加访问鉴权。
+-
+-## 8.6 长期运维检查清单
+-
+-### 每周
+-
+-- [ ] 打开 [[01_绪论|HAOS]] 界面，确认 Core / Supervisor 运行正常
+-- [ ] 检查 Google Drive 里最新备份时间戳（应不早于 2 天）
+-- [ ] 看 `/config/home-assistant-rollback.log` 有无意外回滚记录
+-- [ ] `timedatectl` 确认时间同步正常
+-
+-### 每月
+-
+-- [ ] 确认可用性：`curl http://homeassistant.local:4357/` 返回正常
+-- [ ] 清点备份：按世代保留策略清理过期备份
+-- [ ] 检查更新：Core / Supervisor / 加载项是否有待升级，按 7.3 策略逐版本升级
+-- [ ] 检查国内源是否仍有效（Docker 公益镜像站失效常见，失效则按第四章更换源）
+-
+-> [!warning] 公益镜像源会"隔天失效"
+-> Docker 公益镜像站失效非常常见。平时多配几个源（第四章 12 源故障转移链），并在每月清单里实际验证一次 `docker info` 的 Registry Mirrors 是否命中。
+-
+-## 本章 Checklist
+-
+-- [ ] 能识别 1001–1005 错误码并知道大致方向
+-- [ ] 遇到无 IP 会跑 `network update enp1s0 --ipv4-method auto`
+-- [ ] 数据库损坏时会用 `.recover` 重建
+-- [ ] 知道 8123 / 8124 / 4357 三个端口各管什么
+-- [ ] 重启只走「设置 → 系统 → 硬件」，不拔电
+-- [ ] 时间不对能判别是时区还是 NTP
+-- [ ] 首次启动死循环时按「换 DNS → 查桥接 → 控制台配镜像 → 换 HAOS-CN」排查
+-- [ ] 已选定远程访问方案（Tailscale / Cloudflare Tunnel / FRP / Nginx 反代）
+-- [ ] 已建立每周 + 每月运维清单节奏
+-
+----
+-
+-> ⬅️ 上一章：[[07_稳定运行保障|第七章 稳定运行保障——存储、备份与升级]] ｜ 📖 [[部署 HAOS 详细教程|返回索引]] ｜ 下一章：[[09_HACS安装与国内源|第九章：HACS 安装与国内源]] ➡️
++上报时提供安装类型、版本、复现时间、首个错误和最近改动；先遮掉账号、令牌、内网地址和设备识别信息。[系统信息说明](https://www.home-assistant.io/more-info/system-information/)

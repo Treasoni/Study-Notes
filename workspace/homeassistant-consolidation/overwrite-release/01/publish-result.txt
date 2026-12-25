@@ -1,0 +1,2 @@
+原文备份 /Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/01/.study-backups/59a91c6aae86b69cde2c2c7b623ab2ba60dbef36f066ddace520ca299776da84.md
+已发布 /Users/zhqznc/Documents/项目/homeassistant/Home Assistant 三种部署方式对比与选型.md

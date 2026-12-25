@@ -1,0 +1,1139 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/01_系统架构与部署选型.md
++++ merge_draft.md
+@@ -1,158 +1,19 @@
+ ---
+-title: "第一章 系统架构与部署选型：为什么是 HAOS 为主 + Container 为辅"
+-type: chapter
+-chapter: 1
+-tags:
+-  - Home-Assistant
+-  - 架构
+-  - 部署选型
+-created: 2026-08-05
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "交付与架构"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第一章 系统架构与部署选型：为什么是 HAOS 为主 + Container 为辅
++# 交付与架构
+ 
+-> 笔记类型：实战构建指南（practice）｜学习深度：精通
+-> 素材来源：`02_deep_research.md` §1、§6（时效性修正 #1）
+-> 前置关联：[[Home Assistant 三种部署方式对比与选型.md]]
+-
+-> [!summary] 本章回答三个问题
+-> 1. 这套系统长什么样？（四层架构地图）
+-> 2. 为什么不能照搬报告的 Supervised 方案？（官方弃用修正）
+-> 3. 为什么最终是「HAOS 为主 + Container 为辅」？
+-
+-要交付一套「给完全非技术用户也能一键部署」的跨品牌 AI 智能家居系统，第一件事不是写代码，而是选对地基：HA 以哪种形态安装、Agent 放在哪一层、设备怎么被统一管起来。选错部署方式，后面所有「家电式开箱即用」「免维护」的承诺都会在第一步就破功。本章先给你一张四层架构地图，再解释为什么官方已经弃用的 Supervised 不可能是答案，最后落到「HAOS 为主 + Container 为辅」这条主线，并说明它如何支撑后面每一章的动手任务。
+-
+-## 1.1 四层架构总览
+-
+-整个系统按职责切成四层，从上到下依次是用户交互层、智能体层、核心平台层、基础设施层：
++把 HA 看成统一插线板：各品牌设备先接入 HA，再由规则或 AI 去按同一套开关。**先交付「一台灯可手动控制且离线可验证」**，然后再增加自动化、AI 和模板复制。不要把「镜像导入快」写成「所有设备五分钟接入」。
+ 
+ ```text
+-┌────────────────────────────────────────────────┐
+-│ 用户交互层    微信 / HA App / Web / 语音         │
+-└──────────────────────┬─────────────────────────┘
+-                       ↓
+-┌────────────────────────────────────────────────┐
+-│ 智能体层       Agent（自定义 Add-on）            │
+-│               + DeepSeek Function Calling       │
+-└──────────────────────┬─────────────────────────┘
+-                       ↓
+-┌────────────────────────────────────────────────┐
+-│ 核心平台层     Home Assistant Core              │
+-│               （设备管控 + 自动化引擎）            │
+-└──────────────────────┬─────────────────────────┘
+-                       ↓
+-┌────────────────────────────────────────────────┐
+-│ 基础设施层     HAOS（Supervisor + Docker）       │
+-│               （Add-on 商店 + 快照 + OTA）       │
+-└────────────────────────────────────────────────┘
++设备 / 品牌账号 → 官方或经审查的社区集成 → HA 实体 → 自动化
++                                             ↘ 受限 AI 工具（可选）
+ ```
+ 
+-四层拆分的价值在于每一层都能独立演进：换掉 DeepSeek 换成别的模型，不影响设备层；给用户加一个语音入口，不碰智能体核心逻辑；底层从一台 HAOS 主机迁移到另一台（快照恢复），上层无感知。对产品而言，这意味着「可替换」和「可测试」。
+-
+-每一层只干一件事，层与层之间通过定义好的接口（REST API / 工具调用）通信：
+-
+-- **用户交互层**：用户唯一能感知的一层。微信、HA App、Web、语音音箱都挂在这里，只负责把用户的话转成一条「意图」，不直接碰设备。
+-- **智能体层**：系统的「大脑」。Agent 以自定义 Add-on 形态跑在 HAOS 的 Supervisor 里（FastAPI 代码与 Container 版完全复用），接收自然语言，用 DeepSeek Function Calling 把「把客厅灯调暗」解析成结构化工具调用，再调 Home Assistant 的 REST API。这一层是「AI 智能家居」区别于「一堆品牌 App」的关键。
+-- **核心平台层**：Home Assistant Core。所有品牌设备都收敛到这里统一管理，自动化引擎（automation / script / Blueprint）也在这层跑。因为有这一层，上层不需要关心米家、涂鸦各自对应的私有协议。
+-- **基础设施层**：HAOS（Home Assistant Operating System）。嵌入式只读 Linux，开机即用，内建 Core + Supervisor + Docker；Supervisor 全托管 Add-on 商店、快照备份、约每 8 小时 OTA 自动更新（OS/内核/Supervisor/Core）。「家电式免维护」的承诺就落在这层。
+-
+-用一句话描述一条控制指令如何从对话走到设备执行：
+-
+-> 用户在微信说「把客厅灯调暗」→ 智能体层把它交给 DeepSeek 解析成工具调用（`light.turn_on` + brightness）→ 通过 REST API 发给核心平台层 → HA 查实体状态、调用对应品牌设备的 service → 设备执行，结果沿原路返回对话。
+-
+-## 1.2 官方部署方式现状与 Supervised 弃用修正
+-
+-### 官方弃用时间线
+-
+-Home Assistant 官方安装方式在 2025 年发生了结构性变化深度收集 §1、§6：
+-
+-- **2025-05-22**：官方发布弃用公告；
+-- **2025.12**：Supervised 与 Core 安装方式正式弃用；
+-- **2025.12 起**：仅支持 x86_64 / aarch64 架构（i386 / armhf / armv7 已 EOL）。
+-
+-这意味着任何以 Supervised 为底座的方案，从 2025.12 起都站在一条官方不再维护的路径上。桌面报告最终决策选的是 HA Supervised，而本项目核心约束是「面向完全非技术用户一键部署」——把客户放到官方已弃用的路径上，后续升级、安全补丁都会变成长期负担。所以报告方案必须修正，这是本章选型逻辑的出发点。
+-
+-### 为什么「非技术用户一键部署」排除了 Supervised
+-
+-[[Home Assistant 三种部署方式对比与选型.md]] 里已经对比过三种方式，这里只看结论：Supervised 的定位是把整台 Linux 主机交给 HA 来管，依赖严格（仅 Debian 12、不接受衍生版）、维护难度 Expert，天然不适合作为可脚本化、可复制的交付渠道。而官方在 2025.12 之后只剩两条可用路径——HAOS 与 Container。真正能承担「家电式」体验的是 HAOS：嵌入式只读 OS + Supervisor 全托管，开机即用；Container 则是给「已有 Docker 主机、愿意自己维护」用户的次级渠道。
+-
+-这次弃用对本项目的意义不只是「换一种安装方式」，它直接决定了交付形态：因为 HAOS 是官方推荐路径（"most convenient"），我们才能把 Agent 打包成自定义 Add-on（`config.json` + `Dockerfile` + `run.sh`，Git 仓库托管，Add-on Store 一键安装），让用户在 HAOS 上完全不用碰命令行；如果走 Supervised，交付就会退化成「帮用户装一个严格限定的 Linux + 引导 HA 安装向导」，既不可复现也不可审计。另外要注意，Supervised 只是报告 6 处过时信息中的第 1 处，完整清单会在第 8 章 8.3 节统一回顾。
+-
+-> [!warning] 别再用 Supervised 做交付渠道
+-> Supervised 已弃用（公告 2025-05-22，2025.12 生效）。任何基于它的教程、报告结论都要先做时效性修正——这是本项目与桌面报告最大的决策分歧点。
+-
+-## 1.3 HAOS vs Container 取舍
+-
+-弃用 Supervised 之后，官方还剩两条可用路径：HAOS 与 Container。本项目「HAOS 为主 + Container 为辅」的分工如下深度收集 §1、§2：
+-
+-- **HAOS（主）**：官方推荐（"most convenient"），嵌入式只读 Linux，开机即用；内建 Core + Supervisor + Docker。Supervisor 全托管：Add-on 商店、快照备份、自动更新（约每 8 小时 OTA，覆盖 OS/内核/Supervisor/Core）。部署形态：预建 VM 镜像（ova/qcow2/vdi/vmdk/vhdx，UEFI 必需）/ 预刷迷你主机 / 定制盒子；硬件最低 2GB/2vCPU/32GB，推荐 4GB。
+-- **Container（辅）**：官方正式路径，HA 以容器形态运行，镜像为 `ghcr.io/home-assistant/home-assistant:stable`（Docker Hub 旧镜像自 2023.7 起已弃用，当前稳定版 2026.7.2）。HA Core 与 Agent 同 compose 编排，`install.sh` 一条命令完成部署；服务「已有 Docker/NAS 主机」的用户。
+-
+-| 维度 | HAOS（主） | Container（辅） |
+-|------|-----------|----------------|
+-| 官方定位 | ✅ 推荐（"most convenient"） | 正式路径，官方镜像分发 |
+-| 核心形态 | 嵌入式只读 OS，整机系统 | 容器化应用，Docker 托管 |
+-| 内建组件 | Core + Supervisor + Docker | 仅 Core（无 Supervisor / Add-on） |
+-| Add-on 商店 | ✅ | ❌ |
+-| 自动更新 | ✅ 约每 8h OTA（OS/内核/Supervisor/Core） | ❌ 手动 pull 重建 |
+-| 快照备份 | ✅ 托管 | ❌ 手动 |
+-| Agent 集成 | 自定义 Add-on，Store 一键装 | 同 compose 编排 sidecar |
+-| 部署动作 | 导入 VM 镜像 / 刷机，开机即用 | docker compose 一条命令 |
+-| 适用前提 | x86_64 / aarch64 专用主机；最低 2GB/2vCPU/32GB（推荐 4GB）；UEFI | Docker Engine 23.0+（Docker Desktop 不可用） |
+-
+-两条路径共享的硬性前置：
+-
+-- **2025.12 起仅 x86_64 / aarch64**——32 位设备（i386 / armhf / armv7）已 EOL，老硬件跑不了新版本；
+-- **Container 额外要求 Docker Engine 23.0+**（官方明确 Docker Desktop 不可用）；HAOS 内建 Docker，无需单独安装。
+-
+-另外，Container 次级路线有 3 个安装时就要记住的参数（第 3 章会用到）：
+-
+-- `TZ=Asia/Shanghai` 必须显式设置；
+-- `--network=host` 是官方推荐，mDNS / SSDP 设备发现依赖它；
+-- `--privileged` 仅在需要 USB / Zigbee 设备时开启。
+-
+-> [!note] 为什么不是「HAOS 或 Container」二选一
+-> 两者服务的人群不同：HAOS 服务「完全非技术用户、要稳定免维护」的用户，Container 服务「已有 Docker/NAS 主机、愿意自己维护」的用户。本项目主线是前者，Container 作为次级渠道，所以是「主 + 辅」而不是二选一。
+-
+-> [!tip] 什么时候走 Container
+-> 当交付对象已经有可用的 Docker 主机（NAS / VPS 也可），愿意接受手动维护（更新、备份、反代都要自己来）时，Container 的「一条命令 + 同 compose 编排」更轻量。它仍然满足 2025.12 起的架构前提，但没有 Add-on 生态与 OTA 自动更新。
+-
+-## 1.4 选型结论与阅读地图
+-
+-**最终结论：HAOS 为主 + Container 为辅。** 归纳成三条理由：
+-
+-1. Supervised 已弃用，不能作为面向非技术用户的交付渠道；
+-2. HAOS 命中核心约束「完全非技术用户 + 稳定运行」——官方推荐（"most convenient"）、嵌入式只读 OS、Supervisor 全托管（Add-on 商店 + 快照备份 + 约每 8 小时 OTA 自动更新），家电式免维护；Agent 打包为自定义 Add-on，FastAPI 代码复用，Add-on Store 一键装；
+-3. Container 覆盖「已有 Docker/NAS 主机」用户，作为次级渠道。
+-
+-本笔记共 8 章，是一条端到端主线。建议带着「每个章节补上系统哪一块」来读，而不是当成碎片教程：
+-
+-| 章节 | 内容 | 补上系统哪一块 |
+-|------|------|----------------|
+-| 第 1 章（本章） | 系统架构与部署选型 | 整体地图与选型理由（HAOS 主 + Container 辅） |
+-| 第 2 章 | 国内镜像链与 Docker 基础设施准备 | 基础设施层：先解决「镜像拉不动」（Add-on / 容器镜像通用） |
+-| 第 3 章 | 一键部署：install.sh 与 docker-compose | Container 次级渠道：一条命令部署 HA + Agent |
+-| 第 4 章 | 无头 onboarding | 核心平台层首次启动自动化 |
+-| 第 5 章 | 跨品牌接入矩阵 | 核心平台层的设备接入能力 |
+-| 第 6 章 | AI 智能体：FastAPI + DeepSeek | 智能体层（Agent 打包为 Add-on） |
+-| 第 7 章 | 场景模板与自动化 | 核心平台层的自动化引擎 |
+-| 第 8 章 | 产品化复制与时效性风险 | 把整条链路变成产品 |
+-
+-## 本章小结
+-
+-- 四层架构 = 用户交互层 → 智能体层 → 核心平台层 → 基础设施层（HAOS）；一条控制指令从对话走到设备执行要贯穿这四层。
+-- Supervised 已弃用（2025-05-22 公告 → 2025.12 生效），不能作为面向非技术用户的交付渠道。
+-- 选型结论 = HAOS 为主 + Container 为辅：HAOS 提供家电式免维护（自动更新 + 快照 + Add-on 商店），Container 服务已有 Docker 主机用户。
+-- 两个部署方式共享硬性前置：2025.12 起仅 x86_64 / aarch64；Container 额外要求 Docker Engine 23.0+（Docker Desktop 不可用）。
+-- 全笔记 8 章 = 一条端到端主线，本章是地图，后续每章补上系统的一块。
+-
+----
+-
+-下一章从第一道真实卡点开始：在国内网络环境下，官方镜像 `ghcr.io`（Add-on 与容器镜像都会走到它）经常拉不动。你会弄明白为什么 `daemon.json` 的 `registry-mirrors` 对 ghcr 无效，以及如何用「镜像名前缀整体替换 + 回退链」把它稳定拉下来。
+-
+----
+-
+-> [[02_国内镜像链与Docker基础设施|下一章：第二章 ➡]] · [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|返回索引]]
++HAOS 适合交付预建环境和经审查的 App；已有 Linux 部署基础则用 Container 加独立 AI 服务，与 HA 分开升级和备份。交付模板只固定版本、非敏感默认值和空白实体映射；客户账号、设备绑定、授权与密钥留给每个实例首次配置。镜像、磁盘、网络准备与客户首次引导分别验收。
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/02_国内镜像链与Docker基础设施.md
++++ merge_draft.md
+@@ -1,238 +1,19 @@
+ ---
+-title: "第二章 镜像与交付：HAOS 镜像 / 国内分发"
+-type: chapter
+-chapter: 2
+-tags:
+-  - Home-Assistant
+-  - HAOS
+-  - Docker
+-  - 国内镜像
+-  - 部署
+-created: 2026-08-05
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "交付与架构"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第二章 镜像与交付：HAOS 镜像 / 国内分发
++# 交付与架构
+ 
+-> 笔记类型：实战构建指南（practice）｜学习深度：精通
+-> 素材来源：深度收集 §2（HAOS 镜像与国内分发、ghcr 回退链）、§6（时效性修正 #3）、§7（#1、#7）
+-> 前置关联：[[01_系统架构与部署选型|第一章 系统架构与部署选型]]
++把 HA 看成统一插线板：各品牌设备先接入 HA，再由规则或 AI 去按同一套开关。**先交付「一台灯可手动控制且离线可验证」**，然后再增加自动化、AI 和模板复制。不要把「镜像导入快」写成「所有设备五分钟接入」。
+ 
+-> [!summary] 本章回答三个问题
+-> 1. HAOS 以什么形态交付？部署动作是「建 UEFI 虚拟机挂镜像开机」还是 install.sh？
+-> 2. 国内怎么把 HAOS 镜像和更新拿下来？（HAOS-CN 国内分发）
+-> 3. 走 Container 次级渠道时，ghcr 回退链 / Docker Hub 加速 / ACR 怎么配？
+-
+-部署选型落定之后，第一道真实卡点就是「镜像与更新从哪里来」。这一章按主路径与次级渠道两条线拆：主路径是 HAOS，2.1 讲交付形态、2.2 讲国内分发（HAOS-CN）；次级渠道是 Container，2.3–2.6 保留 ghcr 回退链、Docker Hub 加速与 ACR 边界；最后 2.7 给一份分层的环境清单。配好这一层，第 3 章的部署动作才能真正「开机即用」。
+-
+-## 2.1 主路径：HAOS 交付形态与部署动作
+-
+-HAOS 是一套整机系统镜像，不是装在一台已有系统之上的软件。它的交付方式有三种，对应三句部署动作：
+-
+-| 交付形态 | 说明 | 部署动作 |
+-|----------|------|---------|
+-| 预建 VM 镜像 | 官方发布 `haos_ova-{version}`，解压后得到 qcow2 / vdi / vmdk / vhdx 四种格式（ova 为跨平台打包格式），按宿主机选择对应格式 | 新建 UEFI 虚拟机，挂载镜像，开机 |
+-| 预刷迷你主机 | HAOS 已预刷好的 x86_64 / aarch64 迷你主机 | 接电开机即用 |
+-| 定制盒子 | 面向「完全不想碰命令行」用户的专用 HAOS 硬件 | 插盒开机 |
+-
+-三种形态的共性：**没有传统 install.sh**。HAOS 的部署动作 = 开机，而不是「在一台已有系统上跑安装脚本」。这是它与 Container 最本质的差异——Container 需要你先有 Docker 主机、再装软件；HAOS 把「镜像」和「系统」打包在一起，开机即进入 HAOS 初始化界面。
+-
+-如果你手上是 Proxmox，社区提供了现成的一键脚本，省掉手动「建 VM + 挂镜像」的重复劳动：
+-
+-```bash
+-bash -c "$(wget -qO - https://github.com/community-scripts/ProxmoxVE/raw/main/vm/haos-vm.sh)"
++```text
++设备 / 品牌账号 → 官方或经审查的社区集成 → HA 实体 → 自动化
++                                             ↘ 受限 AI 工具（可选）
+ ```
+ 
+-脚本会拉取 HAOS 镜像、创建 UEFI 虚拟机并配置启动项，跑完开机即可进入 HAOS。注意它本质仍是「建 UEFI 虚拟机挂镜像开机」，只是把手工步骤自动化了，并不涉及任何 install.sh 逻辑（深度收集 §2）。
+-
+-> [!note] HAOS 没有「install.sh」
+-> HAOS 交付动作 = 建 UEFI 虚拟机挂镜像开机（或插盒开机），不是传统安装脚本。第 3 章的 install.sh 属于 Container 次级渠道，主路径不涉及。
+-
+-## 2.2 主路径：HAOS-CN 国内分发与更新
+-
+-官方 `haos_ova` 镜像托管在 GitHub，下载慢；HAOS 系统更新默认也走境外 OTA。国内适配由 HAOS-CN 解决：它提供国内镜像与加速（ota.hasscn.top），社区把 HAOS 镜像和更新重定向到国内节点。
+-
+-| 环节 | 境外默认路径 | HAOS-CN 国内适配 |
+-|------|-------------|-----------------|
+-| 获取 haos_ova 镜像 | GitHub release 下载 | 国内镜像节点下载 |
+-| 系统更新 | 境外 OTA | 国内节点（ota.hasscn.top） |
+-
+-用法很简单：下载镜像时改从国内节点取 `haos_ova-{version}`（镜像内容与官方一致，只是网络路径不同）；更新时把 HAOS 的更新/OTA 地址指向 `ota.hasscn.top`，更新请求就全程走国内。这样「镜像从哪来、更新从哪来」两个问题都在主路径内闭环。
+-
+-> [!warning] 大陆可用性先实测
+-> HAOS-CN 是境内适配渠道，境外探测返回 403（限大陆）。落地前请按第 8 章的时效性验证节奏，在目标网络分别实测「下载镜像」和「OTA 更新」两条链路，再把它写进交付流程（深度收集 §7 #1）。
+-
+-同一个 HAOS-CN 生态在后面 Container 次级渠道里也会出现：2.4 的 ghcr 回退链末位 `ota.hasscn.top` 就是它。主路径里它是获取与更新的主通道，次级渠道里它只作为 ghcr 的兜底。
+-
+-## 2.3 次级渠道（Container）：关键认知，registry-mirrors 只对 Docker Hub 生效
+-
+-> [!note] 本节起为次级渠道
+-> 以下 2.3–2.6 全部面向 Container 次级渠道。HAOS 主路径不需要 Docker，也不需要镜像回退链；只有「容器化交付 / 已有 Docker 主机」场景才需要读这一段。
+-
+-很多人拉镜像卡顿的第一反应是去 `/etc/docker/daemon.json` 配 `registry-mirrors`。这个操作对 Docker Hub（`docker.io`）有效，但对 `ghcr.io`（GitHub Container Registry）**完全无效**。
+-
+-原因在 `registry-mirrors` 的工作机制：它只改写默认 registry（Docker Hub）的拉取请求，Docker 不会对 `ghcr.io`、`quay.io` 这类第三方 registry 做镜像改写。所以正确做法只有一个：**把镜像名里的 registry 前缀整体替换成可用的代理地址**。替换有两种形态（深度收集 §2）：
+-
+-| 形态 | 规则 | 例子 |
+-|------|------|------|
+-| 直接替换 | 把 `ghcr.io/` 整段换成新主机名 | `ghcr.io/...` → `ghcr.nju.edu.cn/...` |
+-| 追加前缀 | 在新主机名后保留 `/ghcr.io/` 路径段 | `ghcr.io/...` → `docker.m.daocloud.io/ghcr.io/...` |
+-
+-写错形态是最常见的坑：把「直接替换」用在 DaoCloud 上、或把「追加前缀」用在 nju 上，都会拉到一个不存在的地址。动手前先确认目标源属于哪种形态。
+-
+-## 2.4 次级渠道（Container）：ghcr 回退链实测与优先级
+-
+-单个代理源会挂，所以要做成「回退链」：按优先级依次尝试，任一成功即停。下表是 2026-08 实测核实过的 ghcr 代理源（深度收集 §2）：
+-
+-| 优先级 | 前缀 | 匿名可用 | 说明 |
+-|--------|------|---------|------|
+-| 1 | `ghcr.nju.edu.cn` | ✅ | 高校公益，`/v2/` 探测正常，回退链首位 |
+-| 2 | `docker.m.daocloud.io/ghcr.io` | ✅ | DaoCloud 反代，通用前缀替换，属「追加前缀」型 |
+-| 3 | `ghcr.1ms.run` | ✅ | 社区 ghcr 代理 |
+-| 4 | `ghcr.io`（官方直连） | ✅ | 大陆慢 / 易超时，仅作兜底 |
+-| 5 | `ota.hasscn.top` | 大陆需实测 | HAOS-CN 渠道，境外探测 403（限大陆），放末位 |
+-
+-排序三原则：优先「可匿名 + 探测通过」的源（nju 放首位）；把「大陆直连慢」的官方源放中间靠后兜底；不确定的源放最后或注释掉（`ota.hasscn.top` 默认注释）。
+-
+-> [!note] 两条待实测项（深度收集 §7 #1）
+-> `ghcr.nju.edu.cn` 与 `ota.hasscn.top` 在中国大陆家庭宽带的真实可用性仍未逐一实测；本文给出的是 2026-08 探测结论。落地前在目标网络再验证一遍，默认脚本把 `ota.hasscn.top` 注释掉。
+-
+-下面是可直接放进 install.sh 的 `pull_with_fallback` 函数骨架：对每个代理源执行 `timeout 300 docker pull`，失败自动切下一跳，成功后打回 tag 到原始名，保证 compose 统一用官方镜像名（深度收集 §2）：
+-
+-```bash
+-#!/usr/bin/env bash
+-# pull_with_fallback：按回退链拉取 ghcr 镜像，任一成功即返回。
+-# 用法：pull_with_fallback ghcr.io/home-assistant/home-assistant:stable
+-pull_with_fallback() {
+-  local source="$1"                    # 原始镜像名（官方前缀）
+-  local path="${source#ghcr.io/}"      # 去掉前缀，得到 repo:tag
+-
+-  # 回退链：nju → daocloud → 1ms → 官方直连（hasscn 默认注释，待大陆实测）
+-  local fallbacks=(
+-    "ghcr.nju.edu.cn/${path}"
+-    "docker.m.daocloud.io/ghcr.io/${path}"
+-    "ghcr.1ms.run/${path}"
+-    "${source}"
+-    # "ota.hasscn.top/..."   # 未验证格式，勿默认启用
+-  )
+-
+-  for img in "${fallbacks[@]}"; do
+-    echo "[mirror] 尝试: ${img}"
+-    if timeout 300 docker pull "$img"; then
+-      echo "[mirror] 成功: ${img}"
+-      if [ "$img" != "$source" ]; then
+-        docker tag "$img" "$source"   # 打回官方名，compose 无需改镜像名
+-        echo "[mirror] 已打回原始 tag: ${source}"
+-      fi
+-      return 0
+-    fi
+-    echo "[mirror] 失败，切换下一跳: ${img}"
+-  done
+-
+-  echo "[mirror] 全部镜像源失败，请检查网络或更换源" >&2
+-  return 1
+-}
+-```
+-
+-两个使用注意点：`timeout` 来自 GNU coreutils，精简系统或 BusyBox 环境缺失时会报 `timeout: command not found`，需在脚本头部检测或改用「后台拉取 + 轮询」；`300` 秒是为 HA 这种几百 MB 大镜像留的余量，太小误判超时，太大让故障源拖住整条链。
+-
+-> [!tip] 为什么拉完要 `docker tag` 回原始名
+-> 回退链里每个代理源前缀不同，compose 直接引用代理名就要随源改配置；统一「拉取时用代理名、拉完 tag 回官方名」后，`docker-compose.yml` 永远写 `ghcr.io/...`，换镜像源对上层零感知。
+-
+-## 2.5 次级渠道（Container）：Docker Hub 加速配置
+-
+-`registry-mirrors` 对 ghcr 无效，但对 Docker Hub 正经有效，仍然要配——基础镜像（`python`、`debian`、`alpine`）都从 Docker Hub 拉。编辑 `/etc/docker/daemon.json`（不存在则新建）（深度收集 §2）：
+-
+-```json
+-{
+-  "registry-mirrors": [
+-    "https://docker.1ms.run",
+-    "https://docker.m.daocloud.io",
+-    "https://docker.1panel.live"
+-  ]
+-}
+-```
+-
+-保存后重启并验证：
+-
+-```bash
+-sudo systemctl restart docker
+-
+-# 验证生效（应能看到三行 mirror 地址）
+-docker info | grep -A 4 "Registry Mirrors"
+-```
+-
+-预期输出：
+-
+-```text
+- Registry Mirrors:
+-  https://docker.1ms.run/
+-  https://docker.m.daocloud.io/
+-  https://docker.1panel.live/
+-```
+-
+-列表顺序就是尝试顺序，把最快的放最前面能减少等待；某源挂了 Docker 自动切下一个。两个易错点：`daemon.json` 必须是合法 JSON，`"registry-mirrors"` 的值一定是数组；改完用 `sudo systemctl restart docker` 而非 `reload`，部分版本 reload 不重新读取 registry-mirrors。
+-
+-> [!warning] 区分两种加速
+-> `registry-mirrors`（daemon.json）只管 Docker Hub；ghcr 走 2.4 的「前缀整体替换 + 回退链」。两套机制，缺一不可，别混为一谈。
+-
+-## 2.6 次级渠道（Container）：阿里云 ACR 与产品镜像分发
+-
+-「把 HA 官方镜像搬到阿里云 ACR 当镜像站」这条路走不通：ACR 个人版新实例**不支持匿名拉取**，客户端必须 `docker login` 才能 pull，没法当公开镜像代理（这是时效性修正 #3 的核心，深度收集 §6）。
+-
+-ACR 的正确定位只有一种：**产品自有镜像的分发通道**，也就是第 6 章的 Agent 镜像（`ha-agent`）这类私有产物：
+-
+-```bash
+-# 推送方：先登录 ACR 个人版
+-docker login your-registry.cn-hangzhou.aliyuncs.com
+-
+-# 给自研 agent 镜像打上 ACR 地址的 tag 并推送
+-docker tag ha-agent:latest your-registry.cn-hangzhou.aliyuncs.com/my-ns/ha-agent:1.0.0
+-docker push your-registry.cn-hangzhou.aliyuncs.com/my-ns/ha-agent:1.0.0
+-```
+-
+-客户端拉取时也要先 `docker login`——这决定了产品化时要处理好「客户的 ACR 凭据从哪里来」。Agent 镜像走 ACR 私有、Docker Hub 公开还是自建 registry，是深度收集 §7 #7 的待决策事项；就本项目「面向国内非技术用户」的约束，首版倾向 ACR 私有，但要在第 8 章把它定为产品决策项之一。ACR 登录凭据是敏感信息，不要写死在 `install.sh` 里。
+-
+-> [!note] 一句话记住三种渠道的边界
+-> **ghcr 镜像走代理回退链，Docker Hub 走 registry-mirrors，ACR 只放自研 agent 镜像。** 三者各有位置，互不替代；且三者都只在 Container 次级渠道里出现。
+-
+-## 2.7 前置环境清单
+-
+-最后把「镜像与交付」这层的验收标准分两层列出。**主路径（HAOS）** 的四项：
+-
+-| 检查项 | 要求 | 说明 |
+-|--------|------|------|
+-| 架构 | x86_64 / aarch64 | 2025.12 起仅支持两类，32 位已 EOL |
+-| 交付形态 | 预建 VM 镜像 / 预刷迷你主机 / 定制盒子 | 按客户硬件选择 |
+-| 虚拟化 | 支持 UEFI 的虚拟机 | 官方镜像按 UEFI 引导 |
+-| 网络 | 能连通 HAOS-CN 国内节点 | 镜像下载与系统更新走国内 |
+-
+-**次级渠道（Container）** 的五项（第 3 章 install.sh 第一步会检测前两项）：
+-
+-| 检查项 | 要求 | 说明 |
+-|--------|------|------|
+-| 架构 | x86_64 / aarch64 | 2025.12 起仅支持两类 |
+-| Docker Engine | 23.0+ | 官方明确 Docker Desktop 不可用 |
+-| 时区 | `TZ=Asia/Shanghai` | 必须显式设置，否则时间 / 日志错乱 |
+-| 网络模式 | `network_mode: host` | 官方推荐，mDNS/SSDP 设备发现依赖 |
+-| 特权模式 | `privileged` 按需 | 仅 USB / Zigbee 设备需要，默认不开 |
+-
+-HAOS 那四项决定「能不能开机即用」；Container 那五项决定「能不能装起来、装出来好不好用」。产品化时按客户走的路径取对应清单，别混着验收。
+-
+-## 本章小结
+-
+-- 主路径是 HAOS：交付形态 = 预建 VM 镜像（`haos_ova-{version}` 解压得到 qcow2 / vdi / vmdk / vhdx）/ 预刷迷你主机 / 定制盒子；部署动作 = 建 UEFI 虚拟机挂镜像开机（或插盒开机），没有传统 install.sh。
+-- HAOS-CN 提供国内镜像与加速（ota.hasscn.top），把「下载 haos_ova」和「OTA 更新」都重定向到国内节点；境内可用性需在目标网络实测。
+-- Proxmox 上可用社区一键脚本 `haos-vm.sh` 自动建 HAOS 虚拟机，跑完开机即用，本质仍是「建 UEFI 虚拟机挂镜像开机」。
+-- 次级渠道（Container）三件事：`registry-mirrors` 只对 Docker Hub 生效；ghcr 用「前缀整体替换 + 回退链」（nju → daocloud → 1ms → 官方直连 → hasscn 末位）；ACR 个人版不能匿名拉取，只放自研 agent 镜像。
+-- 前置清单分两层：HAOS 主路径看架构 + 交付形态 + UEFI 虚拟机 + 国内节点连通；Container 次级渠道看架构 + Docker Engine 23.0+ + `TZ` + `network_mode: host`，`privileged` 仅 USB/Zigbee 需要。
+-
+----
+-
+-镜像与交付这一层就绪后，下一章进入「部署动作」，把本章准备好的镜像变成真正跑起来的系统：HAOS 主路径是「建 UEFI 虚拟机挂镜像开机」的开机即用，Container 次级渠道是 install.sh + docker-compose 的一条命令编排。两条路在这一章都能对号入座。
+-
+----
+-
+-> [[01_系统架构与部署选型|⬅ 第一章]] · [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|返回索引]] · [[03_一键部署install脚本与docker编排|第三章 ➡]]
++HAOS 适合交付预建环境和经审查的 App；已有 Linux 部署基础则用 Container 加独立 AI 服务，与 HA 分开升级和备份。交付模板只固定版本、非敏感默认值和空白实体映射；客户账号、设备绑定、授权与密钥留给每个实例首次配置。镜像、磁盘、网络准备与客户首次引导分别验收。
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/03_一键部署install脚本与docker编排.md
++++ merge_draft.md
+@@ -1,493 +1,19 @@
+ ---
+-title: "第三章 一键交付：预建镜像 / 盒子 / Add-on"
+-type: chapter
+-chapter: 3
+-tags:
+-  - Home-Assistant
+-  - Docker
+-  - Docker-Compose
+-  - 一键部署
+-created: 2026-08-05
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "交付与架构"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第三章 一键交付：预建镜像 / 盒子 / Add-on
++# 交付与架构
+ 
+-> 笔记类型：实战构建指南（practice）｜学习深度：精通
+-> 素材来源：深度收集 §2、§7（#4）
+-> 前置关联：第 2 章（国内镜像链与 Docker 基础设施准备）
++把 HA 看成统一插线板：各品牌设备先接入 HA，再由规则或 AI 去按同一套开关。**先交付「一台灯可手动控制且离线可验证」**，然后再增加自动化、AI 和模板复制。不要把「镜像导入快」写成「所有设备五分钟接入」。
+ 
+-> [!summary] 本章回答三个问题
+-> 1. 为什么 HAOS 的「一键交付」本质是预建镜像 / 盒子，而不是脚本？
+-> 2. 交付一台 HAOS 主机（VM / 盒子）的硬性要求是什么，UEFI 为什么躲不掉？
+-> 3. Agent 的「一键装」如何打包成自定义 Add-on，让用户在 HA 里点一下就能装？
+-
+-第 2 章解决了国内网络下镜像拉不动的卡点，但那套思路默认的前提是「客户自己有一台 Linux + Docker 主机」。对非技术用户来说，「先装系统、再装 Docker、再跑脚本」本身就是不可逾越的门槛。这一章换一个交付视角：HAOS 官方早就把「一键」做进了产品形态——用户拿到的是一个预建镜像或预刷好的盒子，动作只有「导入（或插电）→ 开机 → 首次引导」；Agent 的「一键装」则打包成自定义 Add-on，在 HA 的界面里点一下就能装。install.sh + docker-compose 不是被否定，而是降级为 Container 次级渠道，只对已经持有 Docker 主机的用户保留。
+-
+-## 3.1 先转变认知：HAOS 的「一键交付」= 预建镜像 / 盒子
+-
+-「一键」的本质是交付形态，不是脚本。脚本再顺，也要求用户先有一台能跑 Docker 的主机；而 HAOS 把整台系统直接做成镜像 / 盒子交付，装机、装驱动、装 Docker、配 Supervisor 全部发生在出厂前或镜像里，用户端不出现命令行。
+-
+-### 3.1.1 三种交付形态对比
+-
+-| 交付形态 | 用户拿到什么 | 用户动作 | 适合谁 |
+-|----------|-------------|----------|--------|
+-| 预建镜像 / 盒子（HAOS） | ova / qcow2 / vdi / vmdk / vhdx，或预刷好的 SBC / x86 盒子 | 导入（或插电）→ 开机 → 首次引导 | 绝大多数非技术用户 |
+-| 自定义 Add-on（Agent） | HA Add-on Store 里一个可添加的仓库 | 加仓库 → 点安装 → 填 .env | 已经跑在 HA 上的用户 |
+-| Container（install.sh + compose） | 一个 install.sh + 一份 docker-compose.yml | 装 Docker → 跑脚本 → 填 Key | 已经持有 Docker 主机的用户 |
+-
+-### 3.1.2 硬件门槛：2GB / 2 vCPU / 32GB 起步
+-
+-HAOS 对硬件的底线低但明确：最低 2GB 内存 / 2 vCPU / 32GB 存储，推荐 4GB 内存。存储建议 SSD，32GB 是装上基本系统后的安全余量。镜像交付的另一层收益是升级自动化：Supervisor 负责自动更新与快照，升级是平台能力，不需要用户维护脚本或重装系统。
+-
+-### 3.1.3 UEFI 是躲不掉的门槛
+-
+-HAOS 只支持 UEFI 引导，这是建 VM 时最容易翻车的一条。VirtualBox 需要在虚拟机设置里勾选「Use EFI」；KVM / Proxmox 使用非 secureboot 的 OVMF 固件（不要开 Secure Boot）。镜像格式按平台选：VirtualBox 用 vdi / ova，VMware 用 vmdk，Hyper-V 用 vhdx，KVM / Proxmox 用 qcow2。格式选错或固件不对，开机只会看到黑屏或引导失败，而不是一个可用的 HAOS。
+-
+-## 3.2 主路径 A：预建镜像 / 盒子（导入 → 开机 → 首次引导）
+-
+-交付 HAOS 有两条子路径，取决于客户手里有没有虚拟化平台；无论哪条，客户侧的三个动作都一样：导入（或插电）→ 开机 → 首次引导。
+-
+-### 3.2.1 有虚拟化平台：导入官方镜像
+-
+-从 Home Assistant 官网 Installation 页下载对应平台的镜像（VirtualBox 的 ova / vdi，KVM / Proxmox 的 qcow2 等），导入后按 3.1.3 配置 UEFI，开机即进入 HAOS 首次引导。对客户来说，这步等价于「装一个虚拟机」，全程没有命令行。OVA 包尤其适合新手：它把虚拟机配置、磁盘、固件设置打在一起，导入后通常只需确认 UEFI 已启用。
+-
+-### 3.2.2 Proxmox：一条社区命令建好 VM
+-
+-如果交付目标平台是 Proxmox，社区提供了一键建 VM 脚本，本质是把「下载 qcow2 + 建 VM + 配 OVMF 固件」固化成一条命令：
+-
+-```bash
+-bash -c "$(wget -qO - https://github.com/community-scripts/ProxmoxVE/raw/main/vm/haos-vm.sh)"
++```text
++设备 / 品牌账号 → 官方或经审查的社区集成 → HA 实体 → 自动化
++                                             ↘ 受限 AI 工具（可选）
+ ```
+ 
+-脚本执行完，Proxmox 里就多了一台已配好 UEFI 与磁盘的 HAOS 虚拟机，用户只需开机走首次引导。注意这条命令建立的是「VM 环境」的一键，HAOS 本身的一键仍然在预建镜像里。
+-
+-### 3.2.3 没有虚拟化平台：预刷主机 / 盒子
+-
+-对完全没有服务器概念的客户，交付一台预刷好 HAOS 的 SBC 或 x86 盒子是最省事的形式：插电 → 开机 → 首次引导。HAOS 支持 x86-64 与多种 SBC，把官方镜像刷进 SD 卡或 eMMC，插上交给客户即可。这一步的「一键」发生在交付前、在供应商一侧，客户侧只剩开机。
+-
+-### 3.2.4 首次引导 = onboarding 向导
+-
+-无论哪种形态，开机后都是同一个画面：浏览器打开 onboarding 向导，创建账号、设时区、给房子起名。这和 3.4 里 install.sh 探测到 302 是同一件事——HA 服务起来了，但离「非技术用户 5 分钟承诺」还差一个向导。让这个向导自动化（无头 onboarding），是第 4 章的主题。
+-
+-## 3.3 主路径 B：Agent 的一键装 = 自定义 Add-on
+-
+-HAOS 交付完成后，Agent 怎么「一键装」？答案不是分发脚本，而是把它打包成一个自定义 Add-on，放进 HA 的 Add-on Store。
+-
+-### 3.3.1 Add-on 的三件套
+-
+-一个 Add-on 就是一个目录，至少包含三个文件：
+-
+-| 文件 | 作用 |
+-|------|------|
+-| `config.json` | Add-on 元信息：名称、版本、支持的架构、启动方式、选项（options）与 schema，决定 Add-on Store 如何展示、安装时让用户填什么 |
+-| `Dockerfile` | 把 Agent 代码构建成镜像，声明运行环境与启动命令 |
+-| `run.sh` | 容器启动入口，读取配置、拉起 Agent 进程 |
+-
+-整个目录托管在一个 Git 仓库里。用户拿到仓库地址后，在 HA 的「设置 → 加载项 → 加载项商店 → 右上角 ⋮ → 仓库」添加这个仓库，Add-on Store 里就会出现你的 Agent。
+-
+-### 3.3.2 一键安装 → 填 .env（HA token / DeepSeek key）
+-
+-用户点「安装」后，HA 读取 `config.json` 里的 `options` 与 `schema`，在 Add-on 的「配置」页生成一个表单，让用户填两个值：HA 的长效访问令牌（token）和 DeepSeek API Key。安装本身是点一下的事，剩下的都是表单，全程无命令行。`config.json` 大致长这样：
+-
+-```json
+-{
+-  "name": "HA Agent",
+-  "version": "1.0.0",
+-  "slug": "ha_agent",
+-  "description": "跨品牌 AI 智能家居 Agent",
+-  "arch": ["aarch64", "amd64"],
+-  "startup": "application",
+-  "boot": "auto",
+-  "options": {
+-    "deepseek_api_key": "",
+-    "ha_token": ""
+-  },
+-  "schema": {
+-    "deepseek_api_key": "str",
+-    "ha_token": "str"
+-  }
+-}
+-```
+-
+-Add-on 的选项最终以环境变量的形式注入 run.sh 所在容器，等价于 install.sh 第 ⑤ 步生成的 `.env`，只是填写界面从命令行换成了表单。HA 长效令牌需要在「个人资料 → 安全 → 长期访问令牌」里生成，这个值和 DeepSeek Key 一样属于敏感信息，只存在 Add-on 配置里。
+-
+-### 3.3.3 为什么对非技术用户成立
+-
+-Add-on 路径的三次点击（加仓库 → 安装 → 填表单）全部发生在 HA 的图形界面里。HAOS 已预装运行环境，Add-on 镜像由 HA 拉取并纳入 Supervisor 管理——升级、开机自启、日志查看都由平台接管，用户不需要维护脚本或重启容器。这是「一键交付」对非技术用户最完整的一步，也是产品化交付时 Agent 侧应优先走的路。
+-
+-## 3.4 次级渠道：Container（install.sh + docker-compose）
+-
+-> [!warning] 本渠道已降级为次级
+-> 预建镜像 / 盒子与 Add-on 是主交付路径。install.sh + docker-compose 仅适用于**已经持有 Docker 主机的用户**——他们不想要整台 HAOS 虚拟机，只想在现有 Docker 环境里把 HA 与 Agent 跑起来。本章保留这部分内容，因为理解容器里 HA 与 Agent 的协作关系、以及无 HAOS 环境下的快速试用，仍然用得上。
+-
+-### 3.4.1 install.sh 逐段拆解（8 个步骤）
+-
+-「一键」不是魔法，是把 8 件确定的事按确定顺序做掉，并且每一步都可重跑。拆开来看是这样的：
+-
+-| 步骤 | 动作 | 关键点 |
+-|------|------|--------|
+-| ① | 环境检测 | 拒绝 32 位架构；检查 Docker 是否已装 |
+-| ② | 装 Docker | `get.docker.com --mirror Aliyun`，失败回退 DaoCloud |
+-| ③ | 写 daemon.json | 只加速 Docker Hub；ghcr 走 ④ 的前缀替换 |
+-| ④ | ghcr 回退链拉镜像 | `pull_with_fallback`，每跳 `timeout 300` |
+-| ⑤ | 交互写 .env | TZ / DEEPSEEK_API_KEY / HA_IMAGE / AGENT_IMAGE，chmod 600 |
+-| ⑥ | 写 compose 并启动 | `docker compose up -d`，幂等收敛 |
+-| ⑦ | 等待就绪 | 探测 `:8123`，接受 200/302，超时 ≥600s |
+-| ⑧ | 打印访问地址 | 输出 HA 与 Agent 的入口 |
+-
+-完整脚本骨架如下（深度收集 §2 的 install.sh 骨架逐行落地，含注释）：
+-
+-```bash
+-#!/usr/bin/env bash
+-# ============================================================
+-# 一键部署脚本 v1.0 —— HA + Agent 一条命令拉起
+-# 设计原则：可重复执行（幂等）、失败可重试、敏感信息保护
+-# 步骤：①环境检测 → ②装Docker → ③写daemon.json → ④回退链拉镜像
+-#       → ⑤交互写.env → ⑥写compose + up -d → ⑦等待就绪 → ⑧打印地址
+-# ============================================================
+-set -euo pipefail
+-
+-# ---------- ① 环境检测 ----------
+-ARCH="$(uname -m)"
+-case "$ARCH" in
+-  x86_64 | aarch64) ;;
+-  *)
+-    echo "[错误] 仅支持 x86_64 / aarch64（2025.12 起 32 位已 EOL）。当前: $ARCH"
+-    exit 1
+-    ;;
+-esac
+-
+-# 重跑场景：若已有 .env，加载自定义值（首次运行文件不存在，跳过）
+-if [ -f .env ]; then
+-  set -a; . ./.env; set +a
+-fi
+-
+-# ---------- ② 装 Docker ----------
+-# Docker Engine 23.0+ 是硬性前置（官方明确 Docker Desktop 不可用）
+-if ! command -v docker >/dev/null 2>&1; then
+-  echo "[步骤2] 未检测到 Docker，开始安装..."
+-  curl -fsSL https://get.docker.com --mirror Aliyun | sh \
+-    || curl -fsSL https://get.daocloud.io/docker | sh
+-else
+-  echo "[步骤2] Docker 已安装，跳过。"
+-fi
+-
+-# ---------- ③ 写 daemon.json（只加速 Docker Hub） ----------
+-echo "[步骤3] 写入 Docker Hub 加速配置..."
+-mkdir -p /etc/docker
+-cat > /etc/docker/daemon.json <<'EOF'
+-{
+-  "registry-mirrors": [
+-    "https://docker.1ms.run",
+-    "https://docker.m.daocloud.io",
+-    "https://docker.1panel.live"
+-  ]
+-}
+-EOF
+-# systemd 主机重启 docker 使配置生效；非 systemd 环境忽略
+-systemctl restart docker 2>/dev/null || true
+-
+-# ---------- ④ ghcr 回退链（整体替换镜像名前缀，而非 registry-mirrors） ----------
+-pull_with_fallback() {
+-  local original="$1"      # 形如 ghcr.io/home-assistant/home-assistant:stable
+-  local name="${original#ghcr.io/}"
+-  local mirrors=(
+-    "ghcr.nju.edu.cn"              # 高校公益，优先教育网
+-    "docker.m.daocloud.io/ghcr.io" # DaoCloud 反代
+-    "ghcr.1ms.run"                 # 社区 ghcr 代理
+-    ""                             # 空 = 官方直连兜底
+-    "ota.hasscn.top"               # HAOS-CN，限大陆，放末位
+-  )
+-  for prefix in "${mirrors[@]}"; do
+-    local candidate
+-    if [ -n "$prefix" ]; then
+-      candidate="${prefix}/${name}"   # 关键：整体替换镜像名前缀
+-    else
+-      candidate="$original"
+-    fi
+-    echo "  尝试拉取: $candidate"
+-    # timeout 300：单源最多等 5 分钟，失败自动切下一跳
+-    if timeout 300 docker pull "$candidate"; then
+-      # 统一 tag 回原始名，后续 compose 无需关心实际来源
+-      docker tag "$candidate" "$original"
+-      return 0
+-    fi
+-  done
+-  echo "[错误] 所有镜像源均失败，请检查网络后重试。"
+-  return 1
+-}
+-
+-echo "[步骤4] 拉取 HA 镜像..."
+-pull_with_fallback "${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:stable}"
+-
+-# ---------- ⑤ 交互写 .env（仅在不存在时执行，保证幂等） ----------
+-if [ ! -f .env ]; then
+-  echo "[步骤5] 生成 .env ..."
+-  read -rp "  时区（默认 Asia/Shanghai）: " TZ_INPUT
+-  TZ="${TZ_INPUT:-Asia/Shanghai}"
+-  read -rsp "  DeepSeek API Key（输入不回显）: " DEEPSEEK_KEY
+-  echo
+-  cat > .env <<EOF
+-TZ=$TZ
+-DEEPSEEK_API_KEY=$DEEPSEEK_KEY
+-HA_IMAGE=${HA_IMAGE:-ghcr.io/home-assistant/home-assistant:stable}
+-AGENT_IMAGE=${AGENT_IMAGE:-registry.example.com/ha-agent:latest}
+-EOF
+-fi
+-# .env 含密钥，只允许属主读写
+-chmod 600 .env
+-# 防呆：.env 存在但 Key 为空则中止
+-if grep -q '^DEEPSEEK_API_KEY=$' .env; then
+-  echo "[错误] .env 中 DEEPSEEK_API_KEY 为空，请补全后重跑。"
+-  exit 1
+-fi
+-
+-# ---------- ⑥ 写 compose + up -d（幂等，重复执行收敛到同一状态） ----------
+-echo "[步骤6] 生成 docker-compose.yml 并启动..."
+-cat > docker-compose.yml <<'EOF'
+-services:
+-  homeassistant:
+-    image: ${HA_IMAGE}
+-    container_name: homeassistant
+-    restart: unless-stopped
+-    network_mode: host
+-    privileged: false            # 仅在需要 USB / Zigbee 时设为 true
+-    environment:
+-      TZ: ${TZ}
+-    volumes:
+-      - ./config:/config
+-      - /run/dbus:/run/dbus:ro
+-    healthcheck:
+-      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8123/', timeout=5); sys.exit(0 if r.status == 200 else 1)"]
+-      interval: 30s
+-      timeout: 10s
+-      retries: 5
+-      start_period: 300s
+-
+-  agent:
+-    image: ${AGENT_IMAGE}
+-    container_name: ha-agent
+-    restart: unless-stopped
+-    network_mode: host
+-    environment:
+-      TZ: ${TZ}
+-      HA_BASE_URL: http://127.0.0.1:8123
+-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+-    depends_on:
+-      homeassistant:
+-        condition: service_healthy
+-    healthcheck:
+-      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5); sys.exit(0 if r.status == 200 else 1)"]
+-      interval: 30s
+-      timeout: 10s
+-      retries: 5
+-      start_period: 60s
+-EOF
+-
+-docker compose up -d
+-
+-# ---------- ⑦ 等待就绪（接受 200/302，首次启动可能 5-10 分钟） ----------
+-echo "[步骤7] 等待 Home Assistant 就绪（首次启动较慢）..."
+-READY=0
+-for _ in $(seq 1 120); do
+-  # 接受 200（已 onboarded）与 302（尚未 onboarding，前端已起来）
+-  CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/ || true)"
+-  if [ "$CODE" = "200" ] || [ "$CODE" = "302" ]; then
+-    READY=1
+-    echo "  就绪（HTTP $CODE）"
+-    break
+-  fi
+-  sleep 5
+-done
+-if [ "$READY" != "1" ]; then
+-  echo "[警告] 120 次探测仍未就绪，请手动访问 http://127.0.0.1:8123/ 检查。"
+-fi
+-
+-# ---------- ⑧ 打印访问地址 ----------
+-IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+-echo "=============================================="
+-echo " Home Assistant: http://${IP:-127.0.0.1}:8123"
+-echo " Agent 文档:     http://127.0.0.1:8000/docs"
+-echo " 配置目录:       $(pwd)/config"
+-echo "=============================================="
+-```
+-
+-下面按步骤看每一段为什么这么写。
+-
+-**① 环境检测：先把不可能的环境挡在门外**
+-
+-脚本第一件事不是动手，而是先看这台机器值不值得装。`set -euo pipefail` 让任何一条命令失败就立即退出，避免「装了一半才发现前面有问题」。架构检查用 `uname -m` 拒绝 `i386 / armhf / armv7`——2025.12 起 HA 官方只支持 x86_64 / aarch64，在这类老设备上硬装只会得到一堆看不懂的错误。
+-
+-**② 装 Docker：一个命令，两个镜像源**
+-
+-`curl -fsSL https://get.docker.com --mirror Aliyun | sh` 是 Docker 官方安装脚本，`--mirror Aliyun` 让它走阿里云镜像；如果这一条失败（阿里云不可达），用 `||` 回退到 `https://get.daocloud.io/docker`。注意这里是「安装脚本本身」的国内加速，和第 ③ 步的「镜像下载加速」是两件事。
+-
+-**③ 写 daemon.json：只解决 Docker Hub**
+-
+-`registry-mirrors` 只对 Docker Hub 生效，对 `ghcr.io` 完全无效（这是第 2 章的核心认知，脚本里用注释再强调一次）。它解决的是后续所有「从 Docker Hub 拉公共镜像」的加速；ghcr 的 HA 镜像不归它管，交给第 ④ 步。
+-
+-**④ pull_with_fallback：整体替换镜像名前缀**
+-
+-这是脚本里含金量最高的一段。核心写法是 `candidate="${prefix}/${name}"`，即把 `ghcr.io/home-assistant/home-assistant:stable` 的 `ghcr.io/` 前缀整段换掉，得到 `ghcr.nju.edu.cn/home-assistant/home-assistant:stable`，而不是去配 daemon.json。每个候选源用 `timeout 300 docker pull` 包裹：源挂起 5 分钟自动判失败、切下一跳，不会卡死整条脚本。拉成功后 `docker tag` 回原始名，这样第 ⑥ 步的 compose 永远只写规范名，不关心镜像实际从哪来。回退链顺序与实测优先级一致：`ghcr.nju.edu.cn` → `docker.m.daocloud.io/ghcr.io` → `ghcr.1ms.run` → 官方直连兜底 → `ota.hasscn.top`（限大陆，放末位）。
+-
+-**⑤ 交互写 .env：一次输入，之后不打扰**
+-
+-只在 `.env` 不存在时才进入交互，避免重跑时覆盖已填好的 Key。`read -rsp` 让 API Key 输入不回显，防止有人站在身后看到密钥。写完立刻 `chmod 600 .env`，并且用 `grep` 防呆——Key 为空就中止，不留一个「看起来装好了其实不能用」的半成品。为什么四个变量就够：`TZ` 定时区、`DEEPSEEK_API_KEY` 给 Agent 用、`HA_IMAGE` / `AGENT_IMAGE` 定两个镜像。
+-
+-**⑥ 写 compose + up -d：一条命令拉起两个容器**
+-
+-compose 文件用 heredoc 在脚本里现场生成，好处是仓库只需分发一个 `install.sh`，客户不会拿到「脚本和文件不同步」的版本。`docker compose up -d`（v2 插件，带空格）本身是幂等的——重复执行会收敛到目标状态，不会重复创建容器。两个容器如何协作见 3.4.2。
+-
+-**⑦ 等待就绪：接受 200，也接受 302**
+-
+-首次启动 HA 要创建配置目录、初始化 `.storage`，冷启动 5-10 分钟很正常。探测 `/` 时 302 表示「前端已经起来但还没完成 onboarding 向导」，200 表示「已经 onboarding 完」，两者都算就绪；只有连接拒绝才继续等。循环 120 次 × 5 秒 = 上限 600 秒，对应素材里「超时 ≥600s」的要求。
+-
+-**⑧ 打印访问地址：把结果交给用户**
+-
+-用 `hostname -I` 取主机的局域网 IP，输出 HA 和 Agent 两个入口。对非技术用户，这一步是他们唯一需要看的信息；`/config` 目录路径也打出来，方便后续排错。
+-
+-### 3.4.2 docker-compose.yml 关键配置
+-
+-install.sh 只是编排者，真正决定两个容器怎么跑的是 compose 文件。先看全貌（即 3.4.1 脚本第 ⑥ 步写入的同一份）：
+-
+-```yaml
+-services:
+-  homeassistant:
+-    image: ${HA_IMAGE}
+-    container_name: homeassistant
+-    restart: unless-stopped
+-    network_mode: host
+-    privileged: false
+-    environment:
+-      TZ: ${TZ}
+-    volumes:
+-      - ./config:/config
+-      - /run/dbus:/run/dbus:ro
+-    healthcheck:
+-      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8123/', timeout=5); sys.exit(0 if r.status == 200 else 1)"]
+-      interval: 30s
+-      timeout: 10s
+-      retries: 5
+-      start_period: 300s
+-
+-  agent:
+-    image: ${AGENT_IMAGE}
+-    container_name: ha-agent
+-    restart: unless-stopped
+-    network_mode: host
+-    environment:
+-      TZ: ${TZ}
+-      HA_BASE_URL: http://127.0.0.1:8123
+-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+-    depends_on:
+-      homeassistant:
+-        condition: service_healthy
+-    healthcheck:
+-      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5); sys.exit(0 if r.status == 200 else 1)"]
+-      interval: 30s
+-      timeout: 10s
+-      retries: 5
+-      start_period: 60s
+-```
+-
+-关键字段逐个说：
+-
+-| 字段 | 值 | 为什么 |
+-|------|-----|--------|
+-| `image: ${HA_IMAGE}` | 从 .env 取 | 镜像来源由 install.sh 的镜像链决定，compose 只写规范名 |
+-| `network_mode: host` | host | 官方推荐；mDNS / SSDP 设备发现依赖宿主机网络 |
+-| `privileged: false` | 默认关 | 仅在需要 USB / Zigbee 设备时才开，纯云 MVP 保持关 |
+-| `environment: TZ: ${TZ}` | 显式时区 | HA 不会自动读宿主时区，`TZ=Asia/Shanghai` 必须显式 |
+-| `./config:/config` | 配置卷 | HA 的 `configuration.yaml`、`.storage`、custom_components 都落在这里 |
+-| `/run/dbus:/run/dbus:ro` | 只读挂载 | 供部分集成（如 Bluetooth、某些 mDNS）使用宿主 dbus |
+-| `depends_on: condition: service_healthy` | 依赖健康 | Agent 必须等 HA 完全就绪再启动，否则首次调用直接连不上 |
+-
+-Agent sidecar 的 `HA_BASE_URL=http://127.0.0.1:8123` 之所以能用 127.0.0.1，正是因为 `network_mode: host`——两个容器共享宿主机网络栈，Agent 通过 localhost 就能访问 HA 的 REST API。这也是 host 网络除了设备发现之外的第二个好处。
+-
+-### 3.4.3 healthcheck 的无 curl 方案
+-
+-这是最容易踩的一颗雷：**HA 官方容器镜像里没有 curl**（镜像基于精简 Debian，只带 Python 运行环境）。如果你按习惯写 `test: ["CMD", "curl", "-f", "http://127.0.0.1:8123"]`，healthcheck 会直接报 `executable file not found`，容器永远不健康，于是 `depends_on: condition: service_healthy` 会把 Agent 永远堵在启动阶段——表面上两个容器都在，实际上 Agent 一直在等。
+-
+-解法是用镜像里一定存在的 `python3` + `urllib` 探测：
+-
+-```text
+-test: ["CMD", "python3", "-c",
+-  "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8123/', timeout=5); sys.exit(0 if r.status == 200 else 1)"]
+-```
+-
+-两点要理解：
+-
+-- `urllib.request.urlopen` 默认会跟随 302 重定向。HA 未 onboarding 时访问 `/` 返回 302，urlopen 会追到 onboarding 页面拿到 200，所以「在线但未向导」和「已就绪」在这里都表现为 `status == 200`，判断成立。这也让 `r.status in (200, 302)` 的写法被简化成只看 200。
+-- `start_period: 300s` 告诉 compose 前 300 秒内的失败不计入失败重试——冷启动期的异常回滚请求会抛异常、返回非零退出码，这恰恰是「还没好」的正确信号，但 `start_period` 让这段时间的失败不直接判死容器。
+-
+-Agent 的 healthcheck 同理，但探测的是自己的 `:8000/health`，且 `start_period: 60s`（Python 进程启动比 HA 快得多）。
+-
+-### 3.4.4 .env 交互与敏感信息保护
+-
+-`.env` 是 Container 渠道全系统唯一的密钥存放处，模板如下（install.sh 第 ⑤ 步自动生成）：
+-
+-```bash
+-# 时区：默认 Asia/Shanghai，中国大陆用户通常不需要改
+-TZ=Asia/Shanghai
+-
+-# DeepSeek API Key：必填，来自 platform.deepseek.com
+-DEEPSEEK_API_KEY=
+-
+-# HA 官方镜像：install.sh 已用回退链拉好并 tag 回规范名
+-HA_IMAGE=ghcr.io/home-assistant/home-assistant:stable
+-
+-# Agent 镜像：产品自有镜像，若在 ACR 个人版需先 docker login
+-AGENT_IMAGE=registry.example.com/ha-agent:latest
+-```
+-
+-保护措施一共四道：
+-
+-1. **`chmod 600`**——写完后立刻收紧权限，只有属主能读写。系统里其他用户（以及任何以低权限跑的进程）读不到 API Key。
+-2. **不入库**——`.env` 必须进 `.gitignore`。项目仓库里只放 `.env.example`（占位值），真实 Key 只存在于客户机器上。同理，运行期 `./config/` 里会积累设备 token、网关 key、集成凭据，也应一起 ignore，绝不上传。
+-3. **幂等防覆盖**——install.sh 只在 `.env` 不存在时写入，重跑不会用空值覆盖已填的 Key；且启动前校验 Key 非空。
+-4. **compose 自动加载**——`docker compose` 会默认读取项目目录的 `.env` 做变量插值，所以 compose 里直接写 `${DEEPSEEK_API_KEY}`，Key 只进容器环境变量、不进镜像、不进日志。
+-
+-这套设计的直接收益是：整个部署过程，非技术用户只需要在第一次运行时输入一个 API Key，之后所有重跑、升级都不再需要碰密钥。Add-on 渠道的 `.env` 等价物就是 3.3.2 的选项表单，同样的密钥保护诉求由 HA 的凭据存储承担。
+-
+-## 3.5 常见坑与排错
+-
+-主路径（HAOS 预建镜像 / 盒子 / Add-on）：
+-
+-- **建 VM 忘开 UEFI**：HAOS 只支持 UEFI。VirtualBox 没勾 Use EFI、Proxmox 用了 SeaBIOS 或开了 Secure Boot，开机就是黑屏或引导失败。先检查固件，再怀疑镜像。
+-- **镜像格式不匹配**：vdi / vmdk / vhdx / qcow2 按平台选，ova 是打包好的更省事。格式选错或位数不匹配，导入时会直接报错。
+-- **磁盘给得太小**：低于 32GB 会让 Supervisor 在后续更新时空间告急。给足 32GB、推荐 SSD，避免「能开机但装不了几个 Add-on」。
+-- **Add-on 仓库添加失败 / 装完不出现**：确认仓库地址是 Git 仓库根目录（包含 `config.json` 所在目录），且 `config.json` 里 `slug` 唯一、`arch` 包含目标机架构（aarch64 / amd64）。
+-- **HA token 没用「长期访问令牌」**：普通登录态短令牌不能持久供 Add-on 调用，需在「个人资料 → 安全 → 长期访问令牌」生成并填入。
+-
+-次级渠道（Container）：
+-
+-- **以为配了 daemon.json 就能拉 ghcr**：`registry-mirrors` 只对 Docker Hub 生效。HA 镜像拉不动，必须走 3.4.1 ④ 的「整体替换镜像名前缀」，这是第 2 章认知在脚本里的落地。
+-- **没给 pull 加 timeout**：官方 ghcr 直连在大陆会长时间挂起。没有 `timeout 300`，脚本就停在「正在拉取」；加上了，才会 5 分钟自动切下一跳。
+-- **首次启动很慢被误判为失败**：HA 冷启动 5-10 分钟。healthcheck 要配 `start_period`，install.sh 的就绪探测上限要 ≥600s，否则用户会以为装坏了。
+-- **compose 版本不兼容**：用 v2 插件 `docker compose`（带空格），不要用 v1 的 `docker-compose`。`depends_on: condition: service_healthy` 在 v1 上不被支持；且现代 compose 不需要顶层的 `version:` 键。Docker Engine 23.0+ 默认自带 v2，这正是第 1 章「Docker Engine 23.0+」前置的又一重原因。
+-- **healthcheck 写了 curl**：HA 镜像没有 curl，healthcheck 会一直失败并连带卡住 Agent。改用 `python3 urllib`，见 3.4.3。
+-- **Agent 镜像拉不下来**：回退链只覆盖公共的 HA ghcr 镜像。产品自有 agent 镜像若放在阿里云 ACR 个人版，新实例不支持匿名拉取，必须先 `docker login`，再 `docker compose up -d`。
+-- **`privileged` 随手开**：`privileged: true` 等于把宿主机绝大部分权限交给容器。纯云 MVP 保持 `false`，只有接了 USB 协调器 / Zigbee 设备时才开。
+-
+-> [!note] 「就绪」≠「能用了」
+-> 主路径的首次引导、次级渠道探测到的 302，指的都是同一件事：HA 服务起来了，但还停在浏览器 onboarding 向导——离「非技术用户 5 分钟承诺」还差一步。让首次启动不需要浏览器，是第 4 章的主题。
+-
+-## 本章小结
+-
+-- HAOS 的「一键交付」本质是预建镜像 / 盒子，不是脚本：用户动作只有「导入（或插电）→ 开机 → 首次引导」，装机、装 Docker、配 Supervisor 全在交付前完成。
+-- 建 HAOS VM 的硬性门槛是 UEFI：VirtualBox 勾 Use EFI，KVM / Proxmox 用非 secureboot 的 OVMF；镜像格式按平台选 qcow2 / vdi / vmdk / vhdx。Proxmox 可用社区一键脚本 `bash -c "$(wget -qO - https://github.com/community-scripts/ProxmoxVE/raw/main/vm/haos-vm.sh)"`。
+-- Agent 的「一键装」= 自定义 Add-on：config.json + Dockerfile + run.sh 托管在 Git 仓库，用户在 Add-on Store 加仓库 → 一键安装 → 填 .env（HA 长期访问令牌 / DeepSeek Key）。
+-- 硬件最低 2GB / 2 vCPU / 32GB、推荐 4GB；Supervisor 自动更新 + 快照，升级是平台能力而非用户负担。
+-- install.sh + docker-compose 降级为 Container 次级渠道，仅适用于已有 Docker 主机的用户；其核心知识（ghcr 回退链、host 网络、无 curl 的 healthcheck、.env 四道保护）仍然成立。
+-- 首次引导 = onboarding 向导，自动化留给第 4 章。
+-
+----
+-
+-下一章解决「服务起来了但还差临门一脚」的问题：无论是主路径的首次引导，还是次级渠道探测到的那条 302，都说明 HA 正等着用户用浏览器完成向导。要让「一键交付」对非技术用户真正成立，就得把这个向导也自动化——无头 onboarding 就是第 4 章的主题。
+-
+----
+-
+-> [[02_国内镜像链与Docker基础设施|⬅ 第二章]] · [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|返回索引]] · [[04_无头onboarding自动化|第四章 ➡]]
++HAOS 适合交付预建环境和经审查的 App；已有 Linux 部署基础则用 Container 加独立 AI 服务，与 HA 分开升级和备份。交付模板只固定版本、非敏感默认值和空白实体映射；客户账号、设备绑定、授权与密钥留给每个实例首次配置。镜像、磁盘、网络准备与客户首次引导分别验收。
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/HAOS交付流程图.md
++++ merge_draft.md
+@@ -1,80 +1,19 @@
+ ---
+-title: "HAOS 交付流程图：预建镜像 → 开机引导 → Add-on 装 Agent → 配品牌"
+-type: diagram
+-tags:
+-  - Home-Assistant
+-  - HAOS
+-  - Add-on
+-  - 交付
+-  - 部署
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "交付与架构"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# HAOS 交付流程图：预建镜像 → 开机引导 → Add-on 装 Agent → 配品牌
++# 交付与架构
+ 
+-> 面向**完全非技术用户**的 HAOS「家电式」交付链路。开发侧准备三样东西（预建镜像 / Add-on 仓库 / 场景包），用户侧按流程开机 → 装 Agent → 配品牌即可用；后续由 Supervisor 保证稳定。细节见 [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统]]。
++把 HA 看成统一插线板：各品牌设备先接入 HA，再由规则或 AI 去按同一套开关。**先交付「一台灯可手动控制且离线可验证」**，然后再增加自动化、AI 和模板复制。不要把「镜像导入快」写成「所有设备五分钟接入」。
+ 
+-## 交付流程总览
+-
+-```mermaid
+-flowchart TD
+-    subgraph DEV["开发侧 · 交付物准备"]
+-        B1["构建预建镜像<br/>ova / qcow2 / 预刷主机 / 盒子"]
+-        B2["托管 Add-on 仓库<br/>Git / Gitee（Agent Add-on）"]
+-        B3["场景包 + Blueprint"]
+-    end
+-
+-    subgraph USER["用户侧 · 5 分钟上线"]
+-        U1["导入镜像 / 插上盒子 · 开机"]
+-        U2["首次引导<br/>homeassistant.local:8123 建账号"]
+-        U3["Add-on Store 添加仓库<br/>一键安装 Agent Add-on"]
+-        U4["填配置<br/>HA Long-Lived Token / DeepSeek key"]
+-        U5["配品牌<br/>米家扫码 / 涂鸦 OAuth / 美的取 token"]
+-        U6["✅ 可用：AI 对话控制设备"]
+-    end
+-
+-    subgraph OPS["稳定运行 · Supervisor 托管"]
+-        O1["自动更新<br/>OS / 内核 / Supervisor / Core"]
+-        O2["快照备份 + 一键还原"]
+-    end
+-
+-    B1 --> U1
+-    B2 --> U3
+-    B3 --> U5
+-    U1 --> U2 --> U3 --> U4 --> U5 --> U6
+-    U6 -.-> O1
+-    U6 -.-> O2
++```text
++设备 / 品牌账号 → 官方或经审查的社区集成 → HA 实体 → 自动化
++                                             ↘ 受限 AI 工具（可选）
+ ```
+ 
+-## 步骤拆解
+-
+-| 步骤 | 用户动作 | 背后的开发侧准备 | 对应章节 |
+-|------|---------|-----------------|---------|
+-| ① 交付 | 导入 ova / 插上预刷盒子 | 构建预建镜像（UEFI 虚拟机 / 刷机） | [[03_一键部署install脚本与docker编排\|第 3 章 3.1-3.2]] |
+-| ② 开机引导 | 浏览器打开 `homeassistant.local:8123` 建账号 | 可走 onboarding API 自动化 | [[04_无头onboarding自动化\|第 4 章 4.1-4.2]] |
+-| ③ 装 Agent | Add-on Store 添加仓库 → 一键装 | 托管 Agent Add-on（config.json + Dockerfile + run.sh） | [[03_一键部署install脚本与docker编排\|第 3 章 3.3]] |
+-| ④ 填配置 | 填 HA token / DeepSeek key | `.env` 模板与配置注入 | [[06_AI智能体FastAPI与DeepSeek\|第 6 章]] |
+-| ⑤ 配品牌 | 米家扫码 / 涂鸦 OAuth / 美的取 token | 预置 custom_components（无 HACS） | [[05_跨品牌接入矩阵\|第 5 章]] |
+-| ⑥ 稳定运行 | 无感 | Supervisor 自动更新 + 快照 | [[08_产品化复制与时效性风险\|第 8 章]] |
+-
+-## 5 分钟承诺的时间线
+-
+-```text
+-0:00  导入镜像 / 插盒子开机
+-0:30  首次引导（onboarding 自动化 / 建账号）
+-1:30  Add-on Store 装 Agent + 填配置
+-3:00  配品牌（token 类可后台注入；OAuth 类扫码）
+-5:00  ✅ 说一句「把客厅灯调暗」→ 灯亮
+-```
+-
+-> [!note] 5 分钟承诺的边界
+-> ①-④ 全后台 / 半后台，可进 5 分钟；⑤ 中 OAuth 类（官方米家、涂鸦扫码）依赖用户品牌账号授权，属于「必须人工」档，产品上承诺「被引导完成」而不是「无人值守」。⑥ 之后由自动更新 + 快照负责长期稳定，不改变承诺范围。
+-
+-## 相关笔记
+-
+-- [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统]] - 完整实战构建指南（8 章）
+-- [[系统架构图]] - 四层架构 + 数据流时序图
+-- [[Home Assistant MOC]] - Home Assistant 目录
++HAOS 适合交付预建环境和经审查的 App；已有 Linux 部署基础则用 Container 加独立 AI 服务，与 HA 分开升级和备份。交付模板只固定版本、非敏感默认值和空白实体映射；客户账号、设备绑定、授权与密钥留给每个实例首次配置。镜像、磁盘、网络准备与客户首次引导分别验收。
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/系统架构图.md
++++ merge_draft.md
+@@ -1,96 +1,19 @@
+ ---
+-title: "系统架构图：跨品牌 AI 智能家居一键部署系统"
+-type: diagram
+-tags:
+-  - Home-Assistant
+-  - 架构
+-  - 系统架构
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "交付与架构"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 系统架构图：跨品牌 AI 智能家居一键部署系统
++# 交付与架构
+ 
+-> 四层架构：**用户交互层 → 智能体层 → 核心平台层 → 基础设施层**，配合云端 LLM 与跨品牌设备接入。完整构建细节见 [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统]]。
++把 HA 看成统一插线板：各品牌设备先接入 HA，再由规则或 AI 去按同一套开关。**先交付「一台灯可手动控制且离线可验证」**，然后再增加自动化、AI 和模板复制。不要把「镜像导入快」写成「所有设备五分钟接入」。
+ 
+-## 架构总览
+-
+-```mermaid
+-flowchart TD
+-    subgraph L1["① 用户交互层"]
+-        WE["微信 / WeChat"]
+-        APP["HA App"]
+-        WEB["Web 前端"]
+-        VOICE["语音助手"]
+-    end
+-
+-    subgraph L2["② 智能体层（Python FastAPI Agent）"]
+-        AGENT["Agent main.py · N=1 Tool-Calling"]
+-        ENTITY["entity_map.yaml + 模糊匹配"]
+-        TOOLS["工具白名单<br/>control_device / get_device_state"]
+-    end
+-
+-    subgraph L3["③ 核心平台层（Home Assistant / Supervisor 托管）"]
+-        HA["HA Core"]
+-        SUP["Supervisor<br/>Add-on 商店 / 快照 / 自动更新"]
+-        SCENE["场景 packages<br/>回家 / 离家 / 睡眠"]
+-        BRAND["跨品牌集成（预置 custom_components）"]
+-    end
+-
+-    subgraph L4["④ 基础设施层（HAOS 交付）"]
+-        HOS["HAOS（嵌入式只读 OS）"]
+-        AGC["Agent Add-on 容器"]
+-        DC["Docker 运行时（HAOS 内置）"]
+-    end
+-
+-    INSTALL["预建镜像 / 盒子 开机即用"] --> L4
+-    INSTALL -.-> SUP
+-    DS["DeepSeek API（云端）<br/>deepseek-v4-flash"]
+-
+-    L1 -->|"自然语言 / 操作指令"| L2
+-    L2 -->|"HA REST API + Long-Lived Token"| L3
+-    L3 --> L4
+-    AGENT -->|"OpenAI 兼容 / Function Calling"| DS
+-
+-    MI["米家"] & TU["涂鸦"] & MD["美的"] & GL["格力"] & HE["海尔"] --- BRAND
+-    MATTER["Matter / MQTT / Zigbee 兜底"] -.-> BRAND
++```text
++设备 / 品牌账号 → 官方或经审查的社区集成 → HA 实体 → 自动化
++                                             ↘ 受限 AI 工具（可选）
+ ```
+ 
+-## 数据流示例：「把客厅灯调暗」
+-
+-```mermaid
+-sequenceDiagram
+-    participant U as 用户（微信/Web）
+-    participant A as FastAPI Agent
+-    participant D as DeepSeek v4-flash
+-    participant H as Home Assistant
+-    participant S as 灯（米家/涂鸦…）
+-
+-    U->>A: 把客厅灯调暗
+-    A->>D: chat.completions（tools=control_device）
+-    D-->>A: tool_call(entity_id=客厅灯, service=turn_on, brightness=100)
+-    A->>H: POST /api/services/light/turn_on
+-    H->>S: 局域网/云下发指令
+-    S-->>H: 状态更新
+-    H-->>A: 200（变更后状态）
+-    A->>D: 工具结果回填（tool_choice=none）
+-    D-->>A: 「客厅灯已调暗」
+-    A-->>U: 客厅灯已调暗
+-```
+-
+-## 分层说明
+-
+-| 层 | 职责 | 关键组件 | 备注 |
+-|----|------|----------|------|
+-| ① 用户交互层 | 多入口触达 | 微信 / HA App / Web / 语音 | MVP 用微信 + Web，不做语音硬件 |
+-| ② 智能体层 | 自然语言 → 设备控制 | FastAPI + DeepSeek Function Calling、entity_map、工具白名单 | 单轮 N=1，不套 LangChain/编程 Agent |
+-| ③ 核心平台层 | 设备管控 + 自动化 | HA Core + Supervisor、Automation/Blueprint、场景 packages、跨品牌集成 | HAOS 官方推荐路径，Supervised 已弃用 |
+-| ④ 基础设施层 | HAOS 整机交付 | HAOS + 内置 Docker、Agent 打包为 Add-on | 开机即用，自动更新 + 快照备份（稳定优先） |
+-
+-## 相关笔记
+-
+-- [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统]] - 完整实战构建指南（8 章）
+-- [[Home Assistant 三种部署方式对比与选型]] - 部署方式选型结论
+-- [[Home Assistant MOC]] - Home Assistant 目录
++HAOS 适合交付预建环境和经审查的 App；已有 Linux 部署基础则用 Container 加独立 AI 服务，与 HA 分开升级和备份。交付模板只固定版本、非敏感默认值和空白实体映射；客户账号、设备绑定、授权与密钥留给每个实例首次配置。镜像、磁盘、网络准备与客户首次引导分别验收。

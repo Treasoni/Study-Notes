@@ -1,0 +1,10 @@
+{
+  "review": "11e0046cc9d6803e17cb7f3f6b73cb213c2efd69bf2fd45da2685af45c59635f",
+  "reason": "对照原文结构、版本与代码边界；逐篇标明独有内容去向；核对实际差异并检查草稿。HACS 下载与授权分开；不延续旧镜像测速、代理与授权可用性结论。",
+  "warnings": [
+    "版本或参数差异待核实：15 分钟、1ms、5 分钟",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant"
+}

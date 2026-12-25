@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/01_绪论.md",
+      "action": "merge",
+      "unique": "绪论中 HAOS 和 App 概念并入路线 A，国内网络问题归运维"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/02_部署前置准备.md",
+      "action": "merge",
+      "unique": "保留 SSD、有线、目标盘、UEFI 和选镜像要点"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/03_官方原版HAOS安装实战.md",
+      "action": "merge",
+      "unique": "保留四类平台共性、实体/VM 两种路径，厂商控制器细节仅参考原文"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/03_HAOS虚拟机详解.md",
+      "action": "merge",
+      "unique": "保留虚拟磁盘、UEFI、桥接网络与 USB 直通核心"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/部署 HAOS 详细教程.md",
+      "action": "link",
+      "unique": "原 HAOS 总目录仍可按机型追溯，不重复正文"
+    }
+  ],
+  "conflicts": "平台、启动控制器和资源需求随硬件而异。先参照目标平台，不统一承诺最低配置。",
+  "risks": [
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

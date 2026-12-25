@@ -1,0 +1,1871 @@
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Docker容器服务访问宿主机文件.md
++++ merge_draft.md
+@@ -1,602 +1,27 @@
+ ---
+-title: Docker容器服务访问宿主机文件
+-tags:
+-  - Docker
+-  - 容器
+-  - 挂载
+-  - 权限
+-  - 安全
+-  - 实战笔记
+-created: 2026-08-29
+-updated: 2026-08-29
+-status: 已完成
+-source_project: docker-container-host-file-access
++title: "Docker 网络与文件权限"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# 如何让 Docker 容器内部的服务控制/处理容器外或宿主机的文件
++# Docker 网络与文件权限
+ 
+-> [!summary] 本笔记解决什么问题
+-> 如何让 Docker 容器内部的服务控制/处理容器外或宿主机的文件。核心思路：先选挂载方式（bind mount / named volume / tmpfs），再掌握命令行与 Compose 的挂载写法，接着解决容器内外文件的权限与属主问题，明确 docker.sock 与可写挂载的安全边界，最后结合 Docker Desktop 在 macOS/Windows 上的平台差异，走查一个 Web 服务读写宿主目录的完整实战案例。全篇共 7 章，按顺序阅读即可。
++一个服务跑起来后，常见故障只有三类入口：**能不能连到服务、能不能看到文件、能不能操作文件**。按这个顺序查，别一开始就给容器提权。
+ 
+-## 目录
++把容器想成有独立门牌的房间；发布端口是在宿主机开一个对外入口。挂载像给房间接上储物柜；看到柜子不等于有钥匙。Linux 文件用 UID/GID（用户及用户组的数字编号）判定访问，显示名称相同不代表编号相同。
+ 
+-1. [[#第 1 章：三种挂载方式怎么选（bind / volume / tmpfs）|第 1 章：三种挂载方式怎么选]]
+-2. [[#第 2 章：命令行挂载：docker run -v 与 --mount|第 2 章：命令行挂载]]
+-3. [[#第 3 章：Compose 挂载：volumes 长短语法与顶层声明|第 3 章：Compose 挂载]]
+-4. [[#第 4 章：权限与属主：permission denied 的根因与修复|第 4 章：权限与属主]]
+-5. [[#第 5 章：安全边界：只读、SELinux 与 docker.sock 风险|第 5 章：安全边界]]
+-6. [[#第 6 章：Docker Desktop 的差异：macOS/Windows 挂载性能|第 6 章：Docker Desktop 差异]]
+-7. [[#第 7 章：实战案例：Web 服务读写宿主目录的完整配置|第 7 章：实战案例]]
++| 症状 | 检查点 |
++| --- | --- |
++| Web 容器连不上数据库 | 同一 Compose 默认网络用服务名和容器内端口，例如 `db:5432`；不写固定容器 IP。 |
++| 浏览器打不开服务 | 核对宿主机发布端口、应用实际监听地址、防火墙及访问端点，数据库通常不需要发布给外部。 |
++| 容器里读不到文件 | 需要现成宿主目录时用 bind mount（目录绑定）；需要 Docker 管理持久数据时用 named volume（命名卷）；临时数据才考虑 tmpfs（内存文件系统）。绑定到已有路径会遮住镜像原有内容。 |
++| 能看到文件但 `Permission denied` | 比对容器进程的 UID/GID、宿主目录属主和模式；必要时查 SELinux 或用户命名空间。Compose 的 `user:` 不是所有镜像的通用修复；`PUID/PGID` 仅在镜像明确支持时生效。 |
+ 
+----
++## 动手实践（可跳过）
+ 
+-## 第 1 章：三种挂载方式怎么选（bind / volume / tmpfs）
++执行 `docker compose exec app id` 查看进程所用身份（若应用自行降权，另查实际应用进程），再在 Linux 宿主机对照目标目录的 `ls -ldn`。先把权限缩到必要目录，输入目录能只读就只读；不要用 `chmod 777` 或特权模式掩盖问题。
+ 
+-容器里的服务要读写宿主机文件，第一步不是"怎么挂"，而是"用哪种方式挂"。Docker 提供三种挂载：bind mount、named volume、tmpfs，选错后面权限、安全、性能全都会踩坑。
+-
+-### bind mount：把宿主目录直接接进容器
+-
+-> [!tip] 大白话
+-> 把 bind mount 想成"把家里的文件柜直接搬到办公室"——容器里看到的目录和宿主是同一个柜子，改一处两边都变。所以它适合容器需要直读写宿主路径的场景。
+-
+-**bind mount** 把宿主机的文件或目录直接挂进容器，两边看到的是同一份数据 [S1]。典型用途：共享宿主源码/构建产物、把容器生成的文件持久化到宿主、共享宿主配置文件（如 `/etc/resolv.conf`）[S1]。注意两个坑：默认可写，容器进程能改删宿主文件（可用只读挂载防写）；挂到容器非空目录会遮蔽原文件，容器内不便解除，最佳做法是重建容器 [S1]。
+-
+-### named volume：让 Docker 帮你管数据
+-
+-> [!tip] 大白话
+-> 把 named volume 想成"Docker 仓库里有名字的储物格"，你不直接进仓库翻，而是让 Docker 按名字取放。它适合"数据归 Docker 管"的持久化场景。
+-
+-**named volume** 由 Docker 管理，位于 Docker 数据目录内，是容器持久化的首选：易备份迁移、可 CLI/API 管理、可多容器共享 [S1][S2]。生命周期上，卷独立于容器：删容器不删卷，无引用时保留，用 `docker volume prune` 清理 [S2]；空卷挂到含文件目录时，会把容器原内容预填充进卷（可用 `nocopy` 禁用）[S2]。此外还有**匿名卷**：随机唯一名、可持久，但 `--rm` 启动时随容器销毁、不自动共享 [S2]。**需要从宿主直接访问文件时，应改用 bind 而非 volume** [S2]。
+-
+-### tmpfs：只活在内存里的临时盘
+-
+-> [!tip] 大白话
+-> 把 tmpfs 想成"一次性便签纸"，写完用完就扔，不占抽屉也不留痕迹。所以它只适合临时或敏感数据。
+-
+-**tmpfs** 是内存盘，数据只存在容器内存，停止即丢失，仅 Linux 支持 [S10]。适合临时文件或不想落盘的敏感数据 [S10]。
+-
+-### 选型判断表
+-
+-| 你的需求 | 选择 | 一句话理由 |
+-|---------|------|-----------|
+-| 容器要直读写宿主路径（源码/配置/日志） | bind mount | 宿主与容器同一份数据 [S1] |
+-| 仅容器间共享、数据要持久化 | named volume | Docker 托管，易备份迁移 [S2] |
+-| 临时/敏感数据，不想落盘 | tmpfs | 内存盘，停止即丢 [S10] |
+-
+-### 本章小结
+-
+-- bind mount 让容器直读宿主路径，但默认可写、挂非空目录会遮蔽原文件 [S1]
+-- named volume 归 Docker 管，删容器不删卷，可预填充，适合持久化 [S2]
+-- tmpfs 只在内存，容器停止即失，适合临时/敏感数据 [S10]
+-- 需要从宿主直接访问文件时，选 bind 而非 volume [S2]
+-
+-下一章我们把选择落到命令上：`docker run -v` 与 `--mount` 的写法差异和易错点。
+-
+----
+-
+-## 第 2 章：命令行挂载：docker run -v 与 --mount
+-
+-上一章定了选型判据：容器要直接读写宿主机路径，就走 bind mount。本章落地到命令行，讲 `docker run` 的两种写法——简写 `-v` 和显式 `--mount`，以及它们的关键差异。读完你能写出带只读、自动建目录等选项的正确挂载命令，也知道官方明确警告过的坑。
+-
+-### 2.1 `-v`：冒号分隔、顺序固定
+-
+-`-v` 是简写，语法是冒号隔开的三段、顺序固定：`host:cont[:opts]`——宿主路径、容器路径、可选项 [S1]。顺序不能换，但可选项可以省略。
+-
+-```bash
+-# 把当前目录下的 data 挂到容器 /app/data，默认可写
+-docker run -v "$(pwd)/data":/app/data alpine ls /app/data
+-# 输出 /app/data 下的文件列表（目录为空则无输出）
+-```
+-
+-`opts` 常见值：`ro`（只读）、`z`/`Z`（SELinux 标签，第 5 章细讲）、bind propagation。只读示例：
+-
+-```bash
+-# 宿主配置目录只读挂入，容器内只能读
+-docker run -v "$(pwd)/config":/app/config:ro nginx
+-```
+-
+-### 2.2 `--mount`：key=value、顺序无关
+-
+-`--mount` 用逗号分隔的 key=value 键值对，**顺序无关**，且必须显式声明 `type`。bind 类型用 `src`/`dst`（也可写 `source`/`target`）[S1]。
+-
+-```bash
+-# 与上面 -v 等价：type=bind + src 宿主路径 + dst 容器路径
+-docker run --mount type=bind,src="$(pwd)/data",dst=/app/data alpine ls /app/data
+-# 输出与 -v 示例一致
+-
+-# 只读 + 源目录不存在时自动创建
+-docker run --mount type=bind,src="$(pwd)/logs",dst=/app/logs,readonly,bind-create-src=true alpine ls /app/logs
+-```
+-
+-> [!tip] 大白话
+-> 把 `-v` 想成发固定格式短信——`收件人:内容:备注`，顺序不能乱；把 `--mount` 想成填带标签的表格——`姓名=张三`，先填哪格都行。所以字段一多，`--mount` 更不容易写错，这也是官方推荐它的原因。
+-
+-### 2.3 官方推荐与四个必记的坑
+-
+-官方文档明确推荐 `--mount`：它更显式、支持全部选项（如 `bind-create-src`、`bind-propagation`），`-v` 只覆盖常用子集。简单场景用 `-v` 没问题，复杂场景优先 `--mount` [S1]。
+-
+-1. **自动建目录的差异**：`-v` 的源路径不存在时会**自动当成目录创建**；`--mount` **默认报错**，要显式加 `bind-create-src=true` 才创建 [S1]。
+-2. **`dst` 必须是绝对路径**：容器侧目标路径不写绝对路径会直接报错；`src` 才允许相对路径 [S1]。
+-3. **bind 绑定的是 daemon 所在主机**：`docker run` 是本地命令，真正挂载动作由 daemon 执行。用远程 daemon（如 `DOCKER_HOST=ssh://...`）时，`src` 解析的是**远程主机**路径，不是你的客户端路径 [S1]。
+-4. **`bind-propagation` 仅 Linux**：它控制子挂载点的联动，默认 `rprivate`，仅 bind 可配、仅 Linux 生效，Docker Desktop（macOS/Windows）不支持 [S1]。
+-
+-> [!tip] 大白话
+-> 把 `ro` 想成图书馆样本书——只能看不能改。挂载加 `ro` 后，容器进程改不了宿主文件，是对第 1 章"bind 默认可写"风险最直接的缓解。
+-
+-### 本章小结
+-
+-- 命令行 bind 挂载有两种写法：`-v host:cont[:opts]`（顺序固定）与 `--mount type=bind,...`（key=value 顺序无关）[S1]。
+-- 官方推荐 `--mount`，更显式、支持全部选项；`-v` 适合简单场景 [S1]。
+-- 只读挂载：`-v ...:ro` 或 `--mount ...,readonly`。
+-- 四个坑：`-v` 自动建目录 vs `--mount` 默认报错；`dst` 必须绝对；远程 daemon 绑远程路径；`bind-propagation` 仅 Linux、Docker Desktop 不支持 [S1]。
+-- 更多 docker run / docker compose 常用命令可查 [[Docker与DockerCompose命令速查]]。
+-
+-下一章进入 Compose：同样的挂载用 `volumes:` 怎么写，长短语法与顶层声明又对应哪些坑。
+-
+----
+-
+-## 第 3 章：Compose 挂载：volumes 长短语法与顶层声明
+-
+-第 2 章的命令行挂载适合临时验证；项目一旦固定下来，配置几乎都会写进 `docker-compose.yml`。本章讲 compose 里 `volumes:` 的短语法、长语法、顶层命名卷声明，以及三个高频坑。
+-
+-### 3.1 短语法：一行搞定
+-
+-短语法沿用 `docker run -v` 的三段式，格式 `VOLUME:CONTAINER_PATH[:ACCESS_MODE]`：
+-
+-```yaml
+-# docker-compose.yml
+-services:
+-  web:
+-    image: nginx
+-    volumes:
+-      - ./html:/usr/share/nginx/html:ro   # 相对宿主路径，必须 ./ 开头
+-      - app-data:/var/lib/data            # 不带路径 = 命名卷
+-```
+-
+-`ACCESS_MODE` 是逗号分隔的选项列表：`rw`（默认）、`ro`（只读）、`z`、`Z`（SELinux）[S4]。适合一眼看懂的简单场景。
+-
+-> [!tip] 大白话
+-> 把 `./html:/usr/share/nginx/html:ro` 想成一张「访客证」：左边是你宿主机上的工位，右边是访客能进的门，`ro` 就是「只能参观、不许动手」。宿主改文件，容器立刻看到；容器想写回去？门禁卡没这个权限。
+-
+-### 3.2 长语法：把每个挂载展开成 map
+-
+-要精确控制，用长语法。核心字段 `type/source/target/read_only`，再加类型专属子项 [S4]：
+-
+-```yaml
+-services:
+-  web:
+-    image: nginx
+-    volumes:
+-      - type: bind
+-        source: ./html
+-        target: /usr/share/nginx/html
+-        read_only: true
+-        bind:
+-          create_host_path: false   # 宿主目录不存在时报错，不自动建
+-      - type: volume
+-        source: app-data
+-        target: /var/lib/data
+-        volume:
+-          nocopy: true              # 关闭空卷预填充
+-      - type: tmpfs
+-        target: /tmp/cache
+-        tmpfs:
+-          size: 10485760            # 10 MB 内存盘
+-```
+-
+-- bind 子项：`propagation`、`create_host_path`、`selinux`（`z`/`Z` 标签）
+-- volume 子项：`nocopy`、`subpath`（只挂卷内子目录）
+-- tmpfs 子项：`size`、`mode` [S4]
+-
+-### 3.3 顶层 `volumes:` 与 `external: true`
+-
+-命名卷只给一个服务用时写在服务内即可；跨服务复用或复用已有卷，要在顶层声明 [S4]：
+-
+-```yaml
+-services:
+-  db:
+-    image: postgres
+-    volumes:
+-      - db-data:/var/lib/postgresql/data
+-volumes:
+-  db-data:
+-    external: true   # 引用已存在的卷，不新建
+-```
+-
+-### 3.4 关联字段：`user` / `read_only` / `volumes_from`
+-
+-- `user: "1000:1000"`：覆盖容器进程运行用户（默认取镜像 `USER`，未设则 root）[S4]
+-- `read_only: true`：整个容器根文件系统只读，卷可单独开写
+-- `volumes_from`：继承其他服务的挂载 [S4]
+-
+-这三个字段第 4 章会结合权限细讲，这里先认识它们与 `volumes` 配套。
+-
+-### 3.5 三个坑
+-
+-1. **相对宿主路径必须以 `./` 或 `../` 开头**，否则 compose 把 `foo` 当命名卷而非目录 [S4]
+-2. **短语法会自动创建不存在的宿主目录**；想严格把关用长语法 `create_host_path: false` [S4]
+-3. **`:z/:Z` 在 compose 中会被忽略**，要打 SELinux 标签就用长语法 `selinux:` 字段 [S1][S4]
+-
+-> [!tip] 大白话
+-> 第 3 个坑很像「装修被叫停」：短语法里的 `:z` 像口头承诺，compose 直接当没听见；长语法 `selinux:` 字段才是白纸黑字的施工许可。
+-
+-### 本章小结
+-
+-- 短语法三段式适合简单场景，`ACCESS_MODE` 支持 `rw/ro/z/Z`
+-- 长语法用 `type/source/target/read_only` 显式声明，bind/volume/tmpfs 各有子项
+-- 跨服务复用或引用已有卷时用顶层 `volumes:` + `external: true`
+-- `user`、`read_only`、`volumes_from` 与挂载配套使用
+-- 相对路径不加 `./` 会被当命名卷；`create_host_path: false` 阻止自动建目录
+-
+-下一章进入权限篇：为什么容器一写宿主目录就 `permission denied`，UID/GID 到底怎么对得上。
+-
+----
+-
+-## 第 4 章：权限与属主：permission denied 的根因与修复
+-
+-上一章我们把宿主机目录挂进了容器，但"挂载成功"不等于"能读写"。最常见的现象是：容器正常启动，一读写挂载目录就报 `Permission denied`。这一章只解决一个问题——搞清楚文件属主在容器和宿主机之间到底怎么对账，然后给出三招修复手段。
+-
+-### 根因：Docker 不映射 UID
+-
+-Docker 有一个反直觉的设计：**它不做 UID 映射**。容器里的 UID 1000 就是宿主机的 UID 1000，文件系统只认数字 UID，不认用户名 [S5]。UID/GID 的底层原理可参考 [[docker里的GID和UID]]。所以"容器内明明是 www-data 用户，为什么打不开宿主 /data 目录"这类问题，本质是：**容器进程的用户（一个数字 UID）和挂载目录的属主（另一个数字 UID）对不上**。
+-
+-> [!tip] 大白话
+-> 把 UID 想成数字工号。宿主机这个"文件柜管理员"只认工号不认名字。容器进程拿着工号 33，宿主机目录的锁上写的是工号 1000，自然开不了门。所以"改名字没用，得让工号对上"。
+-
+-多数容器**默认以 root（UID 0）运行**，只有安全镜像才主动切到非 root 用户 [S5]。如果你以 root 写 bind 目录，宿主机上被写入的文件属主全会变成 root，之后其他程序再想读写就抓瞎了。
+-
+-### 权限三步排查
+-
+-遇到 `Permission denied`，按下面三步定位，别瞎试：
+-
+-```bash
+-# ① 看容器里进程实际以什么用户跑
+-docker exec <容器名> id
+-# 输出示例：uid=999(postgres) gid=999(postgres) groups=999(postgres)
+-
+-# ② 看镜像默认的 User（来自 Dockerfile USER；没设置就是 root）
+-docker inspect <镜像名> --format '{{.Config.User}}'
+-
+-# ③ 看宿主挂载目录当前的数字属主
+-ls -ln /宿主机/挂载目录
+-```
+-
+-> [!tip] 大白话
+-> 第一步是问"我（容器）拿的是几号工牌"，第二步是问"这面墙（镜像）出厂时默认给谁发工牌"，第三步是"看文件柜锁上是几号"。三步对到同一个数字，权限问题就消失。
+-
+-### 修复三招（按场景选）
+-
+-**Fix 1：改宿主目录属主**——最常用、最可靠 [S5]。
+-
+-```bash
+-# 把宿主目录属主改成容器用户的 UID/GID（这里以 UID 1000 为例）
+-sudo chown -R 1000:1000 /宿主机/挂载目录
+-```
+-
+-**Fix 2：compose 里指定 `user:`**——覆盖容器进程用户 [S4]，但**并非所有镜像都支持任意用户**，有些镜像初始化阶段必须用 root [S5]。
+-
+-```yaml
+-services:
+-  app:
+-    image: example/app
+-    user: "1000:1000"        # 覆盖容器进程的 UID:GID
+-    volumes:
+-      - ./data:/app/data
+-```
+-
+-注意：
+-Docker Daemon 在创建容器命名空间时，直接剥夺了所有 `root` 特权。
+-
+-- **致命问题**：如果镜像内部包含多服务管理系统（如本例中的 `s6-rc`）或需要在启动时动态检查配置、绑定端口、修复挂载目录属主，这些操作必须依赖 `root` 特权。一旦以普通用户强行启动，初始化服务会因 `Permission denied` 立即崩溃。
+-
+-**Fix 3：linuxserver 系镜像用 `PUID/PGID`**——特例。linuxserver 镜像与 `--user`/`user:` **不兼容**，官方只推荐通过环境变量传 PUID/PGID，entrypoint 启动时自动把文件属主改成你指定的值 [S6]。
+-
+-```bash
+-docker run -d \
+-  -e PUID=1000 -e PGID=1000 \
+-  -v "$(pwd)"/data:/config \
+-  linuxserver/镜像名
+-```
+-
+-```bash
+-services:
+-  hermes:
+-    image: <镜像名称>
+-    # user: "1000:1000"  <-- 删除或注释这一行
+-    environment:
+-      - HERMES_UID=1000   # 或 PUID=1000
+-      - HERMES_GID=1000   # 或 PGID=1000
+-      # ... 其他环境变量
+-```
+-
+-**`PUID / PGID / HERMES_UID`（启动后动态降权）** 这是开源社区（如 LinuxServer.io、各类复杂应用镜像）的标准实践。
+-1. **初始化**：容器以 `root` 启动，加载 `s6` 进程管理树。
+-2. **映射用户**：读取你传入的 UID/GID，在容器内部将内置用户（如 `hermes`）的 ID 修改为你主机的 ID。
+-3. **修复权限**：自动对数据挂载目录执行 `chown`，确保容器内外读写文件权限完全一致。
+-4. **降权运行**：初始化完成后，使用降权工具（如 `s6-setuidgid`）切换到该普通用户去运行主程序，兼顾了**启动时的灵活性**与**运行时的安全性**。
+-
+-> [!tip] 大白话
+-> Fix 2 是"让容器换个工牌进厂"，但有的工厂（镜像）规定进场必须用老板工牌；Fix 3 是 linuxserver 家的特殊门禁卡——你在门口报个号，保安（entrypoint）自动把对应工牌挂你脖子上。
+-
+-具体选哪个，先查你的镜像文档：官方镜像（如 Postgres 容器默认 UID 999、Nextcloud 的 www-data 是 UID 33）通常配合 Fix 1 或 Fix 2；linuxserver 系直接 Fix 3。
+-
+-### 进阶：userns-remap、rootless 与命名卷
+-
+-**userns-remap** 把容器内的 root 映射成宿主上一个无特权的高位 UID，由 `/etc/subuid` 与 `/etc/subgid` 管理（格式如 `testuser:231072:65536`），建议新装 Docker 时启用 [S3]。但限制明确：与 `--pid=host`、`--network=host`、`--privileged` 以及不支持 userns 的卷/存储驱动**不兼容** [S3]。rootless 模式同样做重映射（容器 UID 0 → 宿主 100000、1000 → 101000），此时 **bind 宿主目录的属主必须是对应的重映射 UID** [S5]。
+-
+-**命名卷**由 Docker 按镜像文件系统初始化属主，通常比 bind 省心；但**换用不同 UID 的镜像时，旧卷会保留旧属主**，需要手动清理 [S5]。
+-
+-### 本章小结
+-
+-- `Permission denied` 的根因是容器进程 UID 与宿主目录属主不一致——Docker 不做 UID 映射 [S5]。
+-- 排查三步：`docker exec id` → `docker inspect --format '{{.Config.User}}'` → 对齐宿主目录属主。
+-- 三招修复按场景选：`chown -R`（通用可靠）、compose `user:`（依赖镜像支持）、linuxserver `PUID/PGID`（与 `--user` 不兼容）[S5][S6]。
+-- userns-remap / rootless 会重映射 UID，并带来一系列兼容性限制 [S3][S5]；命名卷换镜像 UID 会残留旧属主 [S5]。
+-
+-下一章我们把视角从"能不能读写"转到"该不该给读写权限"：只读挂载、SELinux 标签，以及最危险的 docker.sock 挂载，为什么被称为 root 级信任。
+-
+----
+-
+-## 第 5 章：安全边界：只读、SELinux 与 docker.sock 风险
+-
+-前面几章解决的是「容器能不能读写宿主文件」，这一章回答更尖锐的问题：容器一旦被攻破，会连带接管宿主的哪些能力？关键看两件事——挂载是否只读，以及 docker.sock 是否交了出去。
+-
+-### 5.1 默认信任模型：root + 可写 = 提权
+-
+-多数容器默认以 root 运行 [S4]，而 bind 挂载默认可写 [S1]。两者叠加意味着：容器内任意进程都能改写、删除宿主挂载目录里的文件，甚至影响非 Docker 进程。第 4 章解决「写不了」，本节解决「不该写」。
+-
+-**把只读作为默认底线**：除非明确要写，一律加 `ro`。
+-
+-```bash
+-# 推荐：--mount 显式声明只读
+-docker run --mount type=bind,src="$(pwd)"/config,dst=/etc/app,ro nginx
+-
+-# 等价短语法
+-docker run -v "$(pwd)"/config:/etc/app:ro nginx
+-```
+-
+-> [!tip] 大白话：只读挂载
+-> 把 `ro` 想成给宿主机目录上了一把「只读锁」——容器里能看能读，但改不了。所以就算容器被攻破，攻击者也最多偷看，删改不了你的配置和代码。
+-
+-### 5.2 SELinux 标签：`:z` 与 `:Z`
+-
+-在强制 SELinux 的发行版上，容器进程与宿主文件的标签不匹配会被拒绝访问。`-v` 支持两个标签选项：`:z` 表示内容在多个容器间共享，`:Z` 表示私有、不共享 [S1]。另外 `--mount` 无法设置 SELinux 标签，Compose 服务里的 `:z/:Z`（以及 `:ro`）会被忽略 [S1][S4]。
+-
+-> [!warning] `:Z` 会改宿主目录标签
+-> `:Z` 会**重打宿主机目录的标签**，对 `/home`、`/usr` 这类系统目录使用会把宿主机搞到不可用，需手工重标恢复 [S1]。能用 `:z` 就不轻易用 `:Z`。
+-
+-```bash
+-# :z 共享标签（多容器共用该目录）
+-docker run -d -v "$(pwd)"/data:/app:z nginx
+-```
+-
+-> [!tip] 大白话：SELinux 标签
+-> 把标签想成文件上的「门禁卡等级」。`:z` 是发一张公用卡，几个容器都能进；`:Z` 是给目录重写一张只属于本容器的卡——所以千万别拿它刷 `/home`、`/usr` 这种系统目录，刷完宿主自己也进不去了。
+-
+-### 5.3 docker.sock：把 root 交给了容器
+-
+-`dockerd` 以 root 运行，监听 `/var/run/docker.sock`（默认属主 `root:docker`、权限 `0660`）。任何能写这个 socket 的进程，都能让 daemon 以 root 执行任意 API 命令，**daemon 不会重新认证客户端** [S9]。攻击路径是：写 socket → 创建 `--privileged` 容器 → 拿到宿主 root。这不是 Docker 的漏洞，而是它的信任模型设计 [S9]。
+-
+-```bash
+-# 高危反例：把整把 root 交给容器
+-docker run -it -v /var/run/docker.sock:/var/run/docker.sock alpine sh
+-```
+-
+-> [!warning] 高危：挂载 docker.sock 等于交 root
+-> 上面这行命令会把宿主的 Docker 管理权整个交给容器——容器内任何进程都能以 root 身份调用 Docker API 提权到宿主。**绝不**在生产使用；若某镜像确实需要访问 socket，用第 5.4 节的代理网关并只开最小权限。
+-
+-只读挂载 socket 也只是「边际改善」：文件系统层面写不了，但 API 依然能查状态、inspect 其它容器、横向移动 [S9]，安全评审不要把 `ro` socket 当低风险。同理，`/`、`/etc`、`/root` 这类宿主敏感路径都不该 bind 进容器 [S9]。
+-
+-> [!tip] 大白话：docker.sock
+-> 把 socket 想成宿主的「管理员后台入口」。你把它挂进容器，等于把 root 权限的管理员账号直接交给容器里的程序用——daemon 不验身份，谁来都当 root。所以能不挂就不挂，挂了就当「在宿主上跑 root 程序」来对待。
+-
+-### 5.4 缓解：代理网关与远程认证
+-
+-**方案一：docker-socket-proxy**。用 HAProxy 做白名单网关，按环境变量逐个开关 API 段，被禁的请求返回 403；默认只开 `EVENTS/PING/VERSION`，安全关键段默认关闭 [S8]。
+-
+-```bash
+-docker run -d --name docker-socket-proxy \
+-  --privileged \   # 部分 SELinux/AppArmor 环境下连 socket 必需
+-  -p 127.0.0.1:2375:2375 \
+-  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+-  tecnativa/docker-socket-proxy
+-```
+-
+-**方案二：远程访问用 TLS 双向认证（2376）或 SSH**，别用裸奔的 2375——**2375 无 TLS 等于远程 root** [S9]。
+-
+-```bash
+-# daemon 端开启 TLS 双向认证
+-dockerd --tlsverify --tlscacert=ca.pem --tlscert=server-cert.pem \
+-  --tlskey=server-key.pem -H=0.0.0.0:2376
+-
+-# 私钥按 root 密码级别保管
+-chmod 0400 ca-key.pem key.pem server-key.pem
+-```
+-
+-```bash
+-# SSH context：最省事的远程安全通道
+-docker context create --docker host=ssh://user@host my-remote-engine
+-docker context use my-remote-engine
+-```
+-
+-### 本章小结
+-
+-- 默认 root ∩ bind 默认可写 = 容器被攻破即控制宿主挂载文件；只读挂载应作为默认底线。
+-- SELinux `:z`/`:Z` 用 `-v` 指定；`:Z` 会重打宿主标签，勿用于系统目录。
+-- 挂载 docker.sock 等于把 root 交给容器，只读也不安全；`/`、`/etc`、`/root` 不要 bind。
+-- 需要 socket 用 docker-socket-proxy 白名单；远程访问用 TLS(2376) 或 SSH，私钥 `chmod 0400`。
+-
+-下一章把视线转到 Docker Desktop：同样一份挂载配置，在 macOS/Windows 上为什么会慢得离谱？
+-
+----
+-
+-## 第 6 章：Docker Desktop 的差异：macOS/Windows 挂载性能
+-
+-在 macOS 或 Windows 上跑 Docker，bind mount 功能一切正常，但你会遇到一个怪现象：大量小文件读写时性能断崖式下跌。这一章讲清根因，并给出可落地的规避技巧。
+-
+-### 性能根因：一切都在跨 VM 边界
+-
+-Docker Desktop 的 Linux 容器跑在一台轻量 VM 内，宿主的 APFS/NTFS 文件系统必须经过虚拟文件系统桥接，每次文件操作都要跨 VM 边界往返。当项目里有成千上万个小文件（典型如 `node_modules`）时，单次操作的开销被无限放大，性能骤降；原生 Linux 没有这层桥接，所以没有此开销 [S10]。
+-
+-> [!tip] 大白话
+-> 把跨 VM 读写想成「快递过海关」：大文件是一个集装箱，一次过检；几千个小文件是几千个小包裹，每个都要单独开箱。文件越小越碎，排队越久，整体性能就越难看。
+-
+-### macOS：三种后端
+-
+-| 后端 | 说明 |
+-|------|------|
+-| VirtioFS | Docker Desktop 4.22+ 默认，最快（比 gRPC-FUSE 快 2–5x） |
+-| gRPC-FUSE | 旧默认 |
+-| osxfs | legacy，最慢 |
+-
+-新版本默认 VirtioFS，无需再手动切换旧后端 [S10]。
+-
+-### Windows：WSL2 走 9P 协议
+-
+-WSL2 后端固定走 9P 协议，没有后端可切换。关键结论：**代码放 WSL 文件系统内性能最好**；从 Windows 盘（如 `C:\`）bind 挂载会跨 9P 边界变慢 [S10]。
+-
+-> [!tip] 大白话
+-> 把 WSL 文件系统想成「隔壁邻居」，Windows 盘想成「两条街外」。在邻居家干活随叫随到，跨街取文件就要多跑路。所以 Windows 上开发，项目先放进 WSL 里。
+-
+-### Synchronized file shares（Mutagen）
+-
+-官方提速方案：在 VM 内建一个 ext4 同步缓存，用 Mutagen 把宿主文件同步进去，容器读写走本地缓存，宣称 2–10x 提速。需 Pro/Team/Business 订阅（4.27+），可用 `.syncignore` 排除 `node_modules`/`.git`；不适用于 WSL、Windows 容器与 K8s hostPath [S10]。
+-
+-### 社区规避技巧
+-
+-- `node_modules`、`.git` 用命名卷隔离，绕开大量小文件跨 VM 的开销；
+-- macOS 只共享最小目录（默认 /Users、/Volumes、/private、/tmp 等），别整盘共享；
+-- 一致性 flag 可按需降级，例如 `-v /host:/app:delegated`（三档 `consistent`/`cached`/`delegated`，越靠后越宽松、越快）。
+-
+-> [!tip] 大白话
+-> 「只共享最小目录」想成「只给访客会议室的钥匙，不把整栋楼的门禁都发出去」。共享范围越小，需要桥接的路径越少，越省事也越安全。
+-
+-### 本章小结
+-
+-- 根因是 VM 内桥接：小文件越多，跨 VM 边界的开销被放大得越厉害 [S10]。
+-- macOS 默认 VirtioFS 最快，gRPC-FUSE / osxfs 为旧后端 [S10]。
+-- WSL2 走 9P 协议，代码放 WSL 文件系统内性能最好 [S10]。
+-- 重度文件同步可上 Mutagen（Synchronized file shares，Pro+ 订阅）[S10]。
+-- 实战上：命名卷隔离依赖目录、只共享最小目录、一致性 flag 降级。
+-
+-下一章将汇总选型、权限与安全规则，走查一个 Web 服务读写宿主目录的完整配置。
+-
+----
+-
+-## 第 7 章：实战案例：Web 服务读写宿主目录的完整配置
+-
+-前六章拆开了选型、命令、Compose、权限、安全与平台差异，本章把它们组装成一个完整场景：一个 Web 服务从宿主目录**只读**读取配置，同时把日志**可写**落到另一个宿主目录。这是「容器控制宿主文件」最典型也最常见的组合，跑通它，等于把全笔记的坑都预演了一遍。
+-
+-### 7.1 场景与选型
+-
+-按第 1 章的选型判断：服务要直接读写宿主路径 → 用 **bind mount**（[S1](https://docs.docker.com/engine/storage/bind-mounts/)）。配置目录是只读的，挂载时加 `ro`；日志目录需要容器持续写入，保持默认可写。两个挂载点一个防写、一个放写，正好对应第 5 章的结论——默认可写是风险，只有必要场景才放开。
+-
+-> [!tip] 大白话
+-> 把配置目录想成「门口贴的禁令清单」——容器只能看不能改；日志目录想成「回收站」——容器可以往里扔东西，宿主随时能翻出来看。所以一个挂 `ro`，一个不挂 `ro`。
+-
+-### 7.2 完整配置（两种写法二选一）
+-
+-先准备宿主目录，并把属主对齐容器内 UID（本场景容器以 UID 1000 运行，[S5](https://selfhosting.sh/foundations/docker-volume-permissions/)）：
+-
+-```bash
+-# 终端
+-mkdir -p /opt/myapp/config /opt/myapp/logs
+-sudo chown -R 1000:1000 /opt/myapp/config /opt/myapp/logs
+-```
+-
+-#### 方式 A：`docker run` + `--mount`
+-
+-```bash
+-# 终端
+-docker run -d --name web \
+-  --user "1000:1000" \
+-  --mount type=bind,src=/opt/myapp/config,dst=/app/config,ro \
+-  --mount type=bind,src=/opt/myapp/logs,dst=/app/logs \
+-  myapp/web:1.0
+-```
+-
+-要点：`ro` 保证配置只读；`--user "1000:1000"` 让容器进程以非 root 运行；`--mount` 的 `src`/`dst` 都用绝对路径（[S1](https://docs.docker.com/engine/storage/bind-mounts/)）。
+-
+-#### 方式 B：docker compose
+-
+-```yaml
+-# compose.yml
+-services:
+-  web:
+-    image: myapp/web:1.0
+-    user: "1000:1000"
+-    read_only: true                    # 容器根文件系统只读，安全底线
+-    volumes:
+-      - type: bind
+-        source: /opt/myapp/config
+-        target: /app/config
+-        read_only: true
+-      - type: bind
+-        source: /opt/myapp/logs
+-        target: /app/logs
+-    tmpfs:
+-      - /tmp                            # 临时文件放内存盘
+-```
+-
+-要点：长语法把 `type/source/target/read_only` 写清楚，比短语法更显式（[S4](https://docs.docker.com/reference/compose-file/services/)）；`read_only: true` 让整个容器只读，只有挂载的日志目录可写，临时文件交给 `tmpfs`。
+-
+-### 7.3 验证与权限排查
+-
+-启动后先验证挂载是否符合预期：
+-
+-```bash
+-docker exec web id                          # 1. 看容器内 UID/GID
+-docker exec web ls /app/config              # 配置只读可用
+-docker exec web touch /app/config/x         # 应报 Read-only file system
+-docker exec web sh -c 'echo ok >> /app/logs/app.log'   # 日志可写
+-ls -l /opt/myapp/logs/app.log               # 宿主侧能看到日志
+-```
+-
+-若报 `Permission denied`，套用第 4 章的权限三步排查（[S5](https://selfhosting.sh/foundations/docker-volume-permissions/)）：
+-
+-1. `docker exec <容器> id` 看容器进程实际 UID；
+-2. `docker inspect <镜像> --format '{{.Config.User}}'` 看镜像默认用户；
+-3. 对齐宿主目录属主：`sudo chown -R <UID>:<GID> /opt/myapp/...`，或用 `--user` / PUID/PGID（linuxserver 镜像）。
+-
+-> [!tip] 大白话
+-> 把 UID 想成「员工工号」：文件系统只认工号不认名字。容器里工号 1000 的人要写文件，宿主管文件夹的人也得是 1000，否则就是「工号对不上，拒绝放行」。chown 就是换钥匙。
+-
+-### 7.4 安全底线四原则与坑位清单
+-
+-收尾用安全底线四原则自查（[S9](https://www.netdata.cloud/guides/docker/docker-socket-security/)、[S7](https://docs.docker.com/engine/security/protect-access/)、[S1](https://docs.docker.com/engine/storage/bind-mounts/)）：
+-
+-1. **默认只读**：能用 `ro` 就不放开写；
+-2. **不挂 docker.sock**：挂 socket 等于让容器内任意代码都能以 root 调用 Docker API；
+-3. **不挂系统目录**：别把 `/`、`/etc`、`/root` bind 进容器；
+-4. **非 root 运行**：`--user` / `user:` / PUID/PGID 至少用一个。
+-
+-最后对照全章坑位清单：
+-
+-| 坑位 | 表现 | 对策 |
+-|------|------|------|
+-| permission denied | 容器写宿主目录报错 | 三步排查对齐 UID |
+-| root 属主错乱 | 宿主文件全变 root | 用 `user:` 或 chown |
+-| bind 遮蔽非空目录 | 容器内原文件消失 | 挂到空目录，重建容器解除 |
+-| `-v` 自动建目录 | 源路径不存在被静默创建 | 用 `--mount` + `bind-create-src` 显式控制 |
+-| `:Z` 重打标签 | 宿主目录可能不可用 | SELinux 场景优先 compose 长语法 `selinux:` 字段 |
+-| socket=root | 容器内任意代码提权 | 不挂 socket，或走 docker-socket-proxy |
+-| Docker Desktop 性能 | 大量小文件读写慢 | 用命名卷隔离 node_modules，最小共享目录 |
+-
+-### 本章小结
+-
+-- 综合场景 = 只读配置 bind + 可写日志 bind，`docker run` 与 compose 两种写法任选；
+-- 权限三步排查解决九成 `permission denied`；
+-- 安全底线四原则是发布前的硬性检查；
+-- 坑位清单覆盖前六章核心陷阱，可直接当自测表。
+-
+-## 相关笔记
+-
+-- [[docker里的GID和UID]] - Docker 容器 UID/GID 映射原理详解
+-- [[Docker与DockerCompose命令速查]] - docker run / docker compose 常用命令速查
+-- [[Docker MOC]] - Docker 学习笔记目录
+-
+----
+-
+-## 结语
+-
+-至此，从选型、命令、Compose、权限、安全到平台差异的完整链路已经走通。回到最初的问题——让 Docker 容器控制/处理宿主文件——本质上是三件事：选对挂载方式（bind / volume / tmpfs）、对好文件属主（UID/GID）、守住安全边界（只读、不挂 socket、非 root）。第 7 章的坑位清单可以直接当自测表，按它逐条核对，大多数容器文件访问问题都能在几分钟内定位。
++[Compose 网络](https://docs.docker.com/compose/how-tos/networking/) · [Docker 目录绑定](https://docs.docker.com/engine/storage/bind-mounts/)
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Docker网络结构详解.md
++++ merge_draft.md
+@@ -1,887 +1,27 @@
+ ---
+-tags: [docker, network, 网络, bridge, host, overlay, veth]
+-created: 2026-03-29
+-updated: 2026-03-29
++title: "Docker 网络与文件权限"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# Docker 网络结构详解
++# Docker 网络与文件权限
+ 
+-> [!info] 概述
+-> **Docker 网络是容器之间、容器与外部世界通信的基础设施**，理解它对于构建分布式应用至关重要。
++一个服务跑起来后，常见故障只有三类入口：**能不能连到服务、能不能看到文件、能不能操作文件**。按这个顺序查，别一开始就给容器提权。
+ 
+----
++把容器想成有独立门牌的房间；发布端口是在宿主机开一个对外入口。挂载像给房间接上储物柜；看到柜子不等于有钥匙。Linux 文件用 UID/GID（用户及用户组的数字编号）判定访问，显示名称相同不代表编号相同。
+ 
+-## 快速导航
++| 症状 | 检查点 |
++| --- | --- |
++| Web 容器连不上数据库 | 同一 Compose 默认网络用服务名和容器内端口，例如 `db:5432`；不写固定容器 IP。 |
++| 浏览器打不开服务 | 核对宿主机发布端口、应用实际监听地址、防火墙及访问端点，数据库通常不需要发布给外部。 |
++| 容器里读不到文件 | 需要现成宿主目录时用 bind mount（目录绑定）；需要 Docker 管理持久数据时用 named volume（命名卷）；临时数据才考虑 tmpfs（内存文件系统）。绑定到已有路径会遮住镜像原有内容。 |
++| 能看到文件但 `Permission denied` | 比对容器进程的 UID/GID、宿主目录属主和模式；必要时查 SELinux 或用户命名空间。Compose 的 `user:` 不是所有镜像的通用修复；`PUID/PGID` 仅在镜像明确支持时生效。 |
+ 
+-| 我想...    | 跳转章节                 |
+-| -------- | -------------------- |
+-| 了解整体架构   | [[#一、Docker 网络架构概览]] |
+-| 了解底层原理   | [[#二、底层实现原理]]        |
+-| 学习各种网络模式 | [[#三、网络模式详解]]        |
+-| 掌握网络命令   | [[#四、Docker 网络命令]]   |
+-| 解决实际问题   | [[#五、实战场景与最佳实践]]     |
+-| 排查网络问题   | [[#六、常见问题排查]]        |
++## 动手实践（可跳过）
+ 
+----
++执行 `docker compose exec app id` 查看进程所用身份（若应用自行降权，另查实际应用进程），再在 Linux 宿主机对照目标目录的 `ls -ldn`。先把权限缩到必要目录，输入目录能只读就只读；不要用 `chmod 777` 或特权模式掩盖问题。
+ 
+-## 一、Docker 网络架构概览
+-
+-### 1.1 是什么
+-
+-**Docker 网络** 是 Docker 提供的一套网络解决方案，让容器能够：
+-- 容器之间相互通信
+-- 容器与宿主机通信
+-- 容器访问外部网络
+-- 外部网络访问容器
+-
+-### 1.2 通俗理解
+-
+-**🎯 比喻**：Docker 网络就像「公司的通信系统」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    公司通信系统 vs Docker 网络                 │
+-├─��───────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  公司                          Docker                        │
+-│  ────                          ──────                        │
+-│  员工                          容器                          │
+-│  工位                          网络命名空间                    │
+-│  内线电话系统                   虚拟网桥 (docker0)            │
+-│  分机号                        容器 IP 地址                   │
+-│  部门                          自定义网络                     │
+-│  公司总机                      端口映射                       │
+-│                                                             │
+-│  📞 员工 A 打给员工 B          📦 容器 A 访问容器 B            │
+-│     → 拨分机号 1002              → 访问 http://容器B:8080     │
+-│                                                             │
+-│  📞 外部客户打给员工           📦 外部访问容器                 │
+-│     → 打公司总机转分机           → 访问 宿主机IP:映射端口      │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-### 1.3 架构图
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                     Docker 网络架构                          │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│                      ┌─────────────┐                        │
+-│                      │   外部网络   │                        │
+-│                      │  (Internet)  │                        │
+-│                      └──────┬──────┘                        │
+-│                             │                               │
+-│                      ┌──────▼──────┐                        │
+-│                      │   宿主机    │                        │
+-│                      │ eth0 (物理) │                        │
+-│                      └──────┬──────┘                        │
+-│                             │ iptables NAT                  │
+-│                      ┌──────▼──────┐                        │
+-│                      │  docker0    │  ← 默认网桥 (172.17.0.1)│
+-│                      │  (网桥)     │                        │
+-│                      └──────┬──────┘                        │
+-│           ┌─────────────────┼─────────────────┐             │
+-│           │                 │                 │             │
+-│     ┌─────▼─────┐     ┌─────▼─────┐     ┌─────▼─────┐       │
+-│     │  vethxxx  │     │  vethyyy  │     │  vethzzz  │       │
+-│     └─────┬─────┘     └─────┬─────┘     └─────┬─────┘       │
+-│     ┌─────▼─────┐     ┌─────▼─────┐     ┌─────▼─────┐       │
+-│     │ 容器 A    │     │ 容器 B    │     │ 容器 C    │       │
+-│     │172.17.0.2 │     │172.17.0.3 │     │172.17.0.4 │       │
+-│     └───────────┘     └───────────┘     └───────────┘       │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-> [!info] 📚 来源
+-> - [Networking - Docker Docs](https://docs.docker.com/engine/network/) - Docker 官方
+-
+----
+-
+-## 二、底层实现原理
+-
+-### 2.1 核心技术栈
+-
+-| 技术 | 作用 | 比喻 |
+-|------|------|------|
+-| **Network Namespace** | 网络隔离，每个容器独立的网络栈 | 每个员工独立的办公桌 |
+-| **veth pair** | 虚拟网卡对，连接容器和网桥 | 电话线（两端各一个接口）|
+-| **Bridge** | 虚拟网桥，连接多个 veth | 电话交换机 |
+-| **iptables** | NAT 地址转换、端口映射 | 总机转接系统 |
+-
+-### 2.2 veth pair 原理
+-
+-**🎯 比喻**：veth pair 就像「一根虚拟网线」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                      veth pair 工作原理                      │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│   ┌──────────────┐                    ┌──────────────┐      │
+-│   │   容器内      │                    │    宿主机     │      │
+-│   │  Network     │                    │              │      │
+-│   │  Namespace   │                    │              │      │
+-│   │              │                    │              │      │
+-│   │  ┌────────┐  │    veth pair      │  ┌────────┐  │      │
+-│   │  │ eth0   │◄─┼────────────────────┼─►│vethxxx │  │      │
+-│   │  │172.17.0.2│ │   (虚拟网线)       │  │        │  │      │
+-│   │  └────────┘  │                    │  └───┬────┘  │      │
+-│   │              │                    │      │       │      │
+-│   └──────────────┘                    │      ▼       │      │
+-│                                       │  docker0    │      │
+-│                                       │  网桥       │      │
+-│                                       └──────────────┘      │
+-│                                                             │
+-│   特点：一端发数据，另一端立即收到（像管道）                    │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-**验证 veth pair**：
+-
+-```bash
+-# 在宿主机上查看 veth 设备
+-ip link show | grep veth
+-
+-# 输出示例：
+-# vethxxx@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> ...
+-```
+-
+-### 2.3 网桥 (Bridge) 原理
+-
+-**🎯 比喻**：网桥就像「多口集线器」
+-
+-```
+-┌───────────────────────────────────────���─────────────────────┐
+-│                      docker0 网桥                            │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│                    ┌─────────────┐                          │
+-│                    │   docker0   │                          │
+-│                    │ 172.17.0.1  │                          │
+-│                    │  (网关)     │                          │
+-│                    └──────┬──────┘                          │
+-│           ┌───────────────┼───────────────┐                 │
+-│           │               │               │                 │
+-│      ┌────▼────┐    ┌────▼────┐    ┌────▼────┐             │
+-│      │ veth_a  │    │ veth_b  │    │ veth_c  │             │
+-│      │         │    │         │    │         │             │
+-│      └────┬────┘    └────┬────┘    └────┬────┘             │
+-│           │               │               │                 │
+-│     ┌─────▼─────┐  ┌─────▼─────┐  ┌─────▼─────┐            │
+-│     │ 容器 A    │  │ 容器 B    │  │ 容器 C    │            │
+-│     │172.17.0.2 │  │172.17.0.3 │  │172.17.0.4 │            │
+-│     └───────────┘  └───────────┘  └───────────┘            │
+-│                                                             │
+-│  功能：                                                      │
+-│  1. 连接所有容器的 veth                                      │
+-│  2. 实现容器间二层通信（同一网段直接通信）                      │
+-│  3. 作为容器默认网关                                         │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-**验证网桥**：
+-
+-```bash
+-# 查看网桥信息
+-docker network inspect bridge
+-
+-# 或使用 brctl（Linux）
+-brctl show docker0
+-```
+-
+-### 2.4 iptables NAT 原理
+-
+-**🎯 比喻**：NAT 就像「公司总机」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    NAT 地址转换原理                          │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  场景 1：容器访问外网 (SNAT - 源地址转换)                     │
+-│  ─────────────────────────────────────────                  │
+-│                                                             │
+-│  容器 A (172.17.0.2)                                        │
+-│       │                                                     │
+-│       │ 请求: src=172.17.0.2, dst=8.8.8.8                   │
+-│       ▼                                                     │
+-│  ┌─────────┐                                                │
+-│  │ docker0 │                                                │
+-│  │ (网关)  │                                                │
+-│  └────┬────┘                                                │
+-│       │                                                     │
+-│       │ iptables SNAT                                       │
+-│       │ 请求: src=宿主机IP, dst=8.8.8.8  ← 源地址被替换      │
+-│       ▼                                                     │
+-│  ┌─────────┐                                                │
+-│  │  eth0   │ ────► Internet (8.8.8.8)                       │
+-│  │ (物理)  │                                                │
+-│  └─────────┘                                                │
+-│                                                             │
+-│  ─────────────────────────────────────────────────────────  │
+-│                                                             │
+-│  场景 2：外部访问容器 (DNAT - 目标地址转换)                   │
+-│  ─────────────────────────────────────                      │
+-│                                                             │
+-│  Internet                                                   │
+-│       │                                                     │
+-│       │ 请求: dst=宿主机IP:8080                              │
+-│       ▼                                                     │
+-│  ┌─────────┐                                                │
+-│  │  eth0   │                                                │
+-│  │ (物理)  │                                                │
+-│  └────┬────┘                                                │
+-│       │                                                     │
+-│       │ iptables DNAT                                       │
+-│       │ 请求: dst=172.17.0.2:80  ← 目标地址被替换            │
+-│       ▼                                                     │
+-│  ┌─────────┐                                                │
+-│  │ docker0 │                                                │
+-│  └────┬────┘                                                │
+-│       │                                                     │
+-│       ▼                                                     │
+-│  容器 A (172.17.0.2:80)                                     │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-**查看 iptables 规则**：
+-
+-```bash
+-# 查看 NAT 规则
+-sudo iptables -t nat -L -n
+-
+-# 查看 Docker 相关规则
+-sudo iptables -t nat -L DOCKER -n
+-```
+-
+-> [!info] 📚 来源
+-> - [深入探索Linux网络和Docker——网桥、vETH和IPTables](https://blog.csdn.net/universsky2015/article/details/144171474) - CSDN
+-> - [Docker网桥原理：虚拟网桥与veth pair](https://comate.baidu.com/zh/page/tivsyxpc4v0) - 百度 Comate
+-
+----
+-
+-## 三、网络模式详解
+-
+-### 3.1 网络模式总览
+-
+-| 模式 | 命令参数 | 特点 | 适用场景 |
+-|------|---------|------|---------|
+-| **bridge** | `--network bridge` | 默认模式，独立网络命名空间 | 大多数应用 |
+-| **host** | `--network host` | 共享宿主机网络 | 高性能、网络监控 |
+-| **none** | `--network none` | 无网络 | 安全隔离 |
+-| **overlay** | `--network overlay` | 跨主机通信 | Swarm 集群 |
+-| **macvlan** | `--driver macvlan` | 容器有独立 MAC 地址 | 需要物理网络直接访问 |
+-
+-### 3.2 Bridge 模式（默认）
+-
+-**🎯 比喻**：就像「公司内网」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    Bridge 模式                               │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  特点：                                                      │
+-│  ✅ 每个容器有独立 IP                                        │
+-│  ✅ 容器间可通过 IP 互访                                      │
+-│  ✅ 需要端口映射才能被外部访问                                │
+-│  ✅ 默认网络：172.17.0.0/16                                  │
+-│                                                             │
+-│  ┌───────────────────────────────────────────────────────┐ │
+-│  │                    docker0 网桥                        │ │
+-│  │                   172.17.0.1                          │ │
+-│  │  ┌─────────┐  ┌─────────┐  ┌─────────┐               │ │
+-│  │  │ 容器 A  │  │ 容器 B  │  │ 容器 C  │               │ │
+-│  │  │172.17.0.2│  │172.17.0.3│  │172.17.0.4│               │ │
+-│  │  │  :80    │  │  :3306  │  │  :6379  │               │ │
+-│  │  └─────────┘  └─────────┘  └─────────┘               │ │
+-│  └───────────────────────────────────────────────────────┘ │
+-│                         │                                   │
+-│                    端口映射                                  │
+-│                    8080→80                                  │
+-│                         │                                   │
+-│                      外部访问                                │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-**使用示例**：
+-
+-```bash
+-# 创建容器（默认 bridge 模式）
+-docker run -d --name web nginx
+-
+-# 端口映射：宿主机 8080 → 容器 80
+-docker run -d --name web -p 8080:80 nginx
+-
+-# 访问：http://宿主机IP:8080
+-```
+-
+-**容器间通信**：
+-
+-```bash
+-# 在同一 bridge 网络中，容器可通过 IP 互访
+-# 但不能通过容器名访问（除非使用自定义网络或 --link）
+-
+-# 创建自定义 bridge 网络（推荐）
+-docker network create mynet
+-
+-# 使用自定义网络的容器可以通过容器名互访
+-docker run -d --name app --network mynet myapp
+-docker run -d --name db --network mynet mysql
+-
+-# app 容器中可以直接访问 db:3306
+-```
+-
+-> [!info] 📚 来源
+-> - [深入理解Docker网络：Bridge、Host、Overlay与None模式详解](https://www.cnblogs.com/jzssuanfa/p/19285156) - 博客园
+-
+-### 3.3 Host 模式
+-
+-**🎯 比喻**：就像「共用办公室」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    Host 模式                                 │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  特点：                                                      │
+-│  ✅ 容器共享宿主机网络命名空间                                │
+-│  ✅ 无网络隔离，性能最高                                      │
+-│  ✅ 容器直接使用宿主机端口                                    │
+-│  ❌ 端口冲突风险（容器端口不能重复）                           │
+-│                                                             │
+-│  ┌───────────────────────────────────────────────────────┐ │
+-│  │                     宿主机网络                         │ │
+-│  │                    192.168.1.100                      │ │
+-│  │                                                       │ │
+-│  │   ┌─────────────────────────────────────────────┐    │ │
+-│  │   │         容器 A (Host 模式)                   │    │ │
+-│  │   │         直接使用宿主机端口                   │    │ │
+-│  │   │         :80, :443, :8080                    │    │ │
+-│  │   └─────────────────────────────────────────────┘    │ │
+-│  │                                                       │ │
+-│  │   ┌─────────────────────────────────────────────┐    │ │
+-│  │   │         容器 B (Host 模式)                   │    │ │
+-│  │   │         不能使用 :80（已被占用）             │    │ │
+-│  │   │         可以使用 :3000                      │    │ │
+-│  │   └─────────────────────────────────────────────┘    │ │
+-│  └───────────────────────────────────────────────────────┘ │
+-│                                                             │
+-│  访问：直接 http://192.168.1.100:80（无需端口映射）           │
+-│                                                             │
+-└─��───────────────────────────────────────────────────────────┘
+-```
+-
+-**使用示例**：
+-
+-```bash
+-# Host 模式运行
+-docker run -d --name web --network host nginx
+-
+-# 访问：http://宿主机IP:80（无需 -p 映射）
+-```
+-
+-**适用场景**：
+-- 需要高性能网络（无 NAT 开销）
+-- 网络监控工具
+-- 需要访问宿主机所有端口
+-
+-> [!warning] 注意
+-> Host 模式下容器没有网络隔离，安全风险较高
+-
+-### 3.4 None 模式
+-
+-**🎯 比喻**：就像「隔离室」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    None 模式                                 │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  ��点：                                                      │
+-│  ✅ 完全网络隔离                                             │
+-│  ✅ 只有 loopback 接口 (127.0.0.1)                           │
+-│  ❌ 无法访问外部网络                                         │
+-│  ❌ 外部无法访问容器                                         │
+-│                                                             │
+-│  ┌───────────────────────────────────────────────────────┐ │
+-│  │                   容器 (None 模式)                     │ │
+-│  │                                                       │ │
+-│  │                 ┌───────────┐                        │ │
+-│  │                 │   lo      │                        │ │
+-│  │                 │127.0.0.1  │                        │ │
+-│  │                 └───────────┘                        │ │
+-│  │                                                       │ │
+-│  │              无其他网络接口                            │ │
+-│  │                                                       │ │
+-│  └───────────────────────────────────────────────────────┘ │
+-│                                                             │
+-│  适用场景：                                                  │
+-│  - 安全敏感应用                                              │
+-│  - 离线处理任务                                              │
+-│  - 仅需本地计算的场景                                        │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-**使用示例**：
+-
+-```bash
+-# None 模式运行
+-docker run -d --name isolated --network none alpine sleep infinity
+-
+-# 验证：只有 loopback
+-docker exec isolated ip addr
+-# 1: lo: <LOOPBACK,UP,LOWER_UP> ...
+-```
+-
+-### 3.5 Overlay 模式
+-
+-**🎯 比喻**：就像「跨公司专线」
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    Overlay 模式                              │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  特点：                                                      │
+-│  ✅ 跨主机容器通信                                           │
+-│  ✅ 基于 VXLAN 隧道封装                                      │
+-│  ✅ 用于 Docker Swarm 集群                                   │
+-│                                                             │
+-│  ┌─────────────────────────────────────────────────────────┐│
+-│  │                    Overlay 网络                         ││
+-│  │                   (跨主机虚拟网络)                       ││
+-│  │                                                        ││
+-│  │    ┌─────────────────┐      ┌─────────────────┐       ││
+-│  │    │    主机 A       │      │    主机 B       │       ││
+-│  │    │  10.0.0.1      │      │  10.0.0.2      │       ││
+-│  │    │  ┌─────────┐   │      │  ┌─────────┐   │       ││
+-│  │    │  │ 容器 A  │   │◄────►│  │ 容器 B  │   │       ││
+-│  │    │  │10.10.0.2│   │ VXLAN │  │10.10.0.3│   │       ││
+-│  │    │  └─────────┘   │ 隧道  │  └─────────┘   │       ││
+-│  │    └─────────────────┘      └─────────────────┘       ││
+-│  │                                                        ││
+-│  └─────────────────────────────────────────────────────────┘│
+-│                                                             │
+-│  容器 A 和容器 B 虽在不同主机，但像在同一网络中                │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-**使用示例**（需要 Swarm）：
+-
+-```bash
+-# 初始化 Swarm
+-docker swarm init
+-
+-# 创建 overlay 网络
+-docker network create --driver overlay my-overlay
+-
+-# 在 overlay 网络中创建服务
+-docker service create --name web --network my-overlay nginx
+-```
+-
+-> [!info] 📚 来源
+-> - [Docker网络配置详解：从Bridge到Overlay](https://developer.aliyun.com/article/1501655) - 阿里云
+-
+-### 3.6 模式对比总结
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                  网络模式选择决策树                           │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│                    你的需求是？                              │
+-│                         │                                   │
+-│         ┌───────────────┼───────────────┐                   │
+-│         ▼               ▼               ▼                   │
+-│    单机容器         跨主机通信      最高性能                 │
+-│         │               │               │                   │
+-│         ▼               ▼               ▼                   │
+-│    ┌─────────┐    ┌─────────┐    ┌─────────┐               │
+-│    │ bridge  │    │ overlay │    │  host   │               │
+-│    │ (默认)  │    │ (Swarm) │    │ (无隔离)│               │
+-│    └─────────┘    └─────────┘    └─────────┘               │
+-│         │                               │                   │
+-│         ▼                               ▼                   │
+-│    需要完全隔离？                    端口冲突？              │
+-│         │                               │                   │
+-│         ▼                               ▼                   │
+-│    ┌─────────┐                    换端口或                  │
+-│    │  none   │                    使用 bridge               │
+-│    └─────────┘                                              │
+-│                                                             │
+-└─────���───────────────────────────────────────────────────────┘
+-```
+-
+----
+-
+-## 四、Docker 网络命令
+-
+-### 4.1 网络管理命令速查表
+-
+-| 命令 | 作用 | 示例 |
+-|------|------|------|
+-| `docker network ls` | 列出所有网络 | `docker network ls` |
+-| `docker network create` | 创建网络 | `docker network create mynet` |
+-| `docker network rm` | 删除网络 | `docker network rm mynet` |
+-| `docker network inspect` | 查看网络详情 | `docker network inspect bridge` |
+-| `docker network connect` | 连接容器到网络 | `docker network connect mynet container1` |
+-| `docker network disconnect` | 断开容器网络 | `docker network disconnect mynet container1` |
+-| `docker network prune` | 删除未使用网络 | `docker network prune` |
+-
+-### 4.2 常用命令详解
+-
+-#### 列出网络
+-
+-```bash
+-docker network ls
+-
+-# 输出：
+-# NETWORK ID     NAME      DRIVER    SCOPE
+-# abc123def456   bridge    bridge    local
+-# def456abc123   host      host      local
+-# 123abc456def   none      null      local
+-```
+-
+-#### 创建自定义网络
+-
+-```bash
+-# 创建 bridge 网络（最常用）
+-docker network create mynet
+-
+-# 指定子网
+-docker network create --subnet=192.168.100.0/24 mynet
+-
+-# 指定网关
+-docker network create --subnet=192.168.100.0/24 --gateway=192.168.100.1 mynet
+-
+-# 限制 IP 范围
+-docker network create --subnet=192.168.100.0/24 --ip-range=192.168.100.128/25 mynet
+-```
+-
+-#### 查看网络详情
+-
+-```bash
+-docker network inspect bridge
+-
+-# 输出包含：
+-# - 网络配置（子网、网关）
+-# - 连接的容器列表
+-# - IP 地址分配情况
+-```
+-
+-#### 容器连接网络
+-
+-```bash
+-# 创建时指定网络
+-docker run -d --name app --network mynet nginx
+-
+-# 运行后连接到网络
+-docker network connect mynet existing-container
+-
+-# 指定固定 IP
+-docker run -d --name app --network mynet --ip 192.168.100.10 nginx
+-
+-# 断开网络
+-docker network disconnect mynet app
+-```
+-
+-### 4.3 端口映射
+-
+-```bash
+-# 映射单个端口
+-docker run -d -p 8080:80 nginx
+-
+-# 映射多个端口
+-docker run -d -p 8080:80 -p 8443:443 nginx
+-
+-# 指定 IP 映射
+-docker run -d -p 127.0.0.1:8080:80 nginx
+-
+-# 映射 UDP 端口
+-docker run -d -p 53:53/udp dns-server
+-
+-# 随机端口映射
+-docker run -d -P nginx
+-# 查看映射端口：docker port container_name
+-```
+-
+-> [!info] 📚 来源
+-> - [Docker-network命令详解 (2025)](https://www.tsyvps.com/knowledgebaseview?id=4011) - 基于 Docker 25.0+
+-
+----
+-
+-## 五、实战场景与最佳实践
+-
+-### 5.1 场景一：Web 应用 + 数据库
+-
+-**需求**：Web 应用需要连接数据库
+-
+-**方案**：使用自定义 bridge 网络
+-
+-```yaml
+-# docker-compose.yml
+-version: '3.8'
+-
+-services:
+-  web:
+-    image: nginx
+-    ports:
+-      - "8080:80"
+-    networks:
+-      - appnet
+-    depends_on:
+-      - db
+-
+-  db:
+-    image: mysql:8
+-    environment:
+-      MYSQL_ROOT_PASSWORD: secret
+-    networks:
+-      - appnet
+-    volumes:
+-      - dbdata:/var/lib/mysql
+-
+-networks:
+-  appnet:
+-    driver: bridge
+-
+-volumes:
+-  dbdata:
+-```
+-
+-**优点**：
+-- Web 可以通过服务名 `db` 访问数据库
+-- 网络隔离，外部无法直接访问数据库
+-- 易于扩展
+-
+-### 5.2 场景二：微服务架构
+-
+-**需求**：多个微服务需要相互通信
+-
+-**方案**：按业务域划分网络
+-
+-```yaml
+-version: '3.8'
+-
+-services:
+-  # 前端服务
+-  frontend:
+-    image: frontend
+-    networks:
+-      - frontend-net
+-
+-  # API 网关
+-  api-gateway:
+-    image: api-gateway
+-    networks:
+-      - frontend-net
+-      - backend-net
+-
+-  # 用户服务
+-  user-service:
+-    image: user-service
+-    networks:
+-      - backend-net
+-      - db-net
+-
+-  # 订单服务
+-  order-service:
+-    image: order-service
+-    networks:
+-      - backend-net
+-      - db-net
+-
+-  # 数据库
+-  db:
+-    image: postgres
+-    networks:
+-      - db-net
+-
+-networks:
+-  frontend-net:
+-  backend-net:
+-  db-net:
+-```
+-
+-**网络拓扑**：
+-
+-```
+-┌─────────────────────────────────────────────────────────────┐
+-│                    微服务网络架构                            │
+-├─────────────────────────────────────────────────────────────┤
+-│                                                             │
+-│  ┌─────────────┐                                           │
+-│  │ frontend-net│                                           │
+-│  │  frontend   │◄──────────┐                               │
+-│  └─────────────┘           │                               │
+-│                            │                               │
+-│                    ┌───────▼───────┐                       │
+-│                    │  api-gateway  │                       │
+-│                    └───────┬───────┘                       │
+-│                            │                               │
+-│  ┌─────────────┐    ┌──────▼──────┐    ┌─────────────┐    │
+-│  │ backend-net │◄───┤             ├───►│   db-net    │    │
+-│  │user-service│    │             │    │     db      │    │
+-│  │order-service│   │             │    │             │    │
+-│  └─────────────┘    └─────────────┘    └─────────────┘    │
+-│                                                             │
+-│  优点：                                                      │
+-│  - 前端不能直接访问数据库（安全）                              │
+-│  - 服务间通信通过网关                                        │
+-│  - 数据库网络完全隔离                                        │
+-│                                                             │
+-└─────────────────────────────────────────────────────────────┘
+-```
+-
+-### 5.3 最佳实践
+-
+-#### ✅ 推荐做法
+-
+-| 实践 | 说明 |
+-|------|------|
+-| **使用自定义网络** | 避免使用默认 bridge，自定义网络支持 DNS 解析 |
+-| **按业务划分网络** | 不同安全级别的服务放在不同网络 |
+-| **使用 Docker Compose** | 自动创建和管理网络 |
+-| **固定重要服务 IP** | 数据库等核心服务使用固定 IP |
+-| **端口映射最小化** | 只暴露必要端口 |
+-
+-#### ❌ 避免的做法
+-
+-| 避免 | 原因 |
+-|------|------|
+-| 使用 `--link` | 已废弃，用自定义网络替代 |
+-| 所有容器同一网络 | 安全风险 |
+-| 过度使用 host 模式 | 无网络隔离 |
+-| 端口映射过多 | 增加攻击面 |
+-
+----
+-
+-## 六、常见问题排查
+-
+-### 6.1 问题速查表
+-
+-| 问题 | 可能原因 | 解决方案 |
+-|------|---------|---------|
+-| 容器间无法通信 | 不同网络 | 连接到同一网络 |
+-| 无法通过容器名访问 | 默认 bridge | 使用自定义网络 |
+-| 外部无法访问容器 | 未映射端口 | 添加 `-p` 参数 |
+-| 端口冲突 | 端口被占用 | 更换端口或停止占用进程 |
+-| DNS 解析失败 | DNS 配置问题 | 检查 `--dns` 配置 |
+-
+-### 6.2 排查命令
+-
+-```bash
+-# 1. 检查容器网络配置
+-docker inspect container_name | grep -A 20 "NetworkSettings"
+-
+-# 2. 进入容器测试网络
+-docker exec -it container_name sh
+-# 容器内执行：
+-ping other_container
+-curl http://service:port
+-nslookup service_name
+-
+-# 3. 查看网络详情
+-docker network inspect network_name
+-
+-# 4. 检查端口监听
+-netstat -tlnp | grep :8080
+-
+-# 5. 查看 iptables 规则
+-sudo iptables -t nat -L -n
+-
+-# 6. 查看容器 IP
+-docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' container_name
+-```
+-
+-### 6.3 常见错误解决
+-
+-#### 错误 1：容器间 ping 不通
+-
+-```bash
+-# 原因：不在同一网络
+-# 解决：连接到同一网络
+-
+-docker network connect mynet container1
+-docker network connect mynet container2
+-```
+-
+-#### 错误 2：无法通过容器名访问
+-
+-```bash
+-# 原因：使用默认 bridge 网络
+-# 解决：使用自定义网络
+-
+-docker network create mynet
+-docker run --network mynet --name app1 ...
+-docker run --network mynet --name app2 ...
+-
+-# 现在 app1 可以通过 "app2" 访问 app2
+-```
+-
+-#### 错误 3：端口已被占用
+-
+-```bash
+-# 错误信息：
+-# Error: bind: address already in use
+-
+-# 查找占用进程
+-lsof -i :8080
+-
+-# 解决方案 1：停止占用进程
+-kill -9 <PID>
+-
+-# 解决方案 2：更换端口
+-docker run -p 8081:80 nginx
+-```
+-
+----
+-
+-## 七、与现有知识的关系
+-
+-| 概念 | 关系 |
+-|------|------|
+-| [[镜像加速器vs代理-概念对比]] | 网络加速的不同方案 |
+-| [[docker进行代理]] | 容器内网络代理配置 |
+-| [[Windows-DockerDesktop安装指南-国内网络版]] | 安装后的网络配置 |
+-
+----
+-
+-## 个人笔记
+-
+-> [!personal] 💡 我的理解与感悟
+->
+-> （此处记录个人学习心得，更新时会被保留）
+-
+----
+-
+-## 参考资料
+-
+-### 官方资源
+-- [Networking - Docker Docs](https://docs.docker.com/engine/network/) - Docker 官方网络文档
+-- [网络概述 - Docker 中文网](https://docker.github.net.cn/network/) - 中文翻译版
+-
+-### 社区资源
+-- [深入理解Docker网络：Bridge、Host、Overlay与None模式详解](https://www.cnblogs.com/jzssuanfa/p/19285156) - 博客园
+-- [喂饭级教程！Docker容器网络配置全攻略](https://cloud.tencent.com/developer/article/2644606) - 腾讯云
+-- [深入探索Linux网络和Docker——网桥、vETH和IPTables](https://blog.csdn.net/universsky2015/article/details/144171474) - CSDN
+-- [Docker网络配置详解：从Bridge到Overlay](https://developer.aliyun.com/article/1501655) - 阿里云
+-- [Docker-network命令详解 (2025)](https://www.tsyvps.com/knowledgebaseview?id=4011)
+-
+-### 进阶阅读
+-- [手动实现docker容器bridge网络模型](https://cloud.tencent.com/developer/article/2233198) - 腾讯云
+-- [从零开始写Docker——容器网络实现](https://www.cnblogs.com/KubeExplorer/p/18217681) - 博客园
+-
+----
+-
+-**最后更新**：2026-03-29
++[Compose 网络](https://docs.docker.com/compose/how-tos/networking/) · [Docker 目录绑定](https://docs.docker.com/engine/storage/bind-mounts/)
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/docker里的GID和UID.md
++++ merge_draft.md
+@@ -1,319 +1,27 @@
+ ---
+-title: Docker 里的 UID / GID
+-tags:
+-  - docker
+-  - 权限
+-  - UID
+-  - GID
+-created: 2026-07-28
+-updated: 2026-09-14
+-status: 已完成
+-source_project: study-notes
++title: "Docker 网络与文件权限"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-> [!info] 相关文档
+-> - [[Docker MOC]] - Docker 知识索引
+-> - [[Docker容器服务访问宿主机文件]] - 深挖：挂载选型、权限对齐与安全边界完整实战
+-> - [[OpenList网盘挂载-05-Docker映射]] - 「容器以什么身份访问挂载文件」的完整实例
+-> - [[docker容器搭建错误的知识讲解]] - 配置修改后的行为
+-> - [[docker容器如何更新]] - 容器更新指南
++# Docker 网络与文件权限
+ 
+-# Docker 里的 UID / GID
++一个服务跑起来后，常见故障只有三类入口：**能不能连到服务、能不能看到文件、能不能操作文件**。按这个顺序查，别一开始就给容器提权。
+ 
+-> [!summary] 本笔记解决什么问题
+-> 容器跑起来了，但它生成的文件宿主机删不掉、改不动，日志里一堆 `Permission denied`。根因只有一个：**容器进程的 UID 和宿主目录的属主对不上**。本笔记按「是什么 → 为什么出错 → 三种解法 → 怎么验证 → 常见坑」的顺序把这件事讲透，读完能独立修好绝大多数容器权限问题。
+->
+-> 想继续深挖挂载选型、安全边界（只读卷、SELinux、docker.sock），看 [[Docker容器服务访问宿主机文件]]。
++把容器想成有独立门牌的房间；发布端口是在宿主机开一个对外入口。挂载像给房间接上储物柜；看到柜子不等于有钥匙。Linux 文件用 UID/GID（用户及用户组的数字编号）判定访问，显示名称相同不代表编号相同。
+ 
+-## 目录
++| 症状 | 检查点 |
++| --- | --- |
++| Web 容器连不上数据库 | 同一 Compose 默认网络用服务名和容器内端口，例如 `db:5432`；不写固定容器 IP。 |
++| 浏览器打不开服务 | 核对宿主机发布端口、应用实际监听地址、防火墙及访问端点，数据库通常不需要发布给外部。 |
++| 容器里读不到文件 | 需要现成宿主目录时用 bind mount（目录绑定）；需要 Docker 管理持久数据时用 named volume（命名卷）；临时数据才考虑 tmpfs（内存文件系统）。绑定到已有路径会遮住镜像原有内容。 |
++| 能看到文件但 `Permission denied` | 比对容器进程的 UID/GID、宿主目录属主和模式；必要时查 SELinux 或用户命名空间。Compose 的 `user:` 不是所有镜像的通用修复；`PUID/PGID` 仅在镜像明确支持时生效。 |
+ 
+-1. [[#第 1 章：UID / GID 是什么|第 1 章：UID / GID 是什么]]
+-2. [[#第 2 章：为什么会 Permission denied|第 2 章：为什么会 Permission denied]]
+-3. [[#第 3 章：三种解法|第 3 章：三种解法]]
+-4. [[#第 4 章：验证与排查三步|第 4 章：验证与排查三步]]
+-5. [[#第 5 章：常见坑|第 5 章：常见坑]]
+-6. [[#第 6 章：实战场景：媒体 / 下载类容器|第 6 章：实战场景：媒体 / 下载类容器]]
++## 动手实践（可跳过）
+ 
+----
++执行 `docker compose exec app id` 查看进程所用身份（若应用自行降权，另查实际应用进程），再在 Linux 宿主机对照目标目录的 `ls -ldn`。先把权限缩到必要目录，输入目录能只读就只读；不要用 `chmod 777` 或特权模式掩盖问题。
+ 
+-## 第 1 章：UID / GID 是什么
+-
+-先纠正一个常见混淆：容器里跟**权限**有关的是 UID / GID，**不是 PID**。
+-
+-| 缩写      | 全称         | 中文     | 跟权限的关系               |
+-| ------- | ---------- | ------ | -------------------- |
+-| **UID** | User ID    | 用户 ID  | 决定「这个进程算谁」           |
+-| **GID** | Group ID   | 用户组 ID | 决定「这个进程属于哪个组」        |
+-| PID     | Process ID | 进程 ID  | 无关，只是运行中进程的编号，每次重启都变 |
+-
+-关键背景：**Linux 文件系统里存的不是用户名，是数字。**
+-
+-`/etc/passwd` 里的 `zhq` 只是给数字 `1000` 贴的一个标签。文件属性上真正记录的是 `1000:1000`，用户名只是 `ls -l` 帮你翻译出来的展示层。所以「名字对不对」不重要，**数字对不对才重要**——这也是后面一切权限问题的总根源。
+-
+-### 怎么查自己的 UID / GID
+-
+-```bash
+-id                # 一次看全：uid / gid / 所属组
+-id -u             # 只输出 UID 数字，如 1000
+-id -g             # 只输出 GID 数字，如 1000
+-id zhq            # 看指定用户（把 zhq 换成你的用户名）
+-```
+-
+-输出示例：
+-
+-```text
+-uid=1000(zhq) gid=1000(zhq) groups=1000(zhq),27(sudo),100(users)
+-```
+-
+-这三行数字就是后面配置 `PUID` / `PGID` / `user:` 时要填的值。
+-
+-> [!tip] 大白话
+-> 把 UID 想成**数字工号**。宿主机这个「文件柜管理员」只认工号，不认工牌上的名字。改名没用，得让工号对上。
+-
+----
+-
+-## 第 2 章：为什么会 Permission denied
+-
+-### 根因：Docker 不做 UID 映射
+-
+-这是最反直觉的一点：
+-
+-> **容器里的 UID 1000，就是宿主机的 UID 1000。Docker 不会帮你把容器里的用户「翻译」成宿主机的某个用户。**
+-
+-不是「容器内 root 自动等于宿主机管理员」，而是**同一个数字在两边通用**。容器进程拿着工号 33，宿主机目录的锁上写的是工号 1000，门就是打不开——哪怕容器里那个用户叫 `www-data`。
+-
+-而多数容器**默认以 root（UID = 0）运行**（除非 Dockerfile 里写了 `USER`）。于是：
+-
+-```bash
+-docker run -v /data/downloads:/downloads some-image
+-```
+-
+-容器里是 root 在写文件，宿主机上看到的就是：
+-
+-```text
+--rw-r--r-- 1 root root 1234567 Sep 14 00:00 xxx.mkv
+-```
+-
+-然后你用自己的账号删：
+-
+-```bash
+-rm xxx.mkv
+-# rm: cannot remove 'xxx.mkv': Permission denied
+-```
+-
+-### 为什么「能读不能删」
+-
+-`-rw-r--r--` 就是权限 `644`，拆开看：
+-
+-| 段 | 值 | 含义 |
+-| --- | --- | --- |
+-| `-` | — | 普通文件（`d` 才是目录） |
+-| `rw-` | 6 | **属主 root**：可读可写 |
+-| `r--` | 4 | **属组 root**：只读 |
+-| `r--` | 4 | **其他人**：只读 |
+-
+-你既不是 root 也不在 root 组，落在「其他人」这一档——所以**能读，不能改**。
+-
+-至于**删不掉**，还有一层：删除文件要求你对该文件**所在目录**有写权限（`w`）。目录属主是 root、权限通常是 `755`，你同样落在「其他人 = `r-x`」，没有 `w`，所以删不了。
+-
+-> [!tip] 大白话
+-> 文件柜管理员只认工号。容器拿着工号 0，柜子锁上写的是工号 1000 —— 你（工号 1000）也开不了那把锁。而且连「把柜子里的东西扔了」都不行，因为那是**柜子**的门禁，不是格子里的门禁。
+-
+----
+-
+-## 第 3 章：三种解法
+-
+-三条路的区别是「**谁让步**」：
+-
+-| 方案                        | 一句话           | 改的是谁         | 适用范围        | 可靠度         |
+-| ------------------------- | ------------- | ------------ | ----------- | ----------- |
+-| **A. `chown`**            | 让宿主目录去迁就容器    | 宿主目录属主       | 所有镜像        | ★★★ 最通用     |
+-| **B. `user:` / `--user`** | 让容器换个人来跑      | 容器进程 UID:GID | 镜像需支持任意用户启动 | ★★          |
+-| **C. `PUID` / `PGID`**    | 报个工号给镜像，让它自己换 | 镜像入口脚本       | **只有支持的镜像** | ★★ 选错镜像完全无效 |
+-
+-### 3.1 方案 A：`chown` 改宿主目录属主（最通用）
+-
+-先查容器实际用哪个 UID 跑：
+-
+-```bash
+-docker exec <容器名> id
+-# 输出示例：uid=999(postgres) gid=999(postgres) groups=999(postgres)
+-```
+-
+-再把宿主目录的属主改成同一个数字：
+-
+-```bash
+-# 把宿主目录属主改成容器用户的 UID:GID（示例：1000）
+-sudo chown -R 1000:1000 /data/downloads
+-```
+-
+-优点是任何镜像都管用；缺点是每次换镜像、换 UID 都得重新对一次。
+-
+-### 3.2 方案 B：Compose 的 `user:` / `docker run --user`
+-
+-这是 **Docker 原生**的能力，由容器运行时执行，对所有镜像都「生效」：
+-
+-```yaml
+-services:
+-  app:
+-    image: some-image
+-    user: "1000:1000"        # 覆盖容器进程的 UID:GID
+-    volumes:
+-      - /data/downloads:/downloads
+-```
+-
+-等价命令行：
+-
+-```bash
+-docker run --user 1000:1000 -v /data/downloads:/downloads some-image
+-```
+-
+-> [!warning] 注意：不是所有镜像都能换用户启动
+-> 有些镜像在初始化阶段**必须以 root 运行**（要改配置、装依赖、绑特权端口、设文件属主），一旦换成普通用户就会直接起不来或初始化失败。如果加了 `user:` 之后容器启动报错，退回去用方案 A。
+-
+-### 3.3 方案 C：`PUID` / `PGID`——只对支持的镜像有效
+-
+-这是最常被误解的一条，单独讲清楚。
+-
+-```yaml
+-services:
+-  app:
+-    image: lscr.io/linuxserver/qbittorrent:latest
+-    environment:
+-      - PUID=1000
+-      - PGID=1000
+-    volumes:
+-      - /data/downloads:/downloads
+-```
+-
+-> [!warning] 关键澄清：PUID / PGID 不是 Docker 的功能
+-> Docker 本身**不认识** `PUID` / `PGID`——它们只是两个普通的自定义环境变量，由**镜像自己的启动脚本**读取。以 linuxserver 系镜像为例：其 entrypoint（s6 `init-adduser`）启动时读这两个值，把镜像内部的固定用户 `abc` 改成你指定的数字，并顺手 `chown` 相关目录。
+->
+-> 由此推出三条硬约束：
+-> 1. 只有**明确支持**的镜像写了才有用——linuxserver 系、hotio 系，以及基于它们 baseimage 构建的镜像；
+-> 2. 官方镜像（Postgres、Nextcloud、nginx 等）写 `PUID` **完全不生效**，它们只认方案 A / B；
+-> 3. linuxserver 官方明确说明其镜像**与 `--user` 不兼容**，所以方案 B 和方案 C 不要混用。
+->
+-> 依据：linuxserver 官方文档《Understanding PUID and PGID》（2026-09 查阅）。
+-
+-### 3.4 怎么选
+-
+-1. 先翻**镜像文档**：出现 `PUID` / `PGID` 字样 → 方案 C（照抄官方示例即可）。
+-2. 文档没提 → 优先方案 A（`chown`），必要时用方案 B 微调。
+-3. 通用心法：**谁写文件谁就是属主**。与其追着容器改，不如让宿主目录去迁就它。
+-
+-> [!tip] 大白话：三张工牌
+-> - **方案 A** = 把柜子的锁拆了重装，换成对方的工号（改环境，不改人）。
+-> - **方案 B** = 让容器换个工牌进厂，但有的工厂规定「进场必须用老板工牌」，那就换不了。
+-> - **方案 C** = linuxserver 家的特殊门禁卡：你在门口报个号（`PUID` / `PGID`），保安（entrypoint）自动把对应工牌挂你脖子上。
+-> 注意方案 C 的保安只在 linuxserver / hotio 这几栋楼上班——跑到别的楼报号，没人理你。
+-
+----
+-
+-## 第 4 章：验证与排查三步
+-
+-遇到 `Permission denied`，按顺序走这三步，别瞎试：
+-
+-```bash
+-# ① 容器里进程实际以什么用户跑
+-docker exec <容器名> id
+-
+-# ② 镜像默认的 User（来自 Dockerfile 的 USER 指令；没设置就是 root）
+-docker inspect <镜像名> --format '{{.Config.User}}'
+-
+-# ③ 宿主挂载目录当前的数字属主（-n 是关键：直接看数字，不翻译成名字）
+-ls -ln /宿主机/挂载目录
+-```
+-
+-判读方法：
+-
+-| 步骤 | 它在回答什么问题 | 期望结果 |
+-| --- | --- | --- |
+-| ① | 容器「拿的是几号工牌」 | 得到容器进程的 UID，如 `999` |
+-| ② | 这面墙「出厂默认给谁发工牌」 | 空 = root；或 `www-data` 之类 |
+-| ③ | 文件柜的锁上「写的是几号」 | 得到宿主目录属主的数字 |
+-
+-**三步对到同一个数字，权限问题就消失了。**
+-
+-修完之后验证一次：
+-
+-```bash
+-# 让容器在挂载点写一个测试文件
+-docker exec <容器名> touch /挂载点/.perm-test
+-# 回宿主机看属主是不是你要的 UID（不是 root 就对了）
+-ls -ln /宿主机/挂载目录/.perm-test
+-rm /宿主机/挂载目录/.perm-test
+-```
+-
+-> [!tip] 大白话
+-> ① 问「我拿的是几号工牌」，② 问「这面墙出厂时默认给谁发工牌」，③ 看「柜子锁上是几号」。三个数字对齐，门自然就开了。
+-
+----
+-
+-## 第 5 章：常见坑
+-
+-| 坑 | 现象 | 正确做法 |
+-| --- | --- | --- |
+-| `PUID=0` / `PGID=0` | 等于没设置，而且更糟——等于明确告诉镜像「用 root 跑」 | 填 `id -u` / `id -g` 的真实值 |
+-| 改了 PUID，旧文件属主没变 | 启动脚本只 `chown` 它自己管的几个目录，存量文件不一定覆盖 | 手动清一次：`sudo chown -R 1000:1000 /data/...` |
+-| 把 PUID 当命令行参数 | `docker run --puid 1000 ...` 报 `unknown flag` | 它是环境变量，写成 `-e PUID=1000` |
+-| PUID 填了非数字 | 启动脚本报错，严重时值被拼进 shell 当命令执行（环境变量注入） | 只填纯数字，不要带引号、空格、`$(...)` |
+-| rootless 模式下按 rootful 算 | 按 1000 配的 PUID，写出来的文件属主变成 `100999` 之类的怪数字 | rootless 下容器 root 映射到宿主你的 UID，PUID 要按**重映射后**的数字算 |
+-| 命名卷换了镜像 | 新镜像 UID 不同，旧卷里文件还是旧属主 | `docker volume rm` 重建，或进容器手动 `chown` |
+-| Docker Desktop 挂 Windows 盘 | 改 `PUID` 看不出效果，属主始终是同一个 | 数据放 WSL2 原生路径（`~/...`），别放 `/mnt/c/...` |
+-
+-### 关于最后一条（Windows / macOS 用户必看）
+-
+-Docker Desktop 的 bind mount 要穿过一层 VM 和文件共享层。当你挂的是 **Windows 盘符**（`/mnt/c/...`）时，底层走 9P 协议：
+-
+-- 9P **不保存也不遵守** Linux 的 UID / GID 与 `chmod` 位，`/mnt/c` 上的文件默认会呈现为 `root:root` 或挂载时指定的那个 uid；
+-- 也就是说，在 `/mnt/c` 上 `chown` / `chmod` **默认无效**（默认没开 `metadata`），重启 WSL 还会复位；
+-- 想让属主真正生效，得在 `/etc/wsl.conf` 里给 automount 加 `metadata`（可配合 `uid=` / `gid=`），然后 `wsl --shutdown` 重启 WSL。注意**不要**去改 Docker Desktop 自己那两个 WSL 发行版的配置。
+-
+-最省事的做法是绕开这一层：把项目和数据放在 **WSL2 内部的 Linux 路径**（如 `~/docker/data`），那里是真正的 ext4，UID / GID 语义完整，性能和权限都正常。
+-
+----
+-
+-## 第 6 章：实战场景：媒体 / 下载类容器
+-
+-这类容器是「权限问题」的重灾区：
+-
+-- qBittorrent / Transmission（下载器）
+-- Sonarr / Radarr（自动整理）
+-- Jellyfin / Emby（媒体服务器）
+-- 各类 NASTools
+-
+-**90% 都要求你设置 `PUID` / `PGID`**，原因在于它们的完整工作流每一步都要**跨目录改写文件**：
+-
+-1. 下载器把文件写进 `/downloads`；
+-2. 整理工具把它**重命名 / 硬链接 / 移动**到 `/media`；
+-3. 媒体服务器扫描 `/media` 并**写回元数据**（刮削的封面、nfo）。
+-
+-只要中间有一环的属主对不上，就会连锁失败：
+-
+-- 刮削失败（写不进元数据）
+-- 重命名失败
+-- 自动整理失败
+-- 日志里刷屏 `Permission denied`
+-
+-> [!tip] 大白话
+-> 下载器是「厨房」，整理工具是「传菜员」，媒体库是「餐桌」。三个岗位必须能互相递盘子——只要有一个人拿的工牌刷不开下一道门，菜就卡在传送带上了。
+-
+----
+-
+-## 相关笔记
+-
+-- [[Docker容器服务访问宿主机文件]] - 挂载选型、权限对齐与安全边界完整实战
+-- [[OpenList网盘挂载-05-Docker映射]] - 容器以什么身份访问挂载文件
+-- [[Docker与DockerCompose命令速查]] - `docker run` / `docker compose` 常用命令
+-- [[docker容器搭建错误的知识讲解]] - 改了 compose 之后 Docker 会做什么
+-- [[linux的文件权限]] - Linux 权限位基础（rwx、属主 / 属组 / 其他人）
+-- [[Docker MOC]] - Docker 学习笔记目录
+-
+----
+-
+-## 更新记录
+-
+-- **2026-09-14**：重写为完整入门指南。修好第 1 章损坏的渲染行（`**Docker 里常见的是 UID / GID>` 未闭合 bold）；补 frontmatter（`title` / `created` / `updated` / `status` / `source_project`）；新增「三招解法对照表」「验证与排查三步」「常见坑表」三章；**修正关键事实错误**——原文把 `PUID` / `PGID` 当作通用做法，实为镜像 entrypoint 读取的自定义环境变量，仅 linuxserver / hotio 系有效；代码块中命令输出的语言标识由 bash 修正为 text；补 4 处 `[!tip] 大白话` 与双链。
+-  - 起因：2026-08-04 那轮批量更新只补了 frontmatter，且产物落在 `workspace/update-docker/updates/gid-uid/updated_note.md`，未回写 vault 笔记。
+-- **2026-08-04**：仅补齐 YAML frontmatter，正文未改动。
++[Compose 网络](https://docs.docker.com/compose/how-tos/networking/) · [Docker 目录绑定](https://docs.docker.com/engine/storage/bind-mounts/)

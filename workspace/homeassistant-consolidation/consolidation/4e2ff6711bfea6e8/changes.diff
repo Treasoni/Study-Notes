@@ -1,0 +1,990 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/04_无头onboarding自动化.md
++++ merge_draft.md
+@@ -1,296 +1,17 @@
+ ---
+-title: "第四章 首次启动：HAOS 引导 / onboarding / Add-on 安装"
+-type: chapter
+-chapter: 4
+-tags:
+-  - Home-Assistant
+-  - 部署
+-  - onboarding
+-  - HAOS
+-  - Add-on
+-created: 2026-08-05
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "接入、引导与场景"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第四章 首次启动：HAOS 引导 / onboarding / Add-on 安装
++# 接入、引导与场景
+ 
+-> 笔记类型：实战构建指南（practice）｜学习深度：精通
+-> 素材来源：深度收集 §2（onboarding 自动化 / Add-on）、§7（待实测 #4）
+-> 前置关联：[[01_系统架构与部署选型|第一章 系统架构与部署选型]]
++1. 走浏览器首次引导（onboarding），逐品牌核对具体型号、区域、网关、官方集成，是否依赖云、是否需人工登录。旧矩阵里的米家、涂鸦、美的、格力、海尔、华为只是调研起点，不承诺所有设备可用。
++2. 从一只灯或插座开始。在 UI 记录成功的实体 ID，确认 HA 操作是否到达真实设备，再做一条自动化：门打开 → 仅天黑时 → 开指定走廊灯。**触发器**是启动条件（门打开），**条件**是再判断一次（天黑），**动作**才控制设备。
++3. 第二个房间重复同样流程时再做 Blueprint（带输入的可复用自动化模板），让操作者选门磁和灯；packages 则适合按场景把多个 YAML 配置放在一起管理。
++4. 断网检查本地设备与云设备的差别，测试手动覆盖、断电恢复和状态回报。私有引导接口可能随版本变更，不作为教程承诺或生产依赖。
+ 
+-> [!summary] 本章回答三个问题
+-> 1. HAOS 开机引导（浏览器访问 `homeassistant.local:8123` 的建账号 / 位置 / 分析）能不能整段脚本化？（能，onboarding API）
+-> 2. Agent 是怎么靠 Add-on 一键装进 HAOS 的？「5 分钟承诺」的技术边界到底划在哪？
+-> 3. 什么集成可以「停 HA → 写配置 → 重启」自动化，什么必须人工？（token 类 vs OAuth 类）
+-
+-第 1、2 章确定了交付形态是「HAOS 为主 + Container 为辅」，第 3 章把它落成预建镜像 / 预刷主机 / 定制盒子。用户把盒子插电开机之后，面对的第一样东西，是 HAOS 的首次启动引导：浏览器打开 `homeassistant.local:8123`，一路建账号、设位置、选分析。对技术人这顺手就能点完，但对「非技术用户」这是第一堵墙——界面是英文、概念陌生、密码没人帮管，一旦卡在这，前面的一键交付就全白做了。本章以 HAOS 为主场景，讲清楚三件事：开机引导如何自动化、Agent 如何靠 Add-on 一键装、以及「5 分钟承诺」到底能承诺到哪一步。
+-
+-## 4.1 HAOS 首次启动：开机引导与 Supervisor 托管
+-
+-HAOS 是「专机专用」的官方路径：镜像刷进设备（或直接买预刷盒子）后开机即起，系统由 Supervisor 全权托管。首次启动的浏览器引导，本质上是一连串「创建资源 + 打勾」的动作，正好能映射成 5 个后台调用：
+-
+-| 开机引导问题（用户可见） | 对应后台动作 | 产物 |
+-|--------------------------|-------------|------|
+-| 创建 owner 账号 | `POST /api/onboarding/users` | 账号 + 一次性 auth_code |
+-| 完成首次登录 | `POST /auth/token` | 长期访问令牌 |
+-| 设置位置 / 单位制 | `POST /api/onboarding/core_config` | location_name / 单位制 |
+-| 分析数据选择 | `POST /api/onboarding/analytics` | 分析偏好（默认关闭） |
+-| 集成步骤收尾 | `POST /api/onboarding/integration` | 向导标记为 done |
+-
+-对非技术用户，引导的每一处都是卡点：要理解 `location_name`、`unit_system` 这种专业词；要自己记住刚设的账号密码；英文界面直接劝退。更麻烦的是它发生在「开机即用」的中间——用户正等着「装好了」，屏幕上却跳出「让我回答几个问题」。
+-
+-好在 HAOS 给自动化留了入口：Supervisor 托管的系统自带 `ha` CLI，通过 SSH 或 Advanced SSH & Web Terminal add-on 就能进入本机；下面要讲的 onboarding API 调用，就是从这个入口在后台跑完引导。
+-
+-## 4.2 主路径：onboarding API 自动化（HAOS 与 Container 通用）
+-
+-把引导搬进后台的关键，是一组固定的 onboarding API 调用序列：
+-
+-1. `POST /api/onboarding/users` — 创建 owner 账号，返回一次性 `auth_code`；
+-2. `POST /auth/token` — 用 `auth_code` 换长期访问令牌（这一步用表单编码，不是 JSON）；
+-3. `POST /api/onboarding/core_config` — 标记核心配置完成；
+-4. `POST /api/onboarding/analytics` — 提交分析数据偏好（建议默认关闭）；
+-5. `POST /api/onboarding/integration` — 标记集成步骤完成，向导收尾。
+-
+-这条序列不挑部署形态：HAOS 上从 SSH / Web Terminal 进入本机跑，Container 部署（第 3 章 docker-compose）同样适用。因为接口未文档化、字段随版本可能变化，脚本必须在最前面做版本探测，任何一步失败都转浏览器引导：
+-
+-```python
+-#!/usr/bin/env python3
+-"""
+-首次启动 onboarding 自动化（HAOS 与 Container 通用）：
+-在 HAOS 的 SSH / Web Terminal 或 Container 宿主上，用 5 个接口走完开机引导。
+-用法：python3 headless_onboarding.py <用户名> <密码>
+-"""
+-import json
+-import sys
+-import urllib.parse
+-import urllib.request
+-
+-BASE = "http://127.0.0.1:8123"  # 本机回环；浏览器侧访问地址是 homeassistant.local:8123
+-
+-
+-def call(method, path, data=None, token=None, form=False):
+-    headers = {}
+-    body = None
+-    if token:
+-        headers["Authorization"] = "Bearer " + token
+-    if data is not None:
+-        if form:  # /auth/token 用表单编码，其余用 JSON
+-            body = urllib.parse.urlencode(data).encode()
+-            headers["Content-Type"] = "application/x-www-form-urlencoded"
+-        else:
+-            body = json.dumps(data).encode()
+-            headers["Content-Type"] = "application/json"
+-    req = urllib.request.Request(BASE + path, method=method, headers=headers)
+-    try:
+-        with urllib.request.urlopen(req, body, timeout=10) as resp:
+-            raw = resp.read() or b"{}"
+-            return resp.status, json.loads(raw)
+-    except Exception as exc:
+-        return None, {"error": str(exc)}
+-
+-
+-username, password = sys.argv[1], sys.argv[2]
+-
+-# 0) 版本探测：接口未文档化，先看版本，兼容不了就退回浏览器引导
+-status, meta = call("GET", "/api/")
+-version = meta.get("version", "?")
+-print("[probe] HA version:", version)
+-if not version or int(version.split(".")[0]) < 2024:
+-    print("[fallback] 版本过低，请在浏览器完成初始化:", BASE)
+-    sys.exit(1)
+-
+-# 1) 创建 owner 用户 -> 一次性 auth_code（字段随版本变化，以实测为准）
+-status, created = call("POST", "/api/onboarding/users", {
+-    "client_id": f"{BASE}/",
+-    "name": "Administrator",
+-    "username": username,
+-    "password": password,
+-})
+-if not status or status >= 400:
+-    print("[fallback] 建号失败，转浏览器引导:", BASE, created)
+-    sys.exit(1)
+-auth_code = created["auth_code"]
+-
+-# 2) 用 auth_code 换长期令牌（表单提交）
+-_, tok = call("POST", "/auth/token",
+-              {"grant_type": "authorization_code",
+-               "code": auth_code,
+-               "client_id": f"{BASE}/"},
+-              form=True)
+-access_token = tok["access_token"]
+-
+-# 3) 依次标记核心配置、分析偏好、集成收尾
+-call("POST", "/api/onboarding/core_config", {}, access_token)
+-call("POST", "/api/onboarding/analytics", {"user_analytics": False}, access_token)
+-call("POST", "/api/onboarding/integration", {}, access_token)
+-
+-# 4) 校验：能读到 config 说明引导已走完
+-_, config = call("GET", "/api/config", token=access_token)
+-print("[ok] onboarding done. location:", config.get("location_name"))
+-```
+-
+-预期输出：
+-
+-```text
+-[probe] HA version: 2026.7.2
+-[ok] onboarding done. location: My Home
+-```
+-
+-两点说明：**第一**，`/api/onboarding/users` 的请求体（尤其 `client_id`）在不同版本可能有差异，脚本里的字段是便于理解的形态，上线前必须在目标版本上实测一遍；**第二**，脚本打印出的令牌只是登录态令牌，第 6 章会讲：Agent 真正使用的应该是为它单独创建的 **Long-Lived Access Token（LLAT）**，而不是复用这个登录令牌。
+-
+-> [!warning] 一个必须知道的时效性风险
+-> onboarding API 是未文档化的接口，社区实证于 HA 2024.11.3；它在 2026 stable（2026.7.x）上是否仍有效，至今仍是待实测项（深度收集 §7 #4）。所以无论 HAOS 还是 Container，都必须「先探测、失败回退浏览器引导」，不能写死。
+-
+-## 4.3 Add-on 一键安装：Agent 上线的关键一步
+-
+-HAOS 上 Agent 的交付形态是 Add-on（第 3 章已把 Agent 打包为自定义 Add-on），而不是 Container 里的 sidecar 容器。对非技术用户，这一步是一键的：
+-
+-```text
+-Add-on Store 添加自定义仓库
+-   → 仓库里出现 Agent add-on
+-      → 一键安装
+-         → 填 .env（DEEPSEEK_API_KEY / TZ）
+-            → Agent 上线
+-```
+-
+-在 HAOS 上，Add-on 由 Supervisor 托管，好处是用户不需要碰任何命令行：装完 add-on 只填一次 `.env`（DEEPSEEK_API_KEY / TZ），后续自动更新和快照备份都由 Supervisor 兜底。这也是「5 分钟承诺」能对完全非技术用户成立的原因之一：不只是「装好」，而是「以后不用管」。
+-
+-> [!note] Add-on 与 Container 的分工
+-> 主交付形态（HAOS）里，Agent 是 Add-on，随系统自动更新；次级交付形态（Container）里，Agent 是 compose 里的 sidecar 容器，靠 install.sh 维护。两者的 onboarding API 自动化逻辑完全一致（见 4.2）。
+-
+-## 4.4 次级场景：Container 的 onboarding 兜底（.storage 预置）
+-
+-Container 是本产品的次级交付形态（第 3 章 docker-compose）。4.2 的 onboarding API 序列在 Container 上同样适用；而当 API 失效（版本过低、字段变化）时，Container 比 HAOS 多一个更底层的兜底：直接在文件系统上预置 `.storage`——因为 `./config` 是宿主目录，可以「停 HA → 写配置 → 启动」，让 HA 认为引导已经完成。HAOS 上 Supervisor 托管文件系统，走这条路要绕 SSH / `ha` CLI，不自然，所以 HAOS 优先用 4.2 的 API 路径。
+-
+-需要预置的文件是 `auth`、`core.config`、`onboarding`、`person` 等，外加用 HA 同一套算法预生成的密码哈希（深度收集 §2）。以下是便于理解的最小结构：
+-
+-```json
+-// .storage/auth：预置 owner 用户 + 预生成密码哈希
+-{
+-  "version": 1,
+-  "key": "auth",
+-  "data": {
+-    "auth_providers": [
+-      { "type": "homeassistant", "id": null, "data": {} }
+-    ],
+-    "users": [
+-      {
+-        "id": "owner-id",
+-        "name": "Administrator",
+-        "is_owner": true,
+-        "is_active": true,
+-        "group_ids": ["group-admin"],
+-        "credentials": [
+-          {
+-            "auth_provider_type": "homeassistant",
+-            "auth_provider_id": null,
+-            "data": {
+-              "hash": "pbkdf2-sha512$100000$<salt>$<derived>"
+-            }
+-          }
+-        ]
+-      }
+-    ]
+-  }
+-}
+-```
+-
+-```json
+-// .storage/core.config：位置、单位制、时区
+-{
+-  "version": 1,
+-  "key": "core.config",
+-  "data": {
+-    "location_name": "My Home",
+-    "latitude": 31.2304,
+-    "longitude": 121.4737,
+-    "elevation": 4,
+-    "unit_system": { "length": "km", "mass": "kg", "temperature": "°C", "volume": "L" },
+-    "time_zone": "Asia/Shanghai",
+-    "currency": "CNY"
+-  }
+-}
+-```
+-
+-```json
+-// .storage/onboarding：把 5 步向导全部标记为 done
+-{
+-  "version": 1,
+-  "key": "onboarding",
+-  "data": {
+-    "done": ["user", "core_config", "analytics", "integration"],
+-    "integrations": []
+-  }
+-}
+-```
+-
+-```json
+-// .storage/person：可为空，但文件要存在
+-{
+-  "version": 1,
+-  "key": "person",
+-  "data": { "persons": [] }
+-}
+-```
+-
+-> [!warning] 别手写 schema
+-> `.storage` 是 HA 的内部状态文件，schema 随版本演进，手写极易出错。工程上正确的做法是：**先在一台干净的 HA 上手动跑完一次引导，把生成的 `.storage` 导出为标准模板**，再按模板替换用户名、密码哈希、位置等字段。这样拿到的 schema 必然与目标版本一致，而不是靠猜。
+-
+-密码哈希必须用 HA 自己的密码哈希算法（PBKDF2-SHA512）预生成，rounds / salt 策略随版本可能变化，直接用标准模板里已有的哈希格式改内容，比从零生成更稳。
+-
+-## 4.5 config_flow 无头与人工环节分类
+-
+-onboarding 只是让 HA「能登录」。真正的接入难关在集成层（config_flow）——第 5 章会逐个品牌展开，这里先建立判断框架。按「能不能脚本化」把集成分成两类：
+-
+-| 类别 | 判断标准 | 典型集成 | 能否无头完成 |
+-|------|---------|---------|-------------|
+-| token 类 | 配置项只有 IP / token / key，无账号体系 | 米家 LAN、美的 `midea_ac_lan`、海尔 `hon-revived` | 可：停 HA → 写 `.storage/core.config_entries` → 启动 |
+-| OAuth 类 | 需要品牌账号授权，含扫码 / CAPTCHA | 官方米家 `xiaomi_home`、涂鸦 `tuya` 云 | 必须人工授权 |
+-
+-token 类的 config entry 本质上就是一段「设备地址 + 密钥」的数据。对这类集成，可以停掉 HA，往 `.storage/core.config_entries` 里写一条记录（字段含 `domain`、`title`、`data`、`options`、`source`、`entry_id` 等），再启动 HA，它就会像正常添加一样加载（深度收集 §2）。
+-
+-OAuth 类为什么必须人工？因为它的凭据不是「一段静态密钥」，而是走完品牌侧授权流程才签发的 **refresh_token + access_token**，授权过程中还有扫码、验证码（CAPTCHA）这类人类动作。脚本既拿不到品牌侧授权页面的验证，也绕不开验证码，所以这一类只能交给用户，产品层能做的是把步骤引导到最简。
+-
+-## 4.6 产品 UX 三阶段设计与 5 分钟承诺边界
+-
+-把上面的技术手段翻译成产品体验，就是三个递进的阶段（深度收集 §2）：
+-
+-```text
+-插盒子开机（HAOS 启动）
+-   → A 后台初始化（无可感知人工，5 分钟内）
+-      → B Agent 后台生成 admin 凭据 + 引导页
+-         → C 品牌接入卡片（纯后台 / 半后台 / 必须人工）
+-```
+-
+-| 阶段 | 内容 | 人工量 |
+-|------|------|--------|
+-| A 后台初始化 | 开机引导 API 自动化 + Add-on 一键装 Agent，全程后台 | 无可感知人工 |
+-| B 凭据引导页 | Agent 在后台生成 admin 随机强密码，渲染「访问地址 + 账号 + 密码」到引导页 | 用户只读不填 |
+-| C 品牌接入卡片 | 按品牌分三档，把第 5 章的接入动作做成卡片 | 分档：纯后台 / 半后台 / 必须人工 |
+-
+-阶段 C 的三档划分，直接决定产品承诺怎么写：
+-
+-- **纯后台**：token 类集成，install 阶段直接写 `.storage/core.config_entries`，用户无感知；
+-- **半后台**：需要用户少量输入（如涂鸦扫码、美的取 token），但通过向导卡片引导，不暴露原始技术细节；
+-- **必须人工**：OAuth 品牌登录（官方米家、涂鸦云），跳转品牌页面人工授权，这一档**不进 5 分钟承诺**，只承诺「向导指到哪、用户点到哪」。
+-
+-> [!note] 5 分钟承诺的最终边界
+-> 承诺 = HAOS 开机引导（可 API 自动化）+ Add-on 一键装 Agent + 阶段 C 的「纯后台」档全部自动；「半后台」档承诺被引导完成而不是无人值守；「必须人工」档（OAuth 登录）不在 5 分钟内，属于第 5 章要重点规划人力的部分。上线前必须先实测 onboarding API 在 2026.7.x 的有效性（深度收集 §7 #4），否则引导自动化一旦失效，阶段 A 就退化成让用户开浏览器——5 分钟承诺要据此重新表述。HAOS 的自动更新 + 快照备份负责的是「承诺之后长期不用管」，不改变承诺本身的范围。
+-
+-## 本章小结
+-
+-- HAOS 首次启动的浏览器引导（建账号 / 位置 / 分析）= 5 个后台动作，可以用 onboarding API 整段脚本化；HAOS 与 Container 通用，接口未文档化，必须版本探测 + 失败回退浏览器引导。
+-- HAOS 是主交付形态：开机引导（可 API 自动化）→ Add-on Store 一键装 Agent → 填 `.env` → 配品牌；自动更新 + 快照保证后续稳定。
+-- Container 是次级场景：4.2 的 onboarding API 同样适用，另有一个更底层的 `.storage` 预置兜底（auth / core.config / onboarding / person + PBKDF2 密码哈希），schema 用标准模板，不要手写。
+-- config_flow 按「能否无头」分两类：token 类（米家 LAN / 美的 / 海尔）可写 `.storage/core.config_entries` 自动化；OAuth 类（官方米家 / 涂鸦）必须人工授权。
+-- 产品 UX 三阶段 = A 后台初始化（引导 + Add-on）→ B 凭据引导页 → C 品牌接入卡片（纯后台 / 半后台 / 必须人工）；5 分钟承诺只覆盖「纯后台」档，OAuth 类授权不在承诺内。
+-
+----
+-
+-下一章进入全笔记的核心章节：跨品牌接入矩阵。第 4 章阶段 C 的「品牌接入卡片」会变成一张可照着操作的品牌地图——米家、涂鸦、美的、格力、海尔各自怎么接、人工环节在哪一步、时效性风险有多高。
+-
+----
+-
+-> [[03_一键部署install脚本与docker编排|⬅ 第三章]] · [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|返回索引]] · [[05_跨品牌接入矩阵|第五章 ➡]]
++[自动化触发器](https://www.home-assistant.io/docs/automation/trigger/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/05_跨品牌接入矩阵.md
++++ merge_draft.md
+@@ -1,222 +1,17 @@
+ ---
+-title: "第五章 跨品牌接入矩阵：米家、涂鸦、美的、格力、海尔怎么接进同一套系统"
+-type: chapter
+-chapter: 5
+-tags:
+-  - Home-Assistant
+-  - 跨品牌接入
+-  - xiaomi_home
+-  - localtuya
+-  - midea_ac_lan
+-  - Matter
+-created: 2026-08-05
+-updated: 2026-08-05
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "接入、引导与场景"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第五章 跨品牌接入矩阵
++# 接入、引导与场景
+ 
+-> 笔记类型：实战构建指南（practice）｜学习深度：精通
+-> 素材来源：`02_deep_research.md` §3（整节）、§6（#4、#6）、§7（#2、#3、#5、#6）
+-> 前置关联：[[Home Assistant 三种部署方式对比与选型.md]]
++1. 走浏览器首次引导（onboarding），逐品牌核对具体型号、区域、网关、官方集成，是否依赖云、是否需人工登录。旧矩阵里的米家、涂鸦、美的、格力、海尔、华为只是调研起点，不承诺所有设备可用。
++2. 从一只灯或插座开始。在 UI 记录成功的实体 ID，确认 HA 操作是否到达真实设备，再做一条自动化：门打开 → 仅天黑时 → 开指定走廊灯。**触发器**是启动条件（门打开），**条件**是再判断一次（天黑），**动作**才控制设备。
++3. 第二个房间重复同样流程时再做 Blueprint（带输入的可复用自动化模板），让操作者选门磁和灯；packages 则适合按场景把多个 YAML 配置放在一起管理。
++4. 断网检查本地设备与云设备的差别，测试手动覆盖、断电恢复和状态回报。私有引导接口可能随版本变更，不作为教程承诺或生产依赖。
+ 
+-> [!summary] 本章回答三个问题
+-> 1. 市面主流品牌（米家 / 涂鸦 / 美的 / 格力 / 海尔）能不能接进同一套 HA，各自怎么接？
+-> 2. 哪些品牌现在能放心承诺、哪些带有「时效性风险」必须在交付前说清楚？
+-> 3. MVP 阶段应该把哪些组件打进镜像、首次接入要留哪些人工环节？
+-
+-上一章解决了「系统跑起来」，这一章解决「设备进得来」。这套系统的核心卖点是「跨品牌统一」——不是只服务米家用户，而是市面主流品牌都能收敛进同一个 Home Assistant。但每个品牌的接入方式、人工成本、失效风险完全不同：有的全本地、一次配好永久可用；有的要扫码授权、密钥还会过期；有的干脆没有可靠路径。本章先给你一张接入矩阵总表，再逐个品牌展开「怎么接、哪些环节要人工、会踩什么时效性的坑」，最后落到 MVP 预置清单和首次接入的人工步骤——这正是第 4 章「品牌接入卡片」产品设计的落地依据。
+-
+-## 5.1 接入矩阵总览
+-
+-先看全貌。下表是跨品牌接入的完整矩阵，横跨 7 种路径：米家、涂鸦、美的、格力、海尔、华为，以及最后的通用标准兜底深度收集 §3：
+-
+-| 品牌  | 集成                                 | 接入方式                                            | 人工环节             | 时效性风险                                                               |
+-| --- | ---------------------------------- | ----------------------------------------------- | ---------------- | ------------------------------------------------------------------- |
+-| 米家  | `xiaomi_home`（小米官方，22k⭐，非 core）    | OAuth 2.0 网页登录（2025 起含 CAPTCHA）→ 选家庭/设备         | 小米账号登录           | vacuum `battery_level` 弃用告警截至 v0.4.7 未修复（HA 2026.8 移除）；LAN 控制需中枢网关  |
+-| 涂鸦  | 官方 `tuya`（云）+ `localtuya`（本地 fork） | 云：App 扫码 + User Code；本地：设备 IP + ID + local_key  | 扫码 / 取 key       | 涂鸦 IoT 后台密钥限时；门锁/摄像头不再提供 localKey；中国区 `openapi.tuyacn.com` 需 IP 白名单 |
+-| 美的  | `midea_ac_lan`（30+ 品类，全本地）         | V1/V2 自动发现；V3 需云端一次取 token(128hex) + key(64hex) | V3 首次美的账号取 token | **V1 Token API 已关，NetHome Plus 陆续关闭**；新设备可能无法取 token，老 token 必须备份   |
+-| 格力  | 内置 `gree`（全本地轮询）                   | 自动发现 LAN                                        | 设备需先经格力+ App 配网  | 低；内置缺 `hvac_action`，增强走社区版                                          |
+-| 海尔  | `hon-revived`（hOn 云 fork）          | hOn 账号登录（邮箱密码）                                  | hOn 账号           | 云 API 易变，「易碎」，作高级项                                                  |
+-| 华为  | 无可靠路径                              | —                                               | —                | 生态封闭；只给指引（Matter / 反向控制）                                            |
+-| 兜底  | Matter / MQTT / Zigbee             | 需 sidecar 容器（Zigbee/Thread 还需 USB 协调器）          | 硬件               | 不适合纯云 MVP 默认                                                        |
+-
+-这张表怎么读？先看两列：「人工环节」决定产品向导要留多少步人工，「时效性风险」决定你能不能对客户做出长期承诺。米家、美的、涂鸦是保有量最大的三个入口，但恰好也是时效性风险最高的三个——这就是「跨品牌统一」看起来美好、落地要逐个排雷的原因。
+-
+-## 5.2 米家：xiaomi_home（官方，22k⭐）
+-
+-米家接入走小米官方维护的 `xiaomi_home` 集成，GitHub 约 22k star，但注意它**不是 HA core 内置**，需要作为 custom_component 预置。这也是本项目与桌面报告的一处重要修正：报告原方案预置的是第三方 `xiaomi_gateway3`，实际应采用官方 `xiaomi_home`深度收集 §6 #4。
+-
+-### 接入流程要点
+-
+-- **授权方式**：OAuth 2.0 网页登录。用户用小米账号登录、授权，然后选择要接入的家庭和设备。
+-- **2025 起的坑**：登录流程加入 CAPTCHA（图形验证码），这一步**无法自动化**，必须由用户本人完成——这是米家接入里不可压缩的人工环节。
+-- **选家庭/设备**：登录后勾选家庭和具体设备，HA 才会把实体同步进来。
+-
+-### 时效性风险
+-
+-- **vacuum `battery_level` 弃用告警**：截至 v0.4.7，扫地机的 `battery_level` 属性弃用告警尚未修复，而 HA 官方计划在 2026.8 移除该属性。这意味着如果你锁定 v0.4.7，就要留意它和 HA Core 2026.8 之后的兼容性；这也被列进第 8 章的待实测事项（`xiaomi_home` 是否已有 v0.4.8+ 修复，决定 HA Core 版本锁定策略）深度收集 §7 #2。
+-- **LAN 控制依赖中枢网关**：米家设备走本地局域网控制需要中枢网关（米家中枢网关），没有中枢网关卡点的设备只能走云端，控制链路更慢也更容易受网络影响。
+-
+-> [!warning] 版本锁定 vs 官方修复
+-> `xiaomi_home` 无 HACS 自动更新，预置进镜像后只能锁定在某个 tag（本项目锁 v0.4.7）。如果官方在 v0.4.8 修复了 `battery_level` 告警，需要手动升级镜像里的组件——这正是第 7 章「版本锁定防漂移」要解决的工程问题。
+-
+-## 5.3 涂鸦：官方 tuya（云） vs localtuya（本地）
+-
+-涂鸦有两套接入路径，对应完全不同的授权模型和风险画像，交付时要帮用户选对。
+-
+-### 云（官方 tuya，随 HA Core 内置）
+-
+-- **接入方式**：App 扫码 + User Code。用户在涂鸦/智慧生活 App 里扫码授权，把云账号接入 HA，设备经涂鸦云端同步过来。
+-- **优点**：零本地配置，所有云端设备一步到位。
+-- **风险**：数据走云；涂鸦 IoT 后台的**密钥是限时的**，密钥过期需要重新授权。
+-
+-### 本地（localtuya，custom_component）
+-
+-- **接入方式**：每个设备填 **IP + device_id + local_key**。`local_key` 可从涂鸦 IoT 后台或社区工具（如 tinytuya）提取。
+-- **优点**：设备控制走局域网，速度快、断网可用。
+-- **风险**：
+-  - **门锁 / 摄像头不再提供 localKey**——这类设备从源头就断了本地接入的可能，只能走云或放弃；
+-  - **中国区后端**：`openapi.tuyacn.com` 需要 **IP 白名单**，首次配置要在涂鸦 IoT 后台把自己公网 IP 加白，否则取 key 失败。
+-
+-> [!tip] 云还是本地？
+-> 简单规则：设备本身支持本地取 key、又在同一局域网，优先 `localtuya`（更快更稳）；没有 localKey 能力的设备（门锁/摄像头）或用户接受云端链路，用官方 `tuya` 云。两者可以共存，同一个 HA 里同时接云和本地并不冲突。
+-
+-## 5.4 美的：midea_ac_lan（30+ 品类，全本地）
+-
+-美的接入用社区维护的 `midea_ac_lan`（wuwentao/midea_ac_lan），覆盖 30+ 品类，**全本地通信**——这是它最大的卖点：不依赖云、响应快。但它的认证分三代，时效性风险是五个品牌里最需要预警的。
+-
+-### V1 / V2：自动发现
+-
+-老一代美的设备走 V1/V2 协议，集成在局域网自动发现，基本零配置。这一类最省心，但设备在逐年变少。
+-
+-### V3：云端一次取 token + key
+-
+-新一代美的设备走 V3，需要**云端一次性获取**两组密钥：`token`（128 位 hex）+ `key`（64 位 hex）。获取动作需要用户用美的账号完成，取到后写进本地配置，之后就是纯本地控制。
+-
+-### 时效性风险（重点）
+-
+-- **V1 Token API 已关闭**：美的关掉了旧版取 token 的接口，走 V1 的老设备如果当初没留下 token，现在可能已经无法重新获取。
+-- **NetHome Plus 陆续关闭**：美的的 NetHome Plus 云服务正在逐步下线，V3 新设备取 token 依赖它，中国区新设备 2026 年还能不能取到 token 是**未验证事项**深度收集 §7 #3。
+-- **老 token 必须备份**：因为接口在关、云在退，一旦取到过 token/key，务必在交付时随 `entity_map.yaml` 一起备份到客户配置目录，否则日后换机、重装可能再也拿不回来。
+-
+-> [!warning] 美的接入承诺要保守
+-> 对美的用户，MVP 阶段承诺「尽量接、取 token 失败给回退方案」比承诺「必接」更稳。取 token 失败时产品向导要回退到抓包教程（社区常见做法），而不是卡死。
+-
+-## 5.5 格力与海尔：内置 gree 与 hon-revived
+-
+-这两个品牌风险相对温和，一个全本地、一个走云，但都各有取舍。
+-
+-### 格力：内置 gree（全本地轮询）
+-
+-- **接入方式**：HA 内置 `gree` 集成，局域网自动发现，无需额外预置组件。
+-- **人工环节**：设备必须**先用格力+ App 完成配网**，之后 HA 才能在局域网发现它。
+-- **取舍**：内置集成缺 `hvac_action`（制热/制冷动作状态），对只看温度/开关的场景够用；想要完整状态，要换社区增强版。时效性风险低。
+-
+-### 海尔：hon-revived（hOn 云 fork）
+-
+-- **接入方式**：`hon-revived` 是 hOn 云的社区 fork，用户用 **hOn 账号（邮箱密码）登录**。
+-- **定位**：云 API 易变，社区把这类集成称为「易碎」——hOn 官方改接口，fork 就要跟着改，随时可能失效。
+-- **决策**：本项目把它列为**高级项**，不作为 MVP 主推；预置组件但交付时明确「可用性随上游 hOn 云变动」。
+-
+-## 5.6 华为与兜底方案
+-
+-### 华为：无可靠路径，只给指引
+-
+-华为智能家居生态封闭，当前**没有可靠的 HA 接入路径**——这是报告 6 处过时修正之一（报告原称华为可接入，实际不可）深度收集 §6 #6。因此：
+-
+-- **不预置组件**，在文档里给指引而非承诺；
+-- 指引方向：支持 **Matter** 的华为设备走 Matter 标准协议接入；或走**反向控制**（由 HA 侧/第三方平台反过来被华为生态控制），两者都取决于具体设备和网关，逐台评估，无法作为默认交付项。
+-
+-### 兜底：Matter / MQTT / Zigbee
+-
+-如果某个设备任何品牌集成都接不进，最后还有三条通用标准兜底：
+-
+-| 标准 | 形态 | 附加硬件 | 说明 |
+-|------|------|----------|------|
+-| Matter | 标准协议 | 无需额外（需支持 Matter 的设备/桥） | 跨品牌互操作新标准，华为/SwitchBot 等新设备常用 |
+-| MQTT | 消息协议 | 无需额外 | 适合 DIY / 已暴露 MQTT 的设备 |
+-| Zigbee | 无线协议 | **USB 协调器** | 需要 sidecar 容器 + USB 协调器（`--privileged`） |
+-| Thread | 无线协议 | USB 协调器 | 同 Zigbee，通常伴随 Matter over Thread |
+-
+-> [!note] 为什么兜底方案不适合纯云 MVP 默认
+-> Matter / MQTT / Zigbee 三类都要求额外的 sidecar 容器（Zigbee/Thread 还要 USB 协调器），属于**硬件与网络双投入**，超出「一条命令 + 纯云」的 MVP 承诺范围。它们是扩展选项，不是默认项——先通过品牌集成覆盖绝大多数用户，少数接不进的设备再走兜底。
+-
+-## 5.7 MVP 预置清单与首次人工步骤
+-
+-### 无 HACS 预置顺序
+-
+-本项目承诺「不依赖 HACS」，所有组件在**构建镜像时预置进 `config/custom_components/`**。目录布局遵循 HA 的 custom_component 规范（`__init__.py` + `manifest.json` + `config_flow.py`）深度收集 §5：
+-
+-```text
+-config/custom_components/
+-├── xiaomi_home/        # 米家官方，锁 tag v0.4.7（非 core，需预置）
+-│   ├── __init__.py
+-│   ├── manifest.json
+-│   └── config_flow.py
+-├── localtuya/          # 涂鸦本地（xZetsubou/hass-localtuya）
+-├── midea_ac_lan/       # 美的（wuwentao/midea_ac_lan）
+-└── hon/                # 海尔（mmalolepszy/hon-revived），高级/易碎
+-```
+-
+-其中 **`tuya`（云）和 `gree`（格力）是 HA Core 内置**，随官方镜像直接可用，不需要预置。华为**不预置任何组件**，只放文档指引。预置顺序本身就是一个决策：先保保有量最大的米家、涂鸦，再补美的、格力，海尔作高级项，华为只给指引。
+-
+-各品牌接入参数，汇总成「参数卡」方便你在 configuration.yaml 或配置流里对照（具体键名以各集成当前版本的 config_flow 为准）：
+-
+-```yaml
+-# configuration.yaml 接入骨架（示例）
+-# 注意：主要品牌走 UI config_flow，以下仅为直写式参数示例，
+-# 具体键名与 protocol_version 以对应集成文档/当前版本为准。
+-
+-# 涂鸦本地（localtuya）—— 每设备一段：IP + device_id + local_key
+-localtuya:
+-  devices:
+-    - host: 192.168.1.50
+-      device_id: "<涂鸦后台/tinytuya 提取的 device id>"
+-      local_key: "<涂鸦后台/tinytuya 提取的 key>"
+-
+-# 美的（midea_ac_lan）—— V1/V2 自动发现可省配置；V3 需 token + key
+-midea_ac_lan:
+-  - host: 192.168.1.60
+-    token: "<128 位 hex>"
+-    key: "<64 位 hex>"
+-
+-# 米家 xiaomi_home / 格力 gree / 海尔 hon：走 UI 登录，无需 YAML 直写
+-# - 米家：OAuth 网页登录（含 CAPTCHA，必须人工）
+-# - 格力：自动发现（需先经格力+ App 配网）
+-# - 海尔：hOn 邮箱密码登录
+-```
+-
+-### 产品向导要覆盖的首次人工步骤
+-
+-结合第 4 章的「纯后台 / 半后台 / 必须人工」三档分类深度收集 §2，各品牌首次接入的人工环节清单如下，产品向导（阶段 C 的品牌接入卡片）要逐项覆盖：
+-
+-| 品牌 | 人工环节 | 工具/途径 | 档位 |
+-|------|----------|-----------|------|
+-| 米家 | 小米账号 OAuth 登录（含 CAPTCHA） | 浏览器网页登录 | 必须人工 |
+-| 涂鸦-云 | App 扫码 + User Code | 涂鸦/智慧生活 App | 必须人工 |
+-| 涂鸦-本地 | 取 device_id + local_key | tinytuya 或 iot.tuya.com（中国区需先加 IP 白名单） | 半后台 |
+-| 美的 | V3 首次取 token（128hex）+ key（64hex） | 美的账号 + 取 token 工具（失败回退抓包教程） | 半后台 |
+-| 格力 | 先用格力+ App 给设备配网 | 格力+ App | 人工（一次性，之后自动发现） |
+-| 海尔 | hOn 邮箱密码登录 | hOn App/网页 | 半后台 |
+-| 华为 | — | 文档指引（Matter / 反向控制，逐台评估） | 不承诺 |
+-
+-> [!tip] 人工环节与「5 分钟承诺」的边界
+-> 第 4 章说得很清楚：**token 类**集成（米家 LAN / 美的 / 海尔）理论上可写 `.storage/core.config_entries` 实现纯后台，但 **OAuth 类（官方米家 / 涂鸦扫码）必须人工授权**。所以「5 分钟承诺」要定义在「系统启动 + 引导到品牌接入卡片」，而不是「全部设备接完」——把必须人工的扫码/登录留给用户自己完成，是诚实且可实现的边界。
+-
+-## 本章小结
+-
+-- 接入矩阵 = 米家（`xiaomi_home` OAuth）、涂鸦（云 `tuya` + 本地 `localtuya`）、美的（`midea_ac_lan` 全本地）、格力（内置 `gree` 本地）、海尔（`hon-revived` 云）、华为（无可靠路径只给指引）、兜底（Matter / MQTT / Zigbee）。
+-- 时效性风险最高的是三个保有量最大的入口：米家 `battery_level` 告警未修复且 LAN 需中枢网关；美的 V1 Token API 已关、NetHome Plus 关闭中、老 token 必须备份；涂鸦密钥限时、门锁/摄像头不再给 localKey、中国区需 IP 白名单。
+-- 本地优先原则：能走本地（localtuya / midea_ac_lan / gree）就走本地，速度与断网可用性都更好；云端（tuya / hon）作为无本地能力设备的补充。
+-- MVP 预置顺序（无 HACS）：`xiaomi_home`（锁 v0.4.7）→ 内置 `tuya` + `localtuya` → `midea_ac_lan` → 内置 `gree` → `hon`（高级/易碎）；华为不预置。
+-- 首次人工步骤集中在 OAuth/扫码/取 key 三件事上，产品向导要按「纯后台 / 半后台 / 必须人工」三档分别设计，这正是「5 分钟承诺」的诚实边界。
+-
+----
+-
+-下一章接入「大脑」：设备都进系统了，怎么用自然语言控制它们？你会基于 FastAPI + DeepSeek Function Calling 实现一个智能体，并避开 DeepSeek V4 的已知坑（tool_choice 必须用 auto、thinking 要关闭）。
+-
+----
+-
+-> [[04_无头onboarding自动化|⬅ 第四章]] · [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|返回索引]] · [[06_AI智能体FastAPI与DeepSeek|第六章 ➡]]
++[自动化触发器](https://www.home-assistant.io/docs/automation/trigger/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/07_场景模板与自动化.md
++++ merge_draft.md
+@@ -1,333 +1,17 @@
+ ---
+-title: "第七章 场景模板与自动化：packages 与 Blueprint"
+-type: chapter
+-chapter: 7
+-tags:
+-  - Home-Assistant
+-  - 自动化
+-  - packages
+-  - Blueprint
+-created: 2026-08-05
+-updated: 2026-08-05
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "接入、引导与场景"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第七章 场景模板与自动化：packages 与 Blueprint
++# 接入、引导与场景
+ 
+-> 笔记类型：实战构建指南（practice）｜学习深度：精通
+-> 素材来源：`02_deep_research.md` §5、§6（时效性修正 #5）
+-> 前置关联：第 5 章（MVP 预置清单）、第 6 章（entity_map.yaml）
++1. 走浏览器首次引导（onboarding），逐品牌核对具体型号、区域、网关、官方集成，是否依赖云、是否需人工登录。旧矩阵里的米家、涂鸦、美的、格力、海尔、华为只是调研起点，不承诺所有设备可用。
++2. 从一只灯或插座开始。在 UI 记录成功的实体 ID，确认 HA 操作是否到达真实设备，再做一条自动化：门打开 → 仅天黑时 → 开指定走廊灯。**触发器**是启动条件（门打开），**条件**是再判断一次（天黑），**动作**才控制设备。
++3. 第二个房间重复同样流程时再做 Blueprint（带输入的可复用自动化模板），让操作者选门磁和灯；packages 则适合按场景把多个 YAML 配置放在一起管理。
++4. 断网检查本地设备与云设备的差别，测试手动覆盖、断电恢复和状态回报。私有引导接口可能随版本变更，不作为教程承诺或生产依赖。
+ 
+-> [!summary] 本章回答三个问题
+-> 1. 预置的 custom_components 怎么组织、怎么锁版本、哪些东西绝不能进仓库？
+-> 2. 回家 / 离家 / 睡眠这类场景，怎么用 packages 模板化成一个可复制的 YAML 结构？
+-> 3. HA 的 YAML 没有变量，多客户复制怎么办？改了配置到底重载还是重启？
+-
+-第 6 章的 AI 智能体解决了「一句话控制设备」，但真实家庭里最高频的动作不是对话，而是例行场景：进门开灯、离家全关、睡前切夜灯。这些场景不该每次都让用户开口说一遍，而应该在触发条件满足时自动执行。本章进入核心平台层的自动化引擎，解决「场景怎么模板化、怎么复制到多个客户」的 YAML 工程问题——这是把单机系统变成可交付产品的最后一层能力。
+-
+-## 7.1 custom_components 预置布局与版本锁定
+-
+-先看「打进镜像的组件」长什么样。第 5 章给出的 MVP 预置清单（xiaomi_home / localtuya / midea_ac_lan / gree / hon）在镜像里就是一个标准目录布局深度收集 §5：
+-
+-```text
+-config/
+-└── custom_components/
+-    ├── xiaomi_home/        # MVP #1：米家官方集成（锁 tag v0.4.7）
+-    │   ├── __init__.py     # 组件入口，setup 逻辑
+-    │   ├── manifest.json   # 元信息：domain / name / version
+-    │   ├── config_flow.py  # 界面配置向导
+-    │   └── ...
+-    ├── localtuya/          # MVP #2：涂鸦本地
+-    ├── midea_ac_lan/       # MVP #3：美的全本地
+-    └── hon/                # MVP #5：海尔（高级/易碎）
+-```
+-
+-每个组件的核心是 `manifest.json`。它以 `domain` 唯一标识组件，`version` 是版本锚点（以下为示意，真实 manifest 字段更多）：
+-
+-```json
+-{
+-  "domain": "xiaomi_home",
+-  "name": "Xiaomi Home",
+-  "version": "0.4.7",
+-  "config_flow": true,
+-  "codeowners": ["@XiaoMi"]
+-}
+-```
+-
+-为什么版本锁定这么重要？**没有 HACS = 没有自动更新**。组件更新只能靠重建预建镜像、或通过 Samba / SSH Add-on 手动替换目录（Container 次级渠道则靠 install.sh 重拉配置）。第 5 章提到 xiaomi_home 的 `battery_level` 弃用告警截至 v0.4.7 未修复（HA 2026.8 移除），如果镜像里混进一个更新的版本，告警可能变成错误。工程上守住两条纪律：
+-
+-1. **manifest `version` 对齐发布 tag**：镜像构建时按 tag 检出（如 `v0.4.7`），manifest 里的 version 必须与 tag 一致；
+-2. **CI 校验防漂移**：写一个检查脚本，比较检出 tag 与 manifest version，不一致直接让构建失败。
+-
+-> [!warning] 绝不提交客户凭据
+-> custom_components 目录、packages、脚本里只放代码和模板。设备 token、网关 key、`local_key`、客户凭据一律不能进仓库——`.env` 与真实的 `entity_map.yaml` 必须进 `.gitignore`。镜像打包时也要确认没有把客户 A 的 token 打进准备给客户 B 的镜像。
+-
+-## 7.2 packages 场景模式
+-
+-### 加载方式：!include_dir_named
+-
+-场景配置按「一个场景一个文件」组织。在 `configuration.yaml` 里声明 packages 目录：
+-
+-```yaml
+-homeassistant:
+-  packages: !include_dir_named packages
+-```
+-
+-`!include_dir_named` 会把 `config/packages/` 下的每个文件按**文件名（去扩展名）**作为 key 加载。这个 key 必须是合法 domain（小写字母 / 数字 / 下划线，不能有连字符、空格或中文）——否则该 package 会被静默跳过，只在日志里留一条 warning，非常容易踩。
+-
+-> [!note] 文件 key = package 名
+-> `packages/home.yaml` → key 为 `home`。`home`、`away`、`sleep` 都是合法 domain。别命名成 `home-scene.yaml`（连字符非法）或 `回家.yaml`（中文非法）。
+-
+-### 场景三件套：input_boolean + script + automation
+-
+-每个场景由三件套组成，各司其职：
+-
+-| 组件 | 角色 | 为什么需要 |
+-|------|------|-----------|
+-| `input_boolean` | 模式开关 | 持久记录当前模式，供其他自动化做条件判断，也能在 UI / 语音 / Agent 里手动切换 |
+-| `script` | 动作序列 | 可复用的动作清单，automation、UI、Agent 都能调，避免动作散落各处 |
+-| `automation` | 触发 | 监听触发条件（开门 / 人离开 / 按钮），满足时调用对应 script |
+-
+-一个完整的回家场景 `packages/home.yaml`：
+-
+-```yaml
+-# packages/home.yaml —— 文件 key = "home"
+-input_boolean:
+-  home_mode:
+-    name: 在家模式
+-    icon: mdi:home-heart
+-
+-script:
+-  scene_home:
+-    alias: 回家场景
+-    mode: single
+-    sequence:
+-      - service: light.turn_on
+-        target:
+-          entity_id: light.living_room_ceiling
+-        data:
+-          brightness: 255
+-          color_temp: 400
+-      - service: climate.set_temperature
+-        target:
+-          entity_id: climate.living_room_ac
+-        data:
+-          temperature: 26
+-      - service: input_boolean.turn_on
+-        target:
+-          entity_id: input_boolean.home_mode   # 最后置位，标记已进入「在家」模式
+-
+-automation:
+-  - alias: 回家触发（开门）
+-    mode: single
+-    trigger:
+-      - platform: state
+-        entity_id: binary_sensor.front_door
+-        to: "on"
+-        for:
+-          seconds: 2                            # 防抖：避免门一碰就触发
+-    condition:
+-      - condition: state
+-        entity_id: input_boolean.home_mode
+-        state: "off"                            # 已「在家」就不再重复执行
+-    action:
+-      - service: script.scene_home
+-```
+-
+-关键设计点：
+-
+-- **`input_boolean` 放在 sequence 最后置位**：先执行完动作、再翻转模式标记。配合 condition 判断「当前不在目标模式」，保证场景只执行一次；
+-- **`mode: single`**：防止脚本 / 自动化在运行中被重复触发叠加；
+-- **condition 用模式开关而非直接判断**：即使触发条件多次满足，模式已置位就不会重复执行，这是场景幂等性的核心。
+-
+-离家与睡眠是同一套模式，只换触发与动作。离家 `packages/away.yaml` 以「人离开 home 区域」为触发、关灯 / 关空调 / 关插座为动作，最后置位 `input_boolean.away_mode`：
+-
+-```yaml
+-# packages/away.yaml
+-input_boolean:
+-  away_mode:
+-    name: 离家模式
+-    icon: mdi:shield-home
+-
+-script:
+-  scene_away:
+-    alias: 离家场景
+-    mode: single
+-    sequence:
+-      - service: light.turn_off
+-        target:
+-          entity_id: light.living_room_ceiling
+-        data:
+-          transition: 2                        # 2 秒渐暗，不突兀
+-      - service: climate.set_hvac_mode
+-        target:
+-          entity_id: climate.living_room_ac
+-        data:
+-          hvac_mode: "off"
+-      - service: input_boolean.turn_on
+-        target:
+-          entity_id: input_boolean.away_mode
+-
+-automation:
+-  - alias: 离家触发（人离开）
+-    mode: single
+-    trigger:
+-      - platform: state
+-        entity_id: person.owner
+-        to: "not_home"                         # 离开 home 区域后 person 状态为 not_home
+-    action:
+-      - service: script.scene_away
+-```
+-
+-睡眠 `packages/sleep.yaml` 同理，差异在动作语义——关客厅灯、夜灯调到微亮、卧室空调 25℃、以床头按钮触发。三个模式开关合在一起还能做交叉条件，比如「睡眠模式下，夜间自动化只开夜灯不开客厅灯」。
+-
+-### 改动后：重载还是重启
+-
+-改 YAML 和改组件代码，生效方式完全不同：
+-
+-| 改了什么 | 生效方式 | 命令 / 入口 |
+-|----------|----------|-------------|
+-| 单个 automation / script | 重载 | `automation.reload` / `script.reload`（UI：开发者工具 → YAML） |
+-| packages / configuration.yaml | 重载核心配置 | `homeassistant.reload_core_config` |
+-| custom_components 的 Python 代码或 manifest | 必须完整重启 | `ha core restart`（HAOS）/ `docker compose restart homeassistant`（Container）/ REST `POST /api/services/homeassistant/restart`（通用） |
+-
+-> [!warning] 组件改动重载不生效
+-> custom_components 在 HA 启动时加载进进程，改了 `__init__.py` 只重载 YAML 不会生效，必须完整重启。HAOS 部署用 `ha core restart`（SSH / Advanced SSH & Web Terminal Add-on）；Container 部署没有 `ha` CLI，走 `docker compose restart homeassistant`；两者都可用 REST `POST /api/services/homeassistant/restart`。
+-
+-## 7.3 Blueprint 使用与限制
+-
+-Blueprint 是「自动化模板」：把一段可复用的自动化抽成模板，声明输入项（input），使用时只需填输入。文件放在 `config/blueprints/automation/<author>/<file>.yaml`深度收集 §5。
+-
+-一个最小「开门亮灯」Blueprint：
+-
+-```yaml
+-# config/blueprints/automation/myco/door_light.yaml
+-blueprint:
+-  name: 开门亮灯
+-  domain: automation
+-  input:
+-    trigger_entity:
+-      name: 触发传感器
+-      selector:
+-        entity:
+-          domain: binary_sensor
+-    target_light:
+-      name: 目标灯
+-      selector:
+-        entity:
+-          domain: light
+-    brightness:
+-      name: 亮度（0-255）
+-      default: 255
+-      selector:
+-        number:
+-          min: 1
+-          max: 255
+-
+-trigger:
+-  - platform: state
+-    entity_id: !input trigger_entity
+-    to: "on"
+-
+-action:
+-  - service: light.turn_on
+-    target:
+-      entity_id: !input target_light
+-    data:
+-      brightness: !input brightness
+-
+-mode: single
+-```
+-
+-实例化：在 automation（或 packages 里的 automation 段）用 `use_blueprint` 引用，`path` 相对 `config/blueprints/automation/`：
+-
+-```yaml
+-automation:
+-  - alias: 门口亮灯（客厅）
+-    use_blueprint:
+-      path: myco/door_light.yaml
+-      input:
+-        trigger_entity: binary_sensor.front_door
+-        target_light: light.living_room_ceiling
+-        brightness: 200
+-```
+-
+-Blueprint 的边界要清楚：
+-
+-- **无内置版本 / 自动更新**：Blueprint 没有版本概念，改了模板文件不会自动同步到已实例化的自动化，需要自己管理分发；
+-- **adaptive_lighting 是 custom component**：不是 Blueprint。它提供「随时间缓慢调节色温 / 亮度」的能力，需要预置到 custom_components；可以再配一个 scheduler blueprint 按时间切换它的模式；
+-- **auto_climate 不存在**：这是报告里的过时结论（时效性修正 #5）深度收集 §6。需要「按设定温控」时，用通用 climate blueprint 或自建，不要去找一个不存在的组件。
+-
+-> [!tip] 什么时候用 Blueprint 而不是 package
+-> 场景（回家 / 离家 / 睡眠）需要 input_boolean 状态和跨 domain 动作，用 package 更直接；单个「一个触发 → 一组动作」的通用逻辑（开门亮灯、温度到点切换）适合抽成 Blueprint 给不同实体复用。
+-
+-## 7.4 YAML 无变量问题的构建期替换
+-
+-HA 的 YAML 配置里没有变量（运行时 Jinja2 模板只作用在自动化内部，配置文件的实体引用是静态的）。同一套场景模板，客户 A 的客厅灯是 `light.living_room_ceiling`，客户 B 可能是 `light.kt_ceiling`——实体 ID 因客户而异。多客户复制必须在**构建期**替换实体引用。
+-
+-最轻量的方式是 `envsubst`：模板里写环境变量占位，构建时按客户注入：
+-
+-```yaml
+-# config.template/packages/home.yaml.tpl
+-script:
+-  scene_home:
+-    alias: 回家场景
+-    sequence:
+-      - service: light.turn_on
+-        target:
+-          entity_id: $LIVING_ROOM_LIGHT        # 占位，构建期替换
+-        data:
+-          brightness: 255
+-```
+-
+-```bash
+-# 构建期：每个客户一组环境变量
+-export LIVING_ROOM_LIGHT="light.living_room_ceiling"   # 客户 A
+-export LIVING_ROOM_AC="climate.living_room_ac"
+-envsubst < packages/home.yaml.tpl > config/packages/home.yaml
+-# 渲染完先校验再重启
+-hass --script check_config
+-```
+-
+-实体一多，`envsubst` 的变量会失控。更可维护的是 `jinja2`——模板支持变量、循环、条件，变量来源可以直接复用第 6 章的 `entity_map.yaml`：
+-
+-```jinja
+-{# packages/home.yaml.j2 #}
+-script:
+-  scene_home:
+-    alias: 回家场景
+-    sequence:
+-      - service: light.turn_on
+-        target:
+-          entity_id: {{ living_room_light }}
+-        data:
+-          brightness: 255
+-```
+-
+-```bash
+-jinja2 packages/home.yaml.j2 \
+-  -D living_room_light="light.living_room_ceiling" \
+-  -D living_room_ac="climate.living_room_ac" \
+-  > config/packages/home.yaml
+-```
+-
+-> [!note] 本章的替换是第 8 章三层分离的底层机制
+-> 这里只解决「一个文件怎么渲染成客户配置」。第 8 章的 `config.template/ → customers/<id>/ → 运行时 /config` 三层结构里，实体引用由 codegen 按 entity_map 重写，用的就是这套构建期替换，并统一跑 `hass --script check_config` 校验。
+-
+-## 本章小结
+-
+-- custom_components 标准布局 = `config/custom_components/<domain>/`（`__init__.py` + `manifest.json` + `config_flow.py`）；无 HACS 无自动更新，manifest version 必须对齐 tag 并由 CI 校验防漂移；token / 网关 key / 客户凭据绝不进仓库。
+-- packages 用 `!include_dir_named packages` 按文件名加载，文件 key 必须是合法 domain，否则被静默跳过。
+-- 场景三件套 = `input_boolean`（模式开关）+ `script`（动作序列）+ `automation`（触发）；回家 / 离家 / 睡眠各一个 package，用 `mode: single` 和「先动作后置位」保证幂等。
+-- 改 YAML 用重载（`automation.reload` / `homeassistant.reload_core_config`），改 custom_components 代码必须完整重启。
+-- Blueprint 放在 `config/blueprints/automation/<author>/<file>.yaml`，用 `use_blueprint` 实例化；无内置版本更新；adaptive_lighting 是 custom component，auto_climate 不存在需自建。
+-- HA YAML 无变量，多客户用 envsubst / jinja2 在构建期替换实体引用，渲染后跑 `hass --script check_config` 校验。
+-
+----
+-
+-下一章把单机的场景能力升级成产品：你会看到模板层怎么与每个客户的 `entity_map.yaml` 分离，分发主渠道（预建 VM 镜像 / 预刷主机 / 盒子 + Add-on 仓库 + Blueprint）怎么选、Container 的 git clone + install.sh 作为次级，以及报告里那 6 处过时结论如何统一回顾。
+-
+----
+-
+-> [[06_AI智能体FastAPI与DeepSeek|⬅ 第六章]] · [[基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统|返回索引]] · [[08_产品化复制与时效性风险|第八章 ➡]]
++[自动化触发器](https://www.home-assistant.io/docs/automation/trigger/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md
++++ merge_draft.md
+@@ -1,79 +1,17 @@
+ ---
+-title: "基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统（实战构建指南）"
+-type: index
+-tags:
+-  - Home-Assistant
+-  - 架构
+-  - 部署选型
+-  - Docker
+-  - 国内镜像
+-  - 部署
+-  - Docker-Compose
+-  - 一键部署
+-  - onboarding
+-  - 跨品牌接入
+-  - xiaomi_home
+-  - localtuya
+-  - midea_ac_lan
+-  - Matter
+-  - AI智能体
+-  - DeepSeek
+-  - FastAPI
+-  - 自动化
+-  - packages
+-  - Blueprint
+-  - 产品化
+-  - 部署分发
+-  - 时效性
+-created: 2026-08-05
+-updated: 2026-08-06
+-status: 已完成
+-source_project: ai-smart-home-system
++title: "接入、引导与场景"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统（实战构建指南）
++# 接入、引导与场景
+ 
+-> 端到端实战构建指南：从零搭建一套基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统。全文 8 章按「一键部署 → 跨品牌接入 → AI 对话 → 场景自动化」主线组织，每章末尾都有前后导航与下一章衔接。建议按章节顺序阅读。
++1. 走浏览器首次引导（onboarding），逐品牌核对具体型号、区域、网关、官方集成，是否依赖云、是否需人工登录。旧矩阵里的米家、涂鸦、美的、格力、海尔、华为只是调研起点，不承诺所有设备可用。
++2. 从一只灯或插座开始。在 UI 记录成功的实体 ID，确认 HA 操作是否到达真实设备，再做一条自动化：门打开 → 仅天黑时 → 开指定走廊灯。**触发器**是启动条件（门打开），**条件**是再判断一次（天黑），**动作**才控制设备。
++3. 第二个房间重复同样流程时再做 Blueprint（带输入的可复用自动化模板），让操作者选门磁和灯；packages 则适合按场景把多个 YAML 配置放在一起管理。
++4. 断网检查本地设备与云设备的差别，测试手动覆盖、断电恢复和状态回报。私有引导接口可能随版本变更，不作为教程承诺或生产依赖。
+ 
+-## 核心结论（先看这个）
+-
+-> [!summary] 一键速览
+-> - **部署选型**：HAOS 为主 + Container 为辅（Supervised 已于 2025.12 弃用）
+-> - **交付形态**：预建 VM 镜像 / 预刷迷你主机 / 定制盒子 → 开机即用；Agent 打包为自定义 Add-on
+-> - **稳定运行**：Supervisor 全托管（自动更新 + 快照备份 + Add-on 商店），面向完全非技术用户
+-> - **LLM**：DeepSeek `deepseek-v4-flash`（旧名 `deepseek-chat` 已于 2026-07-24 停用）
+-> - **跨品牌**：米家 `xiaomi_home` · 涂鸦 `tuya`+`localtuya` · 美的 `midea_ac_lan` · 格力内置 `gree` · 海尔 `hon-revived`；华为无路径；Matter / MQTT / Zigbee 兜底
+-> - **国内适配**：HAOS-CN 镜像 / 社区加速；Container 走 ghcr 回退链（次级渠道）
+-
+-## 章节目录
+-
+-| 章 | 标题 | 内容 |
+-|----|------|------|
+-| 1 | [[01_系统架构与部署选型\|第一章 系统架构与部署选型]] | 四层架构 · HAOS 为主 / Container 为辅（Supervised 弃用修正） |
+-| 2 | [[02_国内镜像链与Docker基础设施\|第二章 镜像与交付：HAOS 镜像 / 国内分发]] | HAOS 镜像 · HAOS-CN 国内分发 · Container ghcr 回退链（次级） |
+-| 3 | [[03_一键部署install脚本与docker编排\|第三章 一键交付：预建镜像 / 盒子 / Add-on]] | 预建 VM 镜像 / 预刷主机 / 盒子 · Agent Add-on 一键装 · Container compose（次级） |
+-| 4 | [[04_无头onboarding自动化\|第四章 首次启动：HAOS 引导 / onboarding / Add-on 安装]] | HAOS 首次启动 · onboarding API · 5 分钟承诺边界 |
+-| 5 | [[05_跨品牌接入矩阵\|第五章 跨品牌接入矩阵（核心章节）]] | 品牌矩阵 · MVP 预置清单 · 首次接入人工步骤 |
+-| 6 | [[06_AI智能体FastAPI与DeepSeek\|第六章 AI 智能体：FastAPI + DeepSeek Function Calling]] | Agent 代码 · entity_map · 安全设计（可打包为 Add-on） |
+-| 7 | [[07_场景模板与自动化\|第七章 场景模板与自动化：packages 与 Blueprint]] | 场景三件套 · Blueprint · 组件版本锁定 |
+-| 8 | [[08_产品化复制与时效性风险\|第八章 产品化复制与时效性风险]] | 预建镜像 / 盒子 / Add-on 仓库 / Blueprint 分发 · 待决策事项 |
+-
+-## 配套笔记
+-
+-- [[系统架构图]] - 四层架构总览 + 「把客厅灯调暗」数据流时序图
+-- [[HAOS交付流程图]] - HAOS 交付流程：预建镜像 → 开机引导 → Add-on 装 Agent → 配品牌
+-- [[Home Assistant 三种部署方式对比与选型]] - HAOS / Docker Container / HA Supervised 部署方式对比
+-- [[Home Assistant MOC]] - Home Assistant 目录
+-
+-## 如何阅读
+-
+-- **只看结论**：读上面的「核心结论」即可。
+-- **想动手搭建**：按 1 → 8 顺序精读，代码示例集中在第 2-4、6 章。
+-- **重点补课**：跨品牌接入是核心章节（第 5 章），涉及品牌差异与时效性风险。
+-- **时效性修正**：桌面报告 6 处过时信息的完整回顾在 [[08_产品化复制与时效性风险|第八章 8.3]]。
+-
+-## 结语
+-
+-一套「给非技术用户也能 5 分钟用起来」的跨品牌 AI 智能家居系统，真正的壁垒不在代码，而在三件事：**把部署门槛降到开机即用**（第 2-4 章：预建镜像 / 盒子 + Add-on 一键装）、**把主流品牌统一到一套系统**（第 5 章）、**把 AI 对话变成真能控制设备的入口**（第 6 章）。这三件事互相支撑，缺一不可。全文 8 章就是围绕它们展开的一条端到端路线图——从选型、交付、接入，到 AI、自动化，最后把整套能力复制给更多用户。
+-
+-> 需要把本笔记拆成独立章节阅读？每章文件已含前后导航与返回索引；配套架构图见 [[系统架构图]]。
++[自动化触发器](https://www.home-assistant.io/docs/automation/trigger/)

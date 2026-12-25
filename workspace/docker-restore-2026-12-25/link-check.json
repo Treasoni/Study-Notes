@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "before": {
+    "root": "/Users/zhqznc/Documents/项目",
+    "files": {
+      "docker/01 Docker Compose 安装与运维.md": true,
+      "docker/02 Docker 镜像拉取排错.md": true,
+      "docker/03 Docker 网络与文件权限.md": true,
+      "docker/04 Docker 自托管案例.md": true,
+      "docker/05 Music Tag Web 上手.md": true,
+      "docker/06 Music Tag Web 批处理.md": true,
+      "docker/07 OpenList 和 WebDAV.md": true,
+      "docker/08 Rclone 挂载给 Docker.md": true,
+      "docker/09 slskd 运维速览.md": true
+    },
+    "incoming": {
+      "docker/01 Docker Compose 安装与运维.md": [],
+      "docker/02 Docker 镜像拉取排错.md": [],
+      "docker/03 Docker 网络与文件权限.md": [],
+      "docker/04 Docker 自托管案例.md": [],
+      "docker/05 Music Tag Web 上手.md": [],
+      "docker/06 Music Tag Web 批处理.md": [],
+      "docker/07 OpenList 和 WebDAV.md": [],
+      "docker/08 Rclone 挂载给 Docker.md": [],
+      "docker/09 slskd 运维速览.md": []
+    }
+  },
+  "after": {
+    "root": "/Users/zhqznc/Documents/项目",
+    "files": {
+      "docker/01 Docker Compose 安装与运维.md": false,
+      "docker/02 Docker 镜像拉取排错.md": false,
+      "docker/03 Docker 网络与文件权限.md": false,
+      "docker/04 Docker 自托管案例.md": false,
+      "docker/05 Music Tag Web 上手.md": false,
+      "docker/06 Music Tag Web 批处理.md": false,
+      "docker/07 OpenList 和 WebDAV.md": false,
+      "docker/08 Rclone 挂载给 Docker.md": false,
+      "docker/09 slskd 运维速览.md": false,
+      "workspace/docker-restore-2026-12-25/archived-refresh/01 Docker Compose 安装与运维.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/02 Docker 镜像拉取排错.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/03 Docker 网络与文件权限.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/04 Docker 自托管案例.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/05 Music Tag Web 上手.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/06 Music Tag Web 批处理.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/07 OpenList 和 WebDAV.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/08 Rclone 挂载给 Docker.md": true,
+      "workspace/docker-restore-2026-12-25/archived-refresh/09 slskd 运维速览.md": true
+    },
+    "incoming": {
+      "docker/01 Docker Compose 安装与运维.md": [],
+      "docker/02 Docker 镜像拉取排错.md": [],
+      "docker/03 Docker 网络与文件权限.md": [],
+      "docker/04 Docker 自托管案例.md": [],
+      "docker/05 Music Tag Web 上手.md": [],
+      "docker/06 Music Tag Web 批处理.md": [],
+      "docker/07 OpenList 和 WebDAV.md": [],
+      "docker/08 Rclone 挂载给 Docker.md": [],
+      "docker/09 slskd 运维速览.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/01 Docker Compose 安装与运维.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/02 Docker 镜像拉取排错.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/03 Docker 网络与文件权限.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/04 Docker 自托管案例.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/05 Music Tag Web 上手.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/06 Music Tag Web 批处理.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/07 OpenList 和 WebDAV.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/08 Rclone 挂载给 Docker.md": [],
+      "workspace/docker-restore-2026-12-25/archived-refresh/09 slskd 运维速览.md": []
+    }
+  }
+}

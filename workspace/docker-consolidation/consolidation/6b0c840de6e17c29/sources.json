@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-00-总目录.md",
+      "action": "merge",
+      "unique": "保留全链路但在 WebDAV 处切分两个入口。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-01-OpenList部署.md",
+      "action": "merge",
+      "unique": "保留首登、持久化以及版本/镜像身份分界。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-02-网盘聚合.md",
+      "action": "merge",
+      "unique": "保留虚拟挂载路径、权限与驱动排查；缓存策略留原文。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-03-WebDAV服务.md",
+      "action": "merge",
+      "unique": "保留 WebDAV 用户级权限、具体文件权限和 DAV 端点。"
+    }
+  ],
+  "conflicts": "不将旧文推断的全局开关表述当作确定结论；各驱动与旧 UI 截图保留备查。",
+  "risks": [
+    "版本或参数差异待核实：30 分钟、30分钟、60 分钟、V3、V4、v3.42.0、v4.1.0",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

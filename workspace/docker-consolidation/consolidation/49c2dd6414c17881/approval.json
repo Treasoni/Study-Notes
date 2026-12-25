@@ -1,0 +1,10 @@
+{
+  "review": "36c7e1f4f4b422ffeb273d38101f82d7ed5a3ef233f3b7ebcf72cbf1d0843dc0",
+  "reason": "核对原文去向、版本和权限边界；无正文复刻，历史引用不作为新稿依赖。旧 docker run 与 Compose 示例挂载数量不同；不宣称第三卷适用于所有版本。",
+  "warnings": [
+    "版本或参数差异待核实：1 分钟、3 分钟、3分钟、V1、V2、V3.0、v2、v7",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-docker"
+}

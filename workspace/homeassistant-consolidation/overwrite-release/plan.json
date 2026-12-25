@@ -1,0 +1,42 @@
+[
+  {
+    "id": "01",
+    "target": "/Users/zhqznc/Documents/项目/homeassistant/Home Assistant 三种部署方式对比与选型.md",
+    "backup": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/01/original.md",
+    "draft": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/01/revised.md",
+    "baselineHash": "59a91c6aae86b69cde2c2c7b623ab2ba60dbef36f066ddace520ca299776da84",
+    "notes": "原路径不变，自链改到相关旧章节，保留属性和原文备份"
+  },
+  {
+    "id": "02",
+    "target": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/Home Assistant ha 命令使用.md",
+    "backup": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/02/original.md",
+    "draft": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/02/revised.md",
+    "baselineHash": "4f6e5bd89da83f616053e9b8c39b1f7645cec1efa35f6e7917c05185cd1d4623",
+    "notes": "原路径不变，自链改到相关旧章节，保留属性和原文备份"
+  },
+  {
+    "id": "03",
+    "target": "/Users/zhqznc/Documents/项目/homeassistant/ha-integration/HA集成开发指南.md",
+    "backup": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/03/original.md",
+    "draft": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/03/revised.md",
+    "baselineHash": "79daade65f9d3829c332d8ab2c23828b3e1862796c6e7ccecc075c3a113432c3",
+    "notes": "原路径不变，自链改到相关旧章节，保留属性和原文备份"
+  },
+  {
+    "id": "04",
+    "target": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md",
+    "backup": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/04/original.md",
+    "draft": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/04/revised.md",
+    "baselineHash": "a9b9e2236e6bcca7bf07c83d0dcb77e842d643f34fe187634017ab4d590f801a",
+    "notes": "原路径不变，自链改到相关旧章节，保留属性和原文备份"
+  },
+  {
+    "id": "05",
+    "target": "/Users/zhqznc/Documents/项目/homeassistant/Home Assistant MOC.md",
+    "backup": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/05/original.md",
+    "draft": "/Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/05/revised.md",
+    "baselineHash": "b94e9d6498cf7cf825636e379ffb8028e82bb6105a28228f8c582d62df0f06d8",
+    "notes": "旧客户项目链接待确认：原路径当前不可验证"
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-00-总目录.md",
+      "action": "merge",
+      "unique": "旧导航保留；主路径收敛为部署、首登、验证。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-01-项目定位与能力边界.md",
+      "action": "merge",
+      "unique": "保留本地元数据编辑与 V1/V2 能力边界。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-02-部署.md",
+      "action": "merge",
+      "unique": "保留三类目录和待扫目录隔离；端口与标签不当硬编码推荐。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-03-首次登录与激活.md",
+      "action": "merge",
+      "unique": "保留改密、Subsonic 与激活分层；旧授权次数留原文。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-04-刮削与标签编辑.md",
+      "action": "merge",
+      "unique": "保留手动验证与数据库视图不等于文件写入，复杂正则留原文。"
+    }
+  ],
+  "conflicts": "旧 docker run 与 Compose 示例挂载数量不同；不宣称第三卷适用于所有版本。",
+  "risks": [
+    "版本或参数差异待核实：1 分钟、3 分钟、3分钟、V1、V2、V3.0、v2、v7",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

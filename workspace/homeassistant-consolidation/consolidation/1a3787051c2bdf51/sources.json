@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/01_认识 ha 命令.md",
+      "action": "merge",
+      "unique": "保留 CLI 与平台身份，旧 Supervised 的终端入口不再面向新手"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/02_核心命令组实战.md",
+      "action": "merge",
+      "unique": "保留高频核心配置检查/日志、Supervisor 核心区分与安全模式概念"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/03_系统级命令组.md",
+      "action": "merge",
+      "unique": "只读主机日志保留，网络/设备/重启危险操作原位查阅"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/08_完整速查表.md",
+      "action": "merge",
+      "unique": "将全表压成高频表；CLI 参数、别名与旧组使用本机帮助复核"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/Home Assistant ha 命令使用.md",
+      "action": "link",
+      "unique": "原 CLI 总目录继续保留，常用任务不再逐章列入口"
+    }
+  ],
+  "conflicts": "官方新版 CLI 文档采用 ha apps；设备 CLI 版本与界面名称可能不同，按本机帮助。",
+  "risks": [
+    "版本或参数差异待核实：80%、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

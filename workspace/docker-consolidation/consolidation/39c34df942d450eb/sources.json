@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Docker容器服务访问宿主机文件.md",
+      "action": "merge",
+      "unique": "保留 bind、volume、tmpfs 选型和挂载遮蔽。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Docker网络结构详解.md",
+      "action": "merge",
+      "unique": "保留默认网络服务名解析与容器端口；bridge/host/overlay 内核细节留原文。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/docker里的GID和UID.md",
+      "action": "merge",
+      "unique": "保留数字身份、PUID/PGID 非通用和权限排查。"
+    }
+  ],
+  "conflicts": "主要以同项目 Compose 与 Linux 宿主机为例；Desktop 与 rootless 环境的身份、挂载行为不硬套。",
+  "risks": [
+    "版本或参数差异待核实：90%、v0",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

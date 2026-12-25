@@ -1,0 +1,2 @@
+原文备份 /Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/03/.study-backups/79daade65f9d3829c332d8ab2c23828b3e1862796c6e7ccecc075c3a113432c3.md
+已发布 /Users/zhqznc/Documents/项目/homeassistant/ha-integration/HA集成开发指南.md

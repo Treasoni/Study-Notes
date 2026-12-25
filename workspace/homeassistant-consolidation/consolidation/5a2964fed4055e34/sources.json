@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/update_report.md",
+      "action": "keep",
+      "unique": "旧报告保留其变更理由、资料日期与未处理风险"
+    }
+  ],
+  "conflicts": "历史报告本次未重新实测，不覆盖，也不扩展到目录外。",
+  "risks": []
+}

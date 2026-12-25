@@ -1,0 +1,18 @@
+{
+  "groups": [
+    {
+      "id": "1a3787051c2bdf51",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：80%、v4",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程",
+        "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程"
+      ],
+      "auto_reviewed": true
+    }
+  ],
+  "next": null
+}
+

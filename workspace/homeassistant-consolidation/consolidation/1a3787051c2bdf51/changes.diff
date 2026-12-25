@@ -1,0 +1,934 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/01_认识 ha 命令.md
++++ merge_draft.md
+@@ -1,151 +1,21 @@
+ ---
+-title: "第一章：认识 ha 命令"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 1
++title: "CLI 高频检查与使用范围"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第一章：认识 ha 命令
++# CLI 高频检查与使用范围
+ 
+-> [!summary] 本章讲什么
+-> 本章讲清 `ha` 命令的本质（Supervisor REST API 的 1:1 封装）、它只存在于 HAOS / HA Supervised 两种环境、三种进入终端的方式，以及 `ha` 与已弃用 `hass-cli` 的命名澄清，最后给出全局 flags 速查，为后面几章的实战打底。
++CLI 是终端里的命令入口。HAOS 的 `ha` 管 OS、Supervisor 和 Core；Container 平时用 Web 界面或 `docker compose`，不要因宿主缺 `ha` 就装一个同名工具。读取日志时对应正确层级：
+ 
+-当你想在终端里管理 Home Assistant，却不知道 `ha` 到底能干什么、为什么敲下去提示 `command not found`，这一章就是你的起点。我们会先讲清楚 `ha` 命令的本质、它只活在哪些环境里、怎么进到能敲它的终端，最后给出全局 flags 速查，为后面几章的实战打底。
++| 想看什么 | HAOS | Linux Container |
++| --- | --- | --- |
++| 安装类型与版本 | 设置 → 关于；终端 `ha info` | 设置 → 关于；`docker compose images` |
++| HA 本体日志 | `ha core logs` | `docker compose logs --tail 100 homeassistant` |
++| 管理层/主机日志 | `ha supervisor logs` / `ha host logs` | 没有 Supervisor；按宿主和 Docker 的日志排查 |
++| 改 YAML 后校验 | `ha core check` | `docker compose exec homeassistant python -m homeassistant --script check_config --config /config` |
+ 
+-## ha 命令是什么
+-
+-`ha` 是 Home Assistant 官方提供的命令行工具（前身叫 `hassio-cli`，2020 年改名为 `ha`）。它的语法高度统一：
+-
+-```bash
+-ha <group> <command> [args] [flags]
+-```
+-
+-从本质上讲，`ha` 是对 **Supervisor REST API** 的 1:1 封装。你在终端里敲的每一句 `ha`，背后都是一次对 Supervisor 的 HTTP 请求。[官方文档](https://www.home-assistant.io/common-tasks/command-line/) 把这一点说得很直白：理解了这个结构，你就明白为什么 `ha` 命令的形态如此规整 —— 每个命令组对应 Supervisor 的一个功能域，每个子命令对应一个 API 端点。
+-
+-### 19 个顶层命令组
+-
+-`ha` 顶层一共约 19 个命令组，覆盖了 Supervisor 的全部管理面：
+-
+-| 命令组 | 职责 | 使用频率 |
+-|--------|------|---------|
+-| `ha core` | 管理 Core（Home Assistant Python 应用本体） | 高频 |
+-| `ha supervisor` | 管理 Supervisor（管理/编排层） | 高频 |
+-| `ha addons` | 管理 Addon（开发版改名为 `ha apps`） | 高频 |
+-| `ha host` | 宿主机管理 | 高频 |
+-| `ha os` | HAOS 操作系统管理 | 高频 |
+-| `ha network` | 网络配置 | 高频 |
+-| `ha hardware` | 硬件信息 | 中 |
+-| `ha info` | 系统总览 | 高频 |
+-| `ha jobs` | 后台任务队列 | 排障用 |
+-| `ha resolution` | 系统健康问题/建议 | 排障用 |
+-| `ha backups` | 备份与恢复 | 高频 |
+-| `ha audio` | 音频引擎 | 低 |
+-| `ha dns` | 内部 DNS 解析 | 低 |
+-| `ha docker` | Docker 后端 | 低 |
+-| `ha multicast` | 组播服务 | 低 |
+-| `ha observer` | Observer 组件 | 低 |
+-| `ha cli` | `ha` 工具本体升级 | 低 |
+-| `ha banner` | 打印欢迎横幅 | 低 |
+-| `ha auth` | 用户认证管理 | 低 |
+-
+-> 开发版（dev channel）还新增了 `ha mounts`、`ha security`、`ha store` 三组，尚未进入官方 19 组文档，暂不展开。
+-
+-本书会在后续章节把高频组逐个讲透，低频组统一收进第八章速查表。
+-
+-## ha 命令只存在于哪些环境
+-
+-这是全书最重要的一条前提：**`ha` 命令只存在于 HAOS 与 HA Supervised 这两种带 Supervisor 的部署方式里。**
+-
+-| 部署方式 | 有没有 `ha` 命令 | 说明 |
+-|---------|-----------------|------|
+-| HAOS | 有 | 官方系统镜像，系统控制台直接可敲 |
+-| HA Supervised | 有 | 宿主机 shell 里敲；找不到时用 `docker exec` 进 CLI 容器 |
+-| Docker Container | **没有** | 只有 Core 容器，没有 Supervisor |
+-| Core（venv 直装） | **没有** | 仅一个 Python 进程，无 Supervisor |
+-
+-> [!warning] 环境前提
+-> 这一点直接和部署方式的选择挂钩：如果你当初用的是 [[Home Assistant 三种部署方式对比与选型]] 里的 Docker Container 或 Core 直装方案，本笔记的大部分命令对你都不适用 —— 你需要走 Supervisor REST API 或 `hassio.*` 服务。
+-
+-另外，Home Assistant 官方已宣布从 2025-12 起弃用 Core（venv）/Supervised 安装模式与 32-bit 系统，只支持 HAOS 与 Container 两种方式，架构仅剩 aarch64/amd64。[官方公告](https://community.home-assistant.io/t/deprecating-core-and-supervised-installation-methods-and-32-bit-systems/893617/3)
+-
+-## 三种进入终端的方式
+-
+-要在 HAOS 上敲 `ha`，先得有终端。三种主流方式：
+-
+-| 方式 | 特点 | 适用场景 |
+-|------|------|---------|
+-| SSH & Web Terminal addon | root 登录，Bash 自带 `ha` 命令补全；可访问宿主机 D-Bus/音频/UART/GPIO/Docker | 推荐首选，日常运维 |
+-| Studio Code Server（VS Code） | 图形化编辑器内嵌终端；仅支持 AMD64/aarch64 | 边改配置边敲命令 |
+-| HAOS 系统控制台 | 键盘+屏幕直连；提示符为 `HA>` | 本地紧急操作；部分本地终端专用命令仅此处可执行 |
+-
+-SSH & Web Terminal 是官方推荐终端方案，安装后即可在 Web UI 里打开终端页面，也可以走 SSH 从外部登录。[Advanced SSH & Web Terminal](https://github.com/hassio-addons/app-ssh) 是社区增强版，功能更丰富。
+-
+-### 进入终端与 command not found 应急
+-
+-HAOS 系统控制台默认停在 `HA>` 提示符，输入 `login` 进入 root shell 才能敲 `ha`：
+-
+-```bash
+-HA> login
+-# 进入 root shell 后：
+-ha info
+-```
+-
+-如果是 HA Supervised 部署、宿主机 shell 里提示 `command not found`，说明 `ha` 命令封装在 CLI 容器里，用 Docker 进入：
+-
+-```bash
+-docker exec -it hassio_cli bash
+-# 进入后即可使用 ha 命令
+-ha supervisor info
+-```
+-
+-## 命名澄清：ha vs hass-cli
+-
+-两个名字很容易混，但完全是两回事：
+-
+-| 工具 | 本质 | 管理对象 | 现状 |
+-|------|------|---------|------|
+-| `ha` | Supervisor REST API 的 CLI 封装 | 系统层（Supervisor/Core/Addon/OS） | 当前官方工具，本笔记主角 |
+-| `hass-cli` | 独立的 Python 客户端 | Core 层（实体/服务/状态） | 已弃用，勿再使用 |
+-
+-同样地，`ha core` 与 `ha supervisor` 也要分清：
+-
+-- `ha core` 管理的是 Core —— 那个跑自动化、处理实体状态的 Python 应用；
+-- `ha supervisor` 管理的是 Supervisor —— 编排层，负责管理容器、Addon、系统组件。
+-
+-一句话记忆：**Core 是"房子"，Supervisor 是"物业公司"，`ha` 命令是找物业公司办事的对讲机。**
+-
+-## 全局 flags 与环境变量
+-
+-`ha` 的所有全局 flags 都支持用 `SUPERVISOR_` 前缀的环境变量替代，这让远程调用成为可能：
+-
+-| Flag | 作用 | 对应环境变量 |
+-|------|------|-------------|
+-| `--api-token string` | Supervisor API token（远程必填） | `SUPERVISOR_API_TOKEN` |
+-| `--endpoint string` | Supervisor 端点（默认 `supervisor`，远程 `http://IP:PORT`） | `SUPERVISOR_ENDPOINT` |
+-| `--config string` | 配置文件（默认 `$HOME/.homeassistant.yaml`） | — |
+-| `--log-level string` | 日志级别（默认 WARN） | `SUPERVISOR_LOG_LEVEL` |
+-| `--no-progress` | 禁用进度动画 | — |
+-| `--raw-json` | 输出原始 JSON（脚本解析友好） | — |
+-| `-h/--help` | 帮助；`ha <group> --help` 看子命令 | — |
+-
+-本地环境下直接用 `ha <group> --help` 就能看到该组所有子命令，这是探索未知命令组的第一入口，也是后面各章的通用技巧。
+-
+-## 本章小结
+-
+-- `ha` 命令语法是 `ha <group> <command> [args] [flags]`，本质是 Supervisor REST API 的 1:1 封装，共约 19 个顶层命令组。
+-- `ha` **只存在于 HAOS 与 HA Supervised**；Docker Container / Core 直装没有此命令，这是最常见的误用场景。
+-- 进入终端有三条路：SSH & Web Terminal（推荐）、VS Code addon、HAOS 系统控制台（`HA>` 提示符下先 `login`）。
+-- `ha` ≠ `hass-cli`：前者管系统层，后者已弃用；`ha core` 管 Core 应用，`ha supervisor` 管编排层。
+-- 全局 flags 可用 `SUPERVISOR_*` 环境变量替代，是远程调用的基础。
+-
+-下一章进入实战，我们从最高频的三个命令组开始：`ha core`、`ha supervisor`、`ha addons`，把它们常用的子命令和参数逐个过一遍。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 下一章：[[02_核心命令组实战|第二章：核心命令组实战]] ➡️
++2026.2 界面把 Add-ons 改称 Apps。当前文档已用 `ha apps`，旧笔记常写 `ha addons`；不要据此改写 API 路径或批量搜索替换脚本。先用设备上的 `ha --help` 和子命令的 `--help` 核对。不要把重启 Core、重启 HAOS 主机、关机当成同一个操作。[HAOS 常用任务](https://www.home-assistant.io/common-tasks/os/) · [Apps 改名说明](https://www.home-assistant.io/blog/2026/02/04/release-20262/#add-ons-are-now-called-apps)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/02_核心命令组实战.md
++++ merge_draft.md
+@@ -1,232 +1,21 @@
+ ---
+-title: "第二章：核心命令组实战"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 2
++title: "CLI 高频检查与使用范围"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第二章：核心命令组实战 —— core / supervisor / addons
++# CLI 高频检查与使用范围
+ 
+-> [!summary] 本章讲什么
+-> 本章进入最高频的三组命令：`ha core`（管 Core 本体）、`ha supervisor`（管编排层）、`ha addons`（管附加组件）。覆盖查版本、校验配置、看日志、安全模式重启、升级/降级，以及 addon 的 slug 获取与安装升级，并给出三组对照记忆表。
++CLI 是终端里的命令入口。HAOS 的 `ha` 管 OS、Supervisor 和 Core；Container 平时用 Web 界面或 `docker compose`，不要因宿主缺 `ha` 就装一个同名工具。读取日志时对应正确层级：
+ 
+-第一章我们认识了 `ha` 的骨架。这一章进入真正的日常高频操作：管 Core、管 Supervisor、管 Addon。这三个命令组几乎覆盖了 80% 的日常运维场景，尤其是看日志、重启、升级。读完这章，你会对"房子"（Core）和"物业公司"（Supervisor）分别能干什么心里有数，也会掌握 addon 的安装、升级与日志查看。
++| 想看什么 | HAOS | Linux Container |
++| --- | --- | --- |
++| 安装类型与版本 | 设置 → 关于；终端 `ha info` | 设置 → 关于；`docker compose images` |
++| HA 本体日志 | `ha core logs` | `docker compose logs --tail 100 homeassistant` |
++| 管理层/主机日志 | `ha supervisor logs` / `ha host logs` | 没有 Supervisor；按宿主和 Docker 的日志排查 |
++| 改 YAML 后校验 | `ha core check` | `docker compose exec homeassistant python -m homeassistant --script check_config --config /config` |
+ 
+-## ha core：管理 Home Assistant 本体
+-
+-`ha core` 管的是运行自动化、处理实体状态的 Python 应用本体。先看最常用的几个子命令。
+-
+-### 查版本与状态
+-
+-```bash
+-ha core info
+-```
+-
+-输出要点：`version`（当前版本）、`version_latest`（最新可用版本）、`update_available`（是否有更新）、`state`（运行状态）。需要脚本解析时加 `--raw-json` 输出原始 JSON。
+-
+-### 校验配置
+-
+-改完 `configuration.yaml` 想先验证语法再重启，用 `check`：
+-
+-```bash
+-ha core check
+-```
+-
+-`check` 只校验配置语法，不重启服务，是"改配置后必跑"的保命命令。任何配置改动，先 `check` 再 `restart`，能避免把系统改到起不来的程度。
+-
+-### 看日志
+-
+-```bash
+-# 看 Core 日志，-f 跟随输出（类似 tail -f）
+-ha core logs -f
+-```
+-
+-日志量很大，通常配合 grep 过滤关键词：
+-
+-```bash
+-ha core logs -f | grep -i error
+-```
+-
+-### 重启（含安全模式）
+-
+-```bash
+-# 普通重启
+-ha core restart
+-
+-# 安全模式重启：禁用所有自定义集成，只加载核心，用于排查是哪个集成搞挂系统
+-ha core restart --safe-mode
+-
+-# 强制重启
+-ha core restart --force
+-```
+-
+-`-s/--safe-mode` 是排障利器：系统起不来又不知道是哪个集成的问题，就进安全模式。`restart` 还有别名 `reboot`。
+-
+-### 其他常用子命令
+-
+-| 子命令 | 用途 | 关键参数 |
+-|--------|------|---------|
+-| `ha core start` / `ha core stop` | 手动启动/停止 Core | — |
+-| `ha core update` | 升级 Core | `--version x.y.z` 指定版本、`--backup` 升级前自动备份 |
+-| `ha core stats` | CPU/内存/网络/磁盘统计 | — |
+-| `ha core rebuild` | 重建 Core 容器镜像 | 改某些运行选项后需要 |
+-| `ha core options` | 运行选项 | `--boot`、`--port`(默认8123)、`--ssl`、`--watchdog` 等 |
+-
+-> [!tip] 升级/降级别名
+-> `ha core update` 的别名是 `upgrade` / `downgrade`，指定旧版本号即可降级回滚。
+-
+-## ha supervisor：管理编排层
+-
+-Supervisor 是管理所有容器的那层，`ha supervisor` 命令组管它自己。
+-
+-```bash
+-# 总览：各组件版本、当前 channel（stable/beta/dev）
+-ha supervisor info
+-
+-# 看 Supervisor 日志
+-ha supervisor logs -f
+-
+-# 轻量重载配置（不需要重启）
+-ha supervisor reload
+-
+-# 升级 Supervisor（升级顺序的第一步）
+-ha supervisor update
+-
+-# 切换更新渠道
+-ha supervisor options --channel beta
+-
+-# 列出所有可用更新
+-ha supervisor available_updates
+-
+-# 资源统计 / 重启 / 修复
+-ha supervisor stats
+-ha supervisor restart
+-ha supervisor repair
+-```
+-
+-关键点：
+-
+-- `ha supervisor update` 是整个系统升级流程的**第一步**，必须先升 Supervisor 再升 Core/OS，否则可能出现版本兼容问题。
+-- `--channel` 可选 `stable` / `beta` / `dev`，日常用 `stable`，追求新功能才切 beta/dev。
+-- `repair` 用于 Supervisor 自我修复，某些异常状态可用它恢复。
+-
+-## ha addons：管理附加组件
+-
+-Addon 是运行在 Supervisor 管理下的独立容器（如 Mosquitto MQTT、SSH、Node-RED）。命令组语法和前面类似，但有个概念要先讲：**slug**。
+-
+-### 认识 addon slug
+-
+-slug 是 addon 的唯一标识，很多子命令都要用它。它有两种形态：
+-
+-| 来源 | slug 形态 | 示例 |
+-|------|----------|------|
+-| 官方 addon | `core_` 前缀 | `core_ssh`、`core_mosquitto` |
+-| 社区 addon | 作者 GitHub ID 前缀 | `a0d7b954_adguard` |
+-
+-获取某个 addon 的 slug 有三种办法：
+-
+-1. addon 详情页 URL：`/hassio/addon/<slug>/info` 中间那段就是 slug；
+-2. `docker ps` 看容器名：容器名是 `addon_<slug>`；
+-3. 在 Web UI 的 addon 页面点开详情，浏览器地址栏里能看到。
+-
+-### 安装、升级、卸载
+-
+-```bash
+-# 列出已安装 addon
+-ha addons
+-
+-# 查看 addon 详情（不加 slug 默认看 self）
+-ha addons info core_mosquitto
+-
+-# 安装 addon（只装最新版，不能指定版本）
+-ha addons install a0d7b954_adguard
+-
+-# 升级 addon
+-ha addons update core_ssh
+-
+-# 升级并自动备份
+-ha addons update core_ssh --backup
+-
+-# 卸载
+-ha addons uninstall core_mosquitto
+-```
+-
+-> [!warning] update 的退出码
+-> `install` 只能装最新版；要装历史版本得在 Web UI 里操作。`update` 别名 `upgrade` / `up`，**当没有可用更新时，`update` 会返回退出码 1** —— 写脚本判断成败时记得把退出码 1 当"已最新"处理，不要当成失败。
+-
+-### 生命周期控制与日志
+-
+-```bash
+-# 启动 / 停止 / 重启
+-ha addons start core_mosquitto
+-ha addons stop core_mosquitto
+-ha addons restart core_mosquitto
+-
+-# 看日志（-f 跟随）
+-ha addons logs core_mosquitto -f
+-
+-# 只看最近 100 行
+-ha addons logs core_mosquitto --lines 100
+-
+-# 资源统计（CPU/内存/网络/磁盘）
+-ha addons stats core_mosquitto
+-
+-# 重建容器镜像（addon 内部文件损坏时用）
+-ha addons rebuild core_mosquitto
+-
+-# 看更新日志
+-ha addons changelog core_mosquitto
+-```
+-
+-### 综合示例：装一个新 addon 的完整链路
+-
+-下面演示从安装到看日志的一条龙，以社区 addon AdGuard Home 为例：
+-
+-```bash
+-# 1. 安装
+-ha addons install a0d7b954_adguard
+-
+-# 2. 确认装上了
+-ha addons
+-
+-# 3. 启动它
+-ha addons start a0d7b954_adguard
+-
+-# 4. 看它是否健康运行
+-ha addons stats a0d7b954_adguard
+-
+-# 5. 有问题就看日志
+-ha addons logs a0d7b954_adguard -f
+-```
+-
+-## 三个命令组的对照记忆
+-
+-| 操作 | Core | Supervisor | Addon |
+-|------|------|-----------|-------|
+-| 看信息 | `ha core info` | `ha supervisor info` | `ha addons info <slug>` |
+-| 看日志 | `ha core logs -f` | `ha supervisor logs -f` | `ha addons logs <slug> -f` |
+-| 重启 | `ha core restart` | `ha supervisor restart` | `ha addons restart <slug>` |
+-| 升级 | `ha core update` | `ha supervisor update` | `ha addons update <slug>` |
+-| 统计 | `ha core stats` | `ha supervisor stats` | `ha addons stats <slug>` |
+-
+-规律很清晰：三组的子命令名几乎完全一致，区别只在第一个参数是组名、以及 addon 需要多给一个 slug。记一个组的用法，其余两组自动会了。
+-
+-## 本章小结
+-
+-- `ha core` 管 Core 本体：`info` 查版本、`check` 校验配置、`logs -f` 看日志、`restart --safe-mode` 安全重启、`update --version` 升级/降级。
+-- `ha supervisor` 管编排层：`update` 是升级第一步、`options --channel` 切渠道、`reload` 轻量重载、`repair` 自我修复。
+-- `ha addons` 管 addon：核心是记住 **slug**（官方 `core_*`、社区 `作者ID_*`），三处可查 slug。
+-- `ha addons update` 无更新时退出码为 1，脚本判断要区分"已最新"与"真失败"。
+-- 三组子命令结构高度一致，记一组通三组。
+-
+-下一章从应用层上升到系统层，看看宿主机和操作系统级的命令：`ha host`、`ha os`、`ha network`、`ha hardware` —— 包括重启宿主机、升级 HAOS、配静态 IP 这些操作。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[01_认识 ha 命令|第一章：认识 ha 命令]] ｜ 下一章：[[03_系统级命令组|第三章：系统级命令组]] ➡️
++2026.2 界面把 Add-ons 改称 Apps。当前文档已用 `ha apps`，旧笔记常写 `ha addons`；不要据此改写 API 路径或批量搜索替换脚本。先用设备上的 `ha --help` 和子命令的 `--help` 核对。不要把重启 Core、重启 HAOS 主机、关机当成同一个操作。[HAOS 常用任务](https://www.home-assistant.io/common-tasks/os/) · [Apps 改名说明](https://www.home-assistant.io/blog/2026/02/04/release-20262/#add-ons-are-now-called-apps)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/03_系统级命令组.md
++++ merge_draft.md
+@@ -1,194 +1,21 @@
+ ---
+-title: "第三章：系统级命令组"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 3
++title: "CLI 高频检查与使用范围"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第三章：系统级命令组 —— host / os / network / hardware
++# CLI 高频检查与使用范围
+ 
+-> [!summary] 本章讲什么
+-> 本章下沉到系统与硬件层：`ha host`（重启/关机/改名）、`ha os`（OS 升级/A-B 双槽/数据盘管理）、`ha network`（静态 IP/WiFi/VLAN）、`ha hardware`（硬件信息）。这些命令权限边界更高，误操作影响整台设备，本章特别标注高风险命令。
++CLI 是终端里的命令入口。HAOS 的 `ha` 管 OS、Supervisor 和 Core；Container 平时用 Web 界面或 `docker compose`，不要因宿主缺 `ha` 就装一个同名工具。读取日志时对应正确层级：
+ 
+-第二章讲的是应用层。这一章再往下沉一层，摸到硬件和系统：宿主机（host）的开关机、操作系统（os）的升级与数据盘管理、网络（network）的静态 IP 配置、硬件（hardware）信息查看。这几组命令的权限边界更高，**一旦误操作影响面是整个设备**，所以这一章我会特别标注哪些命令要谨慎。
++| 想看什么 | HAOS | Linux Container |
++| --- | --- | --- |
++| 安装类型与版本 | 设置 → 关于；终端 `ha info` | 设置 → 关于；`docker compose images` |
++| HA 本体日志 | `ha core logs` | `docker compose logs --tail 100 homeassistant` |
++| 管理层/主机日志 | `ha supervisor logs` / `ha host logs` | 没有 Supervisor；按宿主和 Docker 的日志排查 |
++| 改 YAML 后校验 | `ha core check` | `docker compose exec homeassistant python -m homeassistant --script check_config --config /config` |
+ 
+-## ha host：管理宿主机
+-
+-`ha host` 管理的是这台物理机（树莓派、绿板、NUC 等）本身。
+-
+-### 重启与关机
+-
+-```bash
+-# 立即重启宿主机 —— 执行前先备份、保存手头工作
+-ha host reboot
+-
+-# 关机 —— 注意：关了就没人帮你开机，需要手动上电
+-ha host shutdown
+-```
+-
+-> [!warning] 立即执行，远程谨慎
+-> 这两条命令都是**立即执行**的，没有倒计时。在远程维护时尤其要小心，重启后 SSH 会断开，等系统起来了再重连。
+-
+-### 宿主机信息与改名
+-
+-```bash
+-# 宿主机信息
+-ha host info
+-
+-# 修改主机名
+-ha host options --hostname my-home
+-```
+-
+-### 启动日志与磁盘
+-
+-```bash
+-# 宿主机启动日志
+-ha host logs boots
+-
+-# 磁盘使用情况
+-ha host disks usage
+-```
+-
+-> [!warning] 旧文档命令已废弃
+-> 旧文档里出现过 `ha host update`，但新版本源码已无此子命令。**OS 升级请走 `ha os update`**，不要照旧文档敲 `ha host update`。任何不确定的命令，先 `ha host --help` 确认。
+-
+-## ha os：管理 HAOS 操作系统
+-
+-`ha os` 管理的是 Home Assistant 操作系统镜像本身。HAOS 采用 **A/B 双槽（boot slot）** 设计，升级会切到另一个槽，失败自动回退到上一个槽，这也是它相对安全的原因。
+-
+-### 升级 HAOS
+-
+-```bash
+-# 升级到最新版
+-ha os update
+-
+-# 指定版本升级
+-ha os update --version 15.2
+-```
+-
+-升级前务必做好备份并保证供电稳定（别在 UPS 没接的情况下降级/升级时断电）。升级走的是双槽切换机制，切过去后如果启动失败会自动回退，但仍建议先备份。
+-
+-### 查看双槽版本
+-
+-```bash
+-ha os info
+-```
+-
+-输出要点：当前在跑的 OS 版本、另一个槽的版本、当前活动槽。升级失败回退后，这个命令能帮你确认当前实际运行在哪个版本。
+-
+-### 数据盘管理（高危）
+-
+-```bash
+-# 列出数据盘
+-ha os datadisk list
+-
+-# 迁移数据盘（把系统数据迁移到新盘）
+-ha os datadisk move
+-
+-# 抹除数据盘 —— 不可逆，全盘数据删除！
+-ha os datadisk wipe
+-```
+-
+-> [!warning] datadisk wipe 不可逆
+-> `ha os datadisk wipe` 会删除数据盘上的**所有数据**，且要求输入 `YES` 确认。这条命令是**本地终端专用**，SSH 终端里执行不了，必须用 HAOS 系统控制台（第一章提到的键盘+屏幕直连）操作。执行后如果数据还在，多半是坏盘，需要更换存储介质；部分硬件还要求按实体按钮（如 Yellow+CM4 的红钮、Green 的黑钮）才能真正完成抹除。
+-
+-### 其他 os 子命令
+-
+-| 子命令 | 用途 |
+-|--------|------|
+-| `ha os import` | 从 USB 导入配置 |
+-| `ha os config swap options` | 配置 swap（`--swap-size`、`--swappiness` 0-200） |
+-| `ha os boot_slot` | 查看/切换启动槽 |
+-| `ha os boards` | 板卡配置 |
+-
+-## ha network：网络配置
+-
+-`ha network` 由 NetworkManager 驱动，管网卡的 IP、网关、DNS。最常见的场景是**把设备改成静态 IP**。
+-
+-### 查看网络状态
+-
+-```bash
+-ha network info
+-```
+-
+-输出要点：每块网卡的 IP、网关、DNS、获取方式（`auto`/`static`）。注意看 `nameservers: []` —— 空数组意味着 **DNS 未配置**，这是很多"能上外网但域名解析失败"问题的根源。
+-
+-### 配置静态 IP（完整链路）
+-
+-以接口 `eth0` 为例，配置静态 IP、网关、双 DNS：
+-
+-```bash
+-ha network update eth0 \
+-  --ipv4-method static \
+-  --ipv4-address 192.168.1.100/24 \
+-  --ipv4-gateway 192.168.1.1 \
+-  --ipv4-nameserver 8.8.8.8,8.8.4.4
+-```
+-
+-关键参数说明：
+-
+-| 参数 | 含义 |
+-|------|------|
+-| `--ipv4-method static` | 静态方式；可选 `auto`（DHCP）或 `disabled` |
+-| `--ipv4-address 192.168.1.100/24` | IP 地址带掩码（**必须带 /24 这样的掩码**，不带会报错） |
+-| `--ipv4-gateway 192.168.1.1` | 网关 |
+-| `--ipv4-nameserver 8.8.8.8,8.8.4.4` | DNS，多个用逗号分隔 |
+-
+-配置完用 `ha network info` 验证，如果没生效，执行 `ha network reload` 重载网络配置（NetworkManager 驱动）：
+-
+-```bash
+-ha network reload
+-ha network info
+-```
+-
+-### 其他 network 子命令
+-
+-```bash
+-# 扫描可用 WiFi
+-ha network scan
+-
+-# 配置 WiFi（连接 WPA2 网络）
+-ha network update wlan0 --wifi-ssid my-home --wifi-psk yourpassword
+-
+-# 关闭 mdns / llmnr（某些环境下局域网发现异常时可调）
+-ha network update eth0 --mdns false --llmnr false
+-
+-# VLAN 管理
+-ha network vlan
+-```
+-
+-> [!tip] 静态 IP 不生效的排查
+-> 改静态 IP 不生效时，多半是"网关只设在一个主接口上"或没 `reload`。多网卡设备注意网关不要重复配置。
+-
+-## ha hardware：查看硬件信息
+-
+-`ha hardware` 提供系统硬件信息，配合 `ha resolution info` 排查兼容性问题。
+-
+-```bash
+-# 硬件信息总览（--raw-json 便于脚本解析）
+-ha hardware info --raw-json
+-
+-# 音频设备信息
+-ha hardware audio
+-```
+-
+-`ha hardware info` 输出主板、CPU、内存、磁盘控制器等信息；当 Supervisor 报 `unsupported` 或兼容性问题时，它和 `ha resolution info` 是排障的两板斧。
+-
+-## 本章小结
+-
+-- `ha host` 管物理机：`reboot` / `shutdown` 立即执行，远程操作要谨慎；旧文档的 `ha host update` 已废弃，升级 OS 走 `ha os update`。
+-- `ha os` 管 HAOS：`update --version` 升级、`info` 看 A/B 双槽、`datadisk wipe` 全删数据且仅限本地终端，高风险。
+-- `ha network` 配网络：静态 IP 链路是 `network update eth0 --ipv4-method static ...` → `network info` 验证 → 不生效再 `network reload`；`nameservers: []` 表示 DNS 没配。
+-- `ha hardware` 查硬件：`info --raw-json` 与 `audio` 两个子命令，配合 `ha resolution info` 排兼容性。
+-
+-下一章进入诊断面：用 `ha info` 看系统总览、用 `ha jobs` 排查卡住的后台任务、用 `ha resolution` 处理 Supervisor 发现的健康问题。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[02_核心命令组实战|第二章：核心命令组实战]] ｜ 下一章：[[04_诊断命令组|第四章：诊断命令组]] ➡️
++2026.2 界面把 Add-ons 改称 Apps。当前文档已用 `ha apps`，旧笔记常写 `ha addons`；不要据此改写 API 路径或批量搜索替换脚本。先用设备上的 `ha --help` 和子命令的 `--help` 核对。不要把重启 Core、重启 HAOS 主机、关机当成同一个操作。[HAOS 常用任务](https://www.home-assistant.io/common-tasks/os/) · [Apps 改名说明](https://www.home-assistant.io/blog/2026/02/04/release-20262/#add-ons-are-now-called-apps)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/08_完整速查表.md
++++ merge_draft.md
+@@ -1,224 +1,21 @@
+ ---
+-title: "第八章：完整速查表"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-chapter: 8
++title: "CLI 高频检查与使用范围"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# 第八章：完整速查表（cheat-sheet）
++# CLI 高频检查与使用范围
+ 
+-> [!summary] 本章讲什么
+-> 全书收官：把 `ha` 命令 19 个顶层命令组全量压成速查表——高频 11 组给一行式语法，低频 8 组给全部子命令，附全局 flags 与 `SUPERVISOR_*` 环境变量、常用命令推荐与升级一条龙。日常不翻正文，直接查这一章。
++CLI 是终端里的命令入口。HAOS 的 `ha` 管 OS、Supervisor 和 Core；Container 平时用 Web 界面或 `docker compose`，不要因宿主缺 `ha` 就装一个同名工具。读取日志时对应正确层级：
+ 
+-全书收官。这一章把 `ha` 命令的 19 个顶层命令组**全量**压成速查表——正文详述过的高频组压成一行式语法，低频组把全部子命令列出来。日常用不到翻正文，直接查这一章。
++| 想看什么 | HAOS | Linux Container |
++| --- | --- | --- |
++| 安装类型与版本 | 设置 → 关于；终端 `ha info` | 设置 → 关于；`docker compose images` |
++| HA 本体日志 | `ha core logs` | `docker compose logs --tail 100 homeassistant` |
++| 管理层/主机日志 | `ha supervisor logs` / `ha host logs` | 没有 Supervisor；按宿主和 Docker 的日志排查 |
++| 改 YAML 后校验 | `ha core check` | `docker compose exec homeassistant python -m homeassistant --script check_config --config /config` |
+ 
+-## 全局语法与 flags
+-
+-```bash
+-ha <group> <command> [args] [flags]
+-ha <group> --help        # 查看该组全部子命令
+-ha --help                # 查看全部命令组
+-```
+-
+-| Flag | 作用 | 对应环境变量 |
+-|------|------|-------------|
+-| `--api-token string` | Supervisor API token（远程必填） | `SUPERVISOR_API_TOKEN` |
+-| `--endpoint string` | Supervisor 端点（默认 `supervisor`，远程 `http://IP:PORT`） | `SUPERVISOR_ENDPOINT` |
+-| `--config string` | 配置文件（默认 `$HOME/.homeassistant.yaml`） | — |
+-| `--log-level string` | 日志级别（默认 WARN） | `SUPERVISOR_LOG_LEVEL` |
+-| `--no-progress` | 禁用进度动画 | — |
+-| `--raw-json` | 输出原始 JSON | — |
+-| `-h/--help` | 帮助 | — |
+-
+-> [!warning] 环境前提
+-> `ha` 只在 **HAOS / HA Supervised** 存在；Docker Container / Core 直装没有。Supervised 宿主 shell 无命令时用 `docker exec -it hassio_cli bash`；HAOS 控制台 `HA>` 先 `login`。
+-
+-## 高频组（一行式语法）
+-
+-### ha core
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha core check` | 校验配置语法 |
+-| `ha core info [--raw-json]` | 版本/状态 |
+-| `ha core logs [-f] [--lines N]` | Core 日志 |
+-| `ha core restart [-s/--safe-mode] [-f/--force]` | 重启（安全模式排障） |
+-| `ha core start` / `ha core stop` | 启动 / 停止 |
+-| `ha core stats` | CPU/内存/网络/磁盘统计 |
+-| `ha core update [--version x.y.z] [--backup]` | 升级 / 降级（别名 upgrade/downgrade） |
+-| `ha core rebuild` | 重建 Core 容器 |
+-| `ha core options --boot/--port/--ssl/--watchdog/--duplicate-log-file` | 运行选项 |
+-
+-### ha supervisor
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha supervisor info` | 总览（各组件版本/channel） |
+-| `ha supervisor logs [-f]` | Supervisor 日志 |
+-| `ha supervisor reload` | 轻量重载配置 |
+-| `ha supervisor update [--version]` | 升级（升级顺序第一步） |
+-| `ha supervisor options [-c/--channel stable\|beta\|dev] [-t/--timezone] [--auto-update]` | 选项 |
+-| `ha supervisor restart` | 重启 |
+-| `ha supervisor stats` | 资源统计 |
+-| `ha supervisor repair` | 修复 |
+-| `ha supervisor available_updates` | 列出可用更新 |
+-
+-### ha addons（开发版为 ha apps）
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha addons` | 列出已安装 addon |
+-| `ha addons info [slug] [--raw-json]` | addon 详情（默认 self） |
+-| `ha addons install <slug>` | 安装（只装最新版） |
+-| `ha addons uninstall <slug>` | 卸载 |
+-| `ha addons update <slug> [--version] [--backup]` | 升级（无更新时退出码 1；别名 upgrade/up） |
+-| `ha addons start/stop/restart <slug>` | 生命周期控制 |
+-| `ha addons logs <slug> [-f] [--lines N]` | 日志 |
+-| `ha addons stats <slug>` | 资源统计 |
+-| `ha addons rebuild <slug>` | 重建容器镜像 |
+-| `ha addons changelog <slug>` | 更新日志 |
+-
+-addon slug：官方 `core_*`（`core_ssh`、`core_mosquitto`）；社区 `作者ID_*`（`a0d7b954_adguard`）。获取：addon 详情页 URL `/hassio/addon/<slug>/info` 或 `docker ps` 容器名 `addon_<slug>`。
+-
+-### ha host
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha host reboot` | 重启宿主机（立即执行） |
+-| `ha host shutdown` | 关机（需手动开机） |
+-| `ha host info` | 宿主机信息 |
+-| `ha host options --hostname` | 修改主机名 |
+-| `ha host logs boots` | 启动日志 |
+-| `ha host disks usage` | 磁盘使用情况 |
+-
+-> 旧文档 `ha host update` 已废弃，OS 升级走 `ha os update`。
+-
+-### ha os
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha os update [--version x.y]` | 升级 OS（双槽切换，失败回退） |
+-| `ha os info` | A/B 双槽版本 |
+-| `ha os datadisk list` | 数据盘列表 |
+-| `ha os datadisk move` | 迁移数据盘 |
+-| `ha os datadisk wipe` | 抹除数据盘（本地终端专用，输入 YES，不可逆） |
+-| `ha os import` | 从 USB 导入配置 |
+-| `ha os config swap options --swap-size/--swappiness` | swap 设置 |
+-| `ha os boot_slot` | 启动槽查看/切换 |
+-| `ha os boards` | 板卡配置 |
+-
+-### ha network
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha network info` | 网卡 IP/网关/DNS/方法 |
+-| `ha network update <iface> --ipv4-method static\|auto\|disabled --ipv4-address --ipv4-gateway --ipv4-nameserver --wifi-ssid --wifi-psk --mdns --llmnr` | 改接口配置 |
+-| `ha network scan` | 扫描 WiFi |
+-| `ha network reload` | 重载网络配置 |
+-| `ha network vlan` | VLAN 管理 |
+-
+-静态 IP 示例：
+-
+-```bash
+-ha network update eth0 --ipv4-method static --ipv4-address 192.168.1.100/24 --ipv4-gateway 192.168.1.1 --ipv4-nameserver 8.8.8.8,8.8.4.4
+-ha network info
+-```
+-
+-### ha hardware
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha hardware info [--raw-json]` | 系统硬件信息 |
+-| `ha hardware audio` | 音频设备信息 |
+-
+-### ha info / ha jobs / ha resolution
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha info` | 系统总览（arch/channel/docker/hassos/homeassistant/hostname/machine/supervisor/timezone/supported_arch） |
+-| `ha jobs info` | 运行中/排队任务 |
+-| `ha jobs options` | 任务条件管理 |
+-| `ha jobs reset` | 重置任务队列（清 `done:null` 堆积） |
+-| `ha resolution info` | Supervisor 问题/建议（checks/issues/suggestions） |
+-| `ha resolution check run` | 手动健康检查 |
+-| `ha resolution healthcheck` | 检查项状态 |
+-| `ha resolution issue dismiss <slug>` | 忽略问题 |
+-| `ha resolution suggestion apply/dismiss <slug>` | 应用/忽略建议 |
+-
+-### ha backups
+-
+-| 命令 | 用途 |
+-|------|------|
+-| `ha backups` / `ha backups list` | 列出备份 |
+-| `ha backups new --name [--password] [-a/--app] [-f/--folders] [-l/--location] [--homeassistant-exclude-database] [--uncompressed]` | 创建备份 |
+-| `ha backups info <slug>` | 备份详情（区分 full/partial） |
+-| `ha backups restore <slug> [--password] [--folders] [--app]` | 恢复（partial 必须指定内容） |
+-| `ha backups remove <slug>` | 删除 |
+-| `ha backups options --days-until-stale 30` | 过期策略（默认 30 天） |
+-| `ha backups freeze` / `thaw` | 暂停/解冻备份引擎 |
+-| `ha backups reload` | 重载备份列表 |
+-
+-> [!warning] 备份要点
+-> `--password` 是备份加密密钥非登录密码；全量备份用 `hassio.backup_full`；CLI 无 download，下载走 Web UI。
+-
+-## 低频组（全部子命令）
+-
+-| 命令组 | 子命令 |
+-|--------|--------|
+-| `ha audio` | `info` / `default` / `volume` / `profile`（音频引擎 hassio_audio） |
+-| `ha dns` | `info` / `options` / `reset` / `restart` / `update`（内部 DNS hassio_dns） |
+-| `ha docker` | `info` / `registries add\|delete` / `migrate_storage_driver`（Docker 后端与私有镜像仓库） |
+-| `ha multicast` | `info` / `update` / `restart` |
+-| `ha observer` | `info` / `update` |
+-| `ha cli` | `info` / `update`（`ha` 工具本体升级） |
+-| `ha banner` | 打印欢迎横幅 |
+-| `ha auth` | `list` / `reset` / `cache`（`list` 仅本地终端可执行） |
+-
+-## 开发版新增组
+-
+-开发版（dev channel）额外提供：`ha mounts`、`ha security`、`ha store`。尚未进入官方 19 组文档，正式使用前以 `ha --help` 实际输出为准。
+-
+-## 常用命令推荐
+-
+-日常最值得记住的 10 条：
+-
+-```bash
+-ha info                                    # 系统总览
+-ha core check                              # 改配置后必验
+-ha core restart --safe-mode                # 排障安全重启
+-ha core logs -f                            # Core 实时日志
+-ha supervisor logs -f                      # Supervisor 实时日志
+-ha addons logs <slug> -f                   # addon 实时日志
+-ha jobs reset                              # 清卡住任务
+-ha resolution check run                    # 手动健康检查
+-ha backups new --name "manual-backup"      # 手动备份
+-ha network update eth0 --ipv4-method static --ipv4-address 192.168.1.100/24 --ipv4-gateway 192.168.1.1   # 静态 IP
+-```
+-
+-升级流程一条龙：
+-
+-```bash
+-ha backups new --name "before-upgrade"
+-ha supervisor update
+-ha core update --backup
+-ha os update
+-```
+-
+-## 本章小结
+-
+-- 19 个命令组全量覆盖：高频 11 组给一行式语法，低频 8 组（audio/dns/docker/multicast/observer/cli/banner/auth）给全部子命令。
+-- 全局 flags 与 `SUPERVISOR_*` 环境变量一张表速查，远程调用靠 `--endpoint` + `--api-token`。
+-- 开发版新增 `mounts` / `security` / `store` 三组，以 `ha --help` 实际输出为准。
+-- 所有不确定的命令，一律 `ha <组> --help` 校验后再执行。
+-
+-至此，从认识 `ha`、进入终端，到核心/系统/诊断/备份命令组实战，再到升级运维流程、常见坑排障，最后全量速查表，你已经有了完整覆盖 HAOS 命令行运维的能力。若你的部署方式是 [[Home Assistant 三种部署方式对比与选型]] 中的 Docker Container 或 Core 直装，请回到第一章确认环境前提；HAOS 部署的完整教程见 [[homeassistant/haos-deploy/部署 HAOS 详细教程]]。
+-
+----
+-
+-> 📖 [[Home Assistant ha 命令使用|返回索引]] ｜ 上一章：[[07_常见坑与排障|第七章：常见坑与排障]] ➡️
++2026.2 界面把 Add-ons 改称 Apps。当前文档已用 `ha apps`，旧笔记常写 `ha addons`；不要据此改写 API 路径或批量搜索替换脚本。先用设备上的 `ha --help` 和子命令的 `--help` 核对。不要把重启 Core、重启 HAOS 主机、关机当成同一个操作。[HAOS 常用任务](https://www.home-assistant.io/common-tasks/os/) · [Apps 改名说明](https://www.home-assistant.io/blog/2026/02/04/release-20262/#add-ons-are-now-called-apps)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-command/Home Assistant ha 命令使用.md
++++ merge_draft.md
+@@ -1,43 +1,21 @@
+ ---
+-title: "Home Assistant 中 ha 命令的使用"
+-tags:
+-  - 智能家居/HomeAssistant
+-  - HA/ha命令
+-  - 学习笔记
+-  - MOC
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: home-assistant-ha-command
+-type: tutorial-index
++title: "CLI 高频检查与使用范围"
++tags: [HomeAssistant]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: homeassistant
+ ---
+ 
+-# Home Assistant 中 ha 命令的使用
++# CLI 高频检查与使用范围
+ 
+-> [!summary] 全文摘要
+-> 面向 HAOS / HA Supervised 环境的 `ha` 命令（Home Assistant CLI）实战速查手册。先讲清 `ha` 是什么、只活在哪些环境、怎么进终端；再按命令组逐个实战：核心组（core/supervisor/addons）、系统组（host/os/network/hardware）、诊断组（info/jobs/resolution）、备份组（backups）；随后串成升级与运维流程，拆解 11 条高频坑，最后用一张 19 命令组全量速查表收尾。素材采集时间 2026-08-06，命令细节以 `ha --help` 实际输出为准。
++CLI 是终端里的命令入口。HAOS 的 `ha` 管 OS、Supervisor 和 Core；Container 平时用 Web 界面或 `docker compose`，不要因宿主缺 `ha` 就装一个同名工具。读取日志时对应正确层级：
+ 
+-## 目录
++| 想看什么 | HAOS | Linux Container |
++| --- | --- | --- |
++| 安装类型与版本 | 设置 → 关于；终端 `ha info` | 设置 → 关于；`docker compose images` |
++| HA 本体日志 | `ha core logs` | `docker compose logs --tail 100 homeassistant` |
++| 管理层/主机日志 | `ha supervisor logs` / `ha host logs` | 没有 Supervisor；按宿主和 Docker 的日志排查 |
++| 改 YAML 后校验 | `ha core check` | `docker compose exec homeassistant python -m homeassistant --script check_config --config /config` |
+ 
+-- [[01_认识 ha 命令|第一章：认识 ha 命令]] - 本质、环境、进入方式、命名澄清
+-- [[02_核心命令组实战|第二章：核心命令组实战]] - core / supervisor / addons
+-- [[03_系统级命令组|第三章：系统级命令组]] - host / os / network / hardware
+-- [[04_诊断命令组|第四章：诊断命令组]] - info / jobs / resolution
+-- [[05_备份与恢复|第五章：备份与恢复]] - backups 备份恢复链路
+-- [[06_升级与运维流程|第六章：升级与运维流程]] - 升级顺序、配置生效、远程调用
+-- [[07_常见坑与排障|第七章：常见坑与排障]] - 11 条坑 + 排障路径
+-- [[08_完整速查表|第八章：完整速查表]] - 19 命令组全量速查
+-
+-## 学习路径
+-
+-本手册沿「认识 → 实战 → 流程 → 排障 → 速查」展开。第 1 章建立 `ha` 命令的心智模型（本质、环境、入口）；第 2-5 章按命令组实战，覆盖日常 80% 运维场景；第 6 章把命令串成升级与运维 SOP；第 7 章提供高频坑排障；第 8 章是日常不翻正文直接查的全量速查表。
+-
+-本文与 [[Home Assistant 三种部署方式对比与选型]] 分工明确：选型笔记回答「HAOS / Docker Container / Supervised 该选哪个」；本文默认你已在 HAOS / HA Supervised 环境，只讲 `ha` 命令本身。部署实操见 [[homeassistant/haos-deploy/部署 HAOS 详细教程]]。
+-
+-## 笔记信息
+-
+-- **笔记类型**：实战速查手册（concept + cheat_sheet）
+-- **学习深度**：上手速查
+-- **命令范围**：只讲 `ha` 命令本身（不覆盖已弃用的 hass-cli 与 REST API）
+-- **采集时间**：2026-08-06
+-- **时效性声明**：命令子命令随版本演化（如开发版 `ha addons` 改名 `ha apps`、`ha host update` 已废弃），执行前以 `ha <group> --help` 实际输出为准。
++2026.2 界面把 Add-ons 改称 Apps。当前文档已用 `ha apps`，旧笔记常写 `ha addons`；不要据此改写 API 路径或批量搜索替换脚本。先用设备上的 `ha --help` 和子命令的 `--help` 核对。不要把重启 Core、重启 HAOS 主机、关机当成同一个操作。[HAOS 常用任务](https://www.home-assistant.io/common-tasks/os/) · [Apps 改名说明](https://www.home-assistant.io/blog/2026/02/04/release-20262/#add-ons-are-now-called-apps)

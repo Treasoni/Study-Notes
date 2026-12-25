@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/slskd自托管Soulseek客户端/README.md",
+      "action": "merge",
+      "unique": "保留原系列结构的出处，前进路线压成一张表。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/slskd自托管Soulseek客户端/01 部署与运行.md",
+      "action": "merge",
+      "unique": "保留部署身份、应用数据和三类端口；旧固定值与 EX 示例留原件。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/slskd自托管Soulseek客户端/02 账号与共享机制.md",
+      "action": "merge",
+      "unique": "保留双账号、入站与共享目录边界。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/slskd自托管Soulseek客户端/03 日常使用与配置详解.md",
+      "action": "merge",
+      "unique": "保留配置、日志、扫描及目录检查；选项默认值只针对原版本。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/slskd自托管Soulseek客户端/04 安全与进阶速览.md",
+      "action": "merge",
+      "unique": "保留本地管理暴露风险及反代、API、VPN 选读定位。"
+    }
+  ],
+  "conflicts": "历史配置锚定具体版本，有多个镜像样例；不合并不同镜像的变量，不授予新对外端口。",
+  "risks": [
+    "版本或参数差异待核实：100%、2.5 秒、3 秒、5 秒、500 毫秒、500ms、60 分钟、60 秒、v0、v4、v6、v7",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

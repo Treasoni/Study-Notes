@@ -1,0 +1,82 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/homeassistant/ha-integration/HA\351\233\206\346\210\220\345\274\200\345\217\221\346\214\207\345\215\227.md" b/-
+index 125d4aac..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/homeassistant/ha-integration/HA\351\233\206\346\210\220\345\274\200\345\217\221\346\214\207\345\215\227.md"
++++ b/-
+@@ -6,41 +6,48 @@ tags:
+   - 学习笔记
+   - MOC
+ created: 2026-08-08
+-updated: 2026-08-08
++updated: 2026-12-25
+ status: 完成
+ source_project: home-assistant-integration
++type: study-note
+ ---
+ 
+-# 从零开发 Home Assistant 自定义集成（custom integration）
++# Home Assistant 03 自定义集成开发
+ 
+-> [!summary] 本指南
+-> 面向会 Python + async/await、用过 HA 的读者，从零开发一个**可运行、可 HACS 分发**的 Home Assistant 自定义集成。主线终点：一个带 config flow + sensor + DataUpdateCoordinator + HACS 分发的最小集成。
++**目标：在测试实例里写出一个能从界面添加的温度传感器。** 先跑通添加、读数和卸载，再做分发；如果只是想接一台现成设备，还不需要写集成。
+ 
+-## 📚 目录
++## 从一个传感器开始：骨架和配置表单
+ 
+-| 章节 | 内容 | 篇幅 |
+-|------|------|------|
+-| [[01_认识HomeAssistant自定义集成\|第 1 章：认识自定义集成]] | 概念 + 生态位置 + 学习路径总览 | 短 |
+-| [[02_开发环境搭建\|第 2 章：开发环境搭建]] | Dev Container + 本地 venv + 官方脚手架 | 中 |
+-| [[03_集成骨架与manifest\|第 3 章：集成骨架与 manifest.json]] | 目录结构 + manifest 核心字段 | 中 |
+-| [[04_ConfigFlow配置流程\|第 4 章：Config Flow 配置流程]] | 表单流程 + 唯一性 + 异常语义 | 长 |
+-| [[05_Entity平台与Sensor实体\|第 5 章：Entity 平台与 Sensor 实体]] | 实体状态机 + 声明式 SensorEntityDescription | 中 |
+-| [[06_DataUpdateCoordinator数据轮询\|第 6 章：DataUpdateCoordinator 数据轮询]] | 统一轮询 + 异常映射 + 独立 API 库封装 | 长 |
+-| [[07_测试与调试\|第 7 章：测试与调试]] | pytest-homeassistant-custom-component + debugpy + logger | 中 |
+-| [[08_HACS分发\|第 8 章：HACS 分发]] | hacs.json + hassfest/hacs Action + Release | 短 |
+-| [[09_常见坑与最佳实践\|第 9 章：常见坑与最佳实践]] | 10 坑 + 7 实践，排错手册收尾 | 中 |
++把集成当成翻译员：一边听懂设备 API，一边把它的温度交给 HA。**domain** 是翻译员的固定名字；**配置条目（config entry）** 是用户添加的一台设备或一个账号；**实体（entity）** 是 HA 里能看到的一个功能或读数。
+ 
+-> [!tip] 建议阅读顺序
+-> 按第 1 → 9 章顺序阅读；**第 4、6 章是重点**，值得放慢速度。
++| 放在测试实例的 `custom_components/my_monitor/` | 责任 |
++| --- | --- |
++| `manifest.json` | domain 与目录名一致；描述名称、版本、依赖及连接类型；启用 `config_flow` |
++| `config_flow.py` | 展示表单、测试连接、给设备稳定 ID，避免重复添加 |
++| `__init__.py` | 每条配置建立运行对象，转发到对应平台；卸载时清理连接和监听 |
++| `coordinator.py`、`sensor.py` | 共享刷新结果；把结果变成显示在 HA 的传感器 |
+ 
+-## 🎯 学完能做什么
++先在独立实验实例里用一个固定温度或模拟 API 验证流程，再接真机。Core 仓库开发可按官方教程准备 Dev Container，和线上 HA 运行环境不要混用。
+ 
+-- 用 Dev Container 一键搭好开发环境，F5 断点调试
+-- 读懂并手写合法的 `manifest.json`
+-- 用官方脚手架生成骨架 + 实现 config flow 配置流程
+-- 用 DataUpdateCoordinator 轮询外部 API，暴露 sensor 实体
+-- 用 pytest 写测试，用 debugpy/logger 定位问题
+-- 走通 HACS 分发，让集成可被一键安装
++表单顺序：填地址 → 测试连接 → 得到设备稳定 ID → 拒绝重复 → 生成配置条目。连接失败给出可理解的表单错误。区分 `entry.data` 的连接信息与 `entry.options` 的可选行为；掉线先重试，凭据失效应引导重新认证。用官方教程的本地化方案验证表单文案，不把 Core 仓库的构建流程当成自定义目录的安装流程。[官方入门教程](https://contributors.home-assistant.io/core/integrations/create/) · [Config Flow](https://contributors.home-assistant.io/core/integrations/config-flow/) · [Manifest](https://contributors.home-assistant.io/core/integrations/manifest/)
+ 
+----
+-> [[01_认识HomeAssistant自定义集成|开始第 1 章 ➡️]]
++## 共享刷新、测试与分发
++
++多个实体读同一台设备时，用 **DataUpdateCoordinator** 像值班员一样集中取数，而不是每个实体各请求一次。一次读回温湿度，实体属性只是从缓存取值；网络错误不伪造为 0。
++
++### 动手实践（新手可跳过）
++
++1. `async_setup_entry` 建好客户端和协调器，先 `await coordinator.async_config_entry_first_refresh()`，把协调器放入 `entry.runtime_data`，再等待 `async_forward_entry_setups` 加载平台。循环中不直接调用阻塞 I/O。
++2. 传感器读取共享数据，使用稳定的 `unique_id` 与 `device_info` 关联设备；失败时区分网络暂时不可达与授权失效。卸载时检查平台、监听和连接是否被清理。
++3. 用 pytest 在测试环境验证「表单成功和失败」「重复设备」「首刷失败重试」「刷新后实体状态」「卸载后无残留」。禁止对真实家居或真实账户运行单元测试。日志及错误样本去除令牌、地址和设备标识。
++4. 最后做社区分发：仓库内用正确的目录结构与 `hacs.json`，检查 manifest 和版本，做 hassfest 与 HACS 校验，打一个明确版本，并在干净实例实测安装、升级和卸载。通过校验不代表自动获得收录。
++
++[数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)
++
++## 快速自检
++
++模拟设备断网：现有实体应变为不可用或由集成按正确语义处理，不应显示人为捏造的 0°C。恢复连接后应能重新读到温度。
++
++## 深入查原文
++
++[开发教程起点](01_%E8%AE%A4%E8%AF%86HomeAssistant%E8%87%AA%E5%AE%9A%E4%B9%89%E9%9B%86%E6%88%90.md) · [配置流代码](04_ConfigFlow%E9%85%8D%E7%BD%AE%E6%B5%81%E7%A8%8B.md) · [协调器示例](06_DataUpdateCoordinator%E6%95%B0%E6%8D%AE%E8%BD%AE%E8%AF%A2.md)
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 3ba62c38fce075634d6ce78ab36f73a90567c075c211165c6ba0839d7de4bc1d
+另行确认覆盖原文后追加 --replace 79daade65f9d3829c332d8ab2c23828b3e1862796c6e7ccecc075c3a113432c3

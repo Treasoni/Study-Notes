@@ -9,7 +9,7 @@
 | 区块 | 说明 |
 |------|------|
 | 主题与定位 | 「权限问题入门」定位不变，仍是 MOC 的「基础概念 / 解决权限问题」条目 |
-| 原有双链 | [[Docker MOC]]、[[docker容器搭建错误的知识讲解]]、[[docker容器如何更新]] 全部有效 |
+| 原有双链 | [[Docker MOC]]、[[docker/docker容器如何更新#配置修改与镜像更新\|docker容器搭建错误的知识讲解]]、[[docker容器如何更新]] 全部有效 |
 | 核心例子 | `-rw-r--r-- 1 root root xxx.mkv` / `rm` 被拒 / `id zhq` 输出 |
 | 媒体容器场景 | qBittorrent / Transmission / Sonarr / Radarr / Jellyfin 名单与「90% 要求 PUID/PGID」结论 |
 

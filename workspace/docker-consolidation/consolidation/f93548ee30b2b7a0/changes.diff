@@ -1,0 +1,1695 @@
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-04-Rclone挂载.md
++++ merge_draft.md
+@@ -1,882 +1,27 @@
+ ---
+-title: OpenList 网盘挂载 · 第 4 册 用 Rclone 挂到本地
+-tags:
+-  - Docker
+-  - OpenList
+-  - WebDAV
+-  - Rclone
+-  - 网盘
+-  - 实战笔记
+-  - OpenList网盘挂载
+-created: 2026-09-12
+-updated: 2026-09-13
+-status: 已完成
+-source_project: openlist-webdav-rclone-docker
+-series: OpenList → WebDAV → Rclone → Docker 全链路实战
+-volume: 4/6
++title: "Rclone 挂载给 Docker"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# 第 4 章 用 Rclone 挂到本地
++# Rclone 挂载给 Docker
+ 
+-> 🧭 分册导航 ｜ 上一册：[[OpenList网盘挂载-03-WebDAV服务]] ｜ 目录：[[OpenList网盘挂载-00-总目录]] ｜ 下一册：[[OpenList网盘挂载-05-Docker映射]]
++Rclone 先把 WebDAV 目录呈现成宿主机目录，再由 Docker 把这个目录绑定进容器。像把一个网盘入口接到本地文件架、再把文件架交给应用；**先确认宿主机能读文件，才排查容器**。
+ 
+-第 3 章结束时，我们手里只有一份**连接参数表**——Url 形如 `http[s]://your-domain:port/dav/`、Path 填 `dav`、账号即网页端账号密码。那份参数表从没被真正"打"过一次，第 3 章也明确把**端点验证**推到了本章：只有当真有一个客户端去连它，你才知道端口、路径、权限三项是不是同时对了。
++## 分段检查
+ 
+-本章就用 Linux 官方推荐的 rclone 完成这第一次真实连接，并把它变成一台**开机就在的本地磁盘**。这是全链路里参数最多、最容易选错档的一环，请按顺序做，不要跳步。
++| 阶段 | 验收办法 |
++| --- | --- |
++| Rclone 远端定义完成 | `rclone lsf remote:` 能列出测试目录；失败先查 URL、认证、TLS 和服务端权限。 |
++| 宿主机出现真实挂载 | 用 Linux 的 `findmnt -T /mnt/cloud` 确认目标对应实际挂载，并读取一份小文件。只看到空目录不代表挂载成功。 |
++| 容器可见 | 将实际已挂载的宿主目录 bind 到容器；无写入需求用只读，核对容器实际进程能列目录和打开文件。 |
++| 重启后仍可用 | 让挂载先于应用启动；若容器先绑定了空目录，先核实挂载再重建容器。只有确需传递启动后发生的子挂载时，才检查 Linux 的挂载传播配置。 |
+ 
+-## 4.1 概念：rclone 与 FUSE
++## 进阶选项（可跳过）
+ 
+-**rclone** 是一个命令行云存储工具：用 `rclone copy`、`rclone sync` 这类命令在网络存储之间搬文件。而 `rclone mount` 是它的另一副面孔——把同一个远端**挂载成本地文件系统**，于是 `ls`、`cp`、播放器、下载器都能像访问本地目录一样访问网盘。官方定义：
++FUSE 让用户态程序把远端显示为文件系统。使用 `--allow-other` 会增加可访问主体，应确认宿主机策略及目录权限，不当作默认开关。Rclone 的 VFS 缓存（让远程文件更像本地文件的临时缓冲）要按访问模式选，限制缓存空间；远端写入也要考虑网络中断。上面的流程适用于 Linux 宿主机，Docker Desktop 不照搬挂载传播做法。
+ 
+-> Rclone mount allows Linux, FreeBSD, macOS and Windows to mount any of Rclone's cloud storage systems as a file system with FUSE.
+-
+-关键词是 **FUSE** —— Filesystem in Userspace（用户态文件系统）。内核本身只认识 ext4、xfs 这些内置文件系统；FUSE 提供了一套通用框架，让一个**普通用户进程**也能对外提供文件系统。rclone 就是这个进程：它把 WebDAV 的 HTTP 请求翻译成"目录、文件、大小、读写"这些文件系统语义。
+-
+-> [!tip] 大白话：rclone 是"翻译官"，FUSE 是"标准插座"
+-> FUSE 就像墙上的一个标准插座：任何电器（文件系统）只要做成这个插头的形状，插上去就能通电。网盘本来不是"文件系统"，rclone 负责把它改造成能插进这个插座的样子。所以 `rclone mount` 不是把网盘"下载到本地"，而是**在本地开了一扇窗**——你看到的每个文件，读的时候才去云端取。
+-
+-### FUSE 三件套与自检
+-
+-FUSE 由三部分组成，缺一不可：
+-
+-| 组件 | 形态 | 作用 | 缺失时的现象 |
+-|---|---|---|---|
+-| `fuse.ko` | 内核模块 | 内核侧的框架，提供 `/dev/fuse` 设备 | `mount` 报 `unknown filesystem type 'fuse'` |
+-| `libfuse.*` | 用户态共享库（`libfuse2` / `libfuse3`） | rclone 调用的 API 库 | rclone 起不来或提示找不到 libfuse |
+-| `fusermount` / `fusermount3` | 挂载工具（可执行文件） | 替非特权用户完成 `mount()` 系统调用 | 报 `fusermount: executable file not found in $PATH` |
+-
+-先做一次自检，确认三件套齐了：
+-
+-```bash
+-# 内核模块（有输出即已加载；没有可 modprobe fuse 后再试）
+-lsmod | grep fuse
+-
+-# 用户态库
+-ldconfig -p | grep libfuse
+-
+-# 挂载工具（FUSE2 与 FUSE3 可能只有一个，也可能都在）
+-which fusermount fusermount3
+-
+-# 若上面都没输出，按发行版安装（Debian/Ubuntu 系）
+-sudo apt install fuse3
+-```
+-
+-预期结果：`lsmod` 能看到 `fuse`；`ldconfig` 能看到 `libfuse.so.2` 或 `libfuse3.so.3`；`which` 至少给出一个绝对路径。**这个路径要记住**，4.6 节的 systemd 会依赖它。
+-
+-> [!tip] 为什么普通用户也能挂载
+-> `mount()` 是特权操作，普通用户本不该调用。FUSE 的做法是引入一个 **setuid root** 的辅助程序 `fusermount` 代劳。代价是必须防止挂载者借这个能力提权，所以 fusermount 对非特权挂载**总是**自动加上两个选项：`nosuid`（挂载点里的 setuid 程序执行时不生效）和 `nodev`（挂载点里的设备文件不被当真设备打开）。这两条不用你手写，知道它默认存在就行。
+-
+-## 4.2 名词对齐与环境边界
+-
+-动手之前先统一三个词，后面会反复出现：
+-
+-| 术语              | 含义                                             | 本章具体指                                     |
+-| --------------- | ---------------------------------------------- | ----------------------------------------- |
+-| remote（远端）      | rclone 配置里的一条连接，名字由你起                          | `openlist:`，指向 `http://<宿主机IP>:5244/dav/` |
+-| mountpoint（挂载点） | 本机上一个**已存在且为空**的目录                             | `/mnt/openlist`                           |
+-| VFS             | rclone 在远端对象存储与本地文件系统之间加的一层适配，含内存目录缓存与可选磁盘文件缓存 | 决定 `--vfs-cache-mode` 那一堆行为               |
+-
+-> [!warning] 环境边界：本册命令一律以 Linux 宿主机为准
+-> 你本机是 Windows + Git Bash，所以上述命令请在 **WSL / NAS / 远程 Linux 宿主机**上执行——Git Bash 里没有 `fusermount`，也没有 FUSE 内核模块，`rclone mount` 无法按本文方式工作。Windows 侧 rclone mount 走的是 **WinFsp**（另一套机制），不在本册范围内。
+->
+-> 官方明确标注为**不支持 Windows** 的参数包括 `--allow-other`、`--allow-root`、`--allow-non-empty`、`--uid`、`--gid`、`--umask`。如果你在 Windows 上照样抄 `--allow-other`，它不会报错也不会生效，属于"静默失效"，尤其难查。
+-
+-## 4.3 配置远端：把第 3 章的参数写进 rclone
+-
+-配置里有**两件事必须做对**：URL 要指到 `/dav/`，密码必须被 obscure。
+-### 1. 安装 rclone 与挂载依赖 fuse3
+-
+-运行安装命令：
+-
+-Bash
+-
+-```
+-sudo apt update && sudo apt install -y rclone fuse3
+-```
+-
+-_在提示输入密码时输入你的 Ubuntu 用户密码（输入时屏幕不会显示字符，直接输完按回车即可）。_
+-
+-### 2. 验证安装
+-
+-安装完成后，查看版本号以验证是否成功：
+-
+-Bash
+-
+-```
+-rclone version
+-```
+-
+-**验证标准**：如果终端输出了类似 `rclone v1.60.x...` 的版本信息，说明安装成功。
+-### 方式一：交互式 `rclone config`（推荐首次使用）
+-
+-`rclone config` 是一个**问答式配置向导**：你不用手写配置文件，它问什么你答什么，答完自动把结果写进 `~/.config/rclone/rclone.conf`。
+-
+-先建立一个关键认知：**这不是一段要你"看懂"的程序输出，而是一次交互对话。** 转录里绝大多数行是程序打印给你的**菜单**（不要照抄），只有结尾是 `>` 的那几行才是**等你输入**的地方。
+-
+-#### 完整示范（已填入真实值）
+-
+-假设 OpenList 跑在 `192.168.1.10`、账号是 `admin`，一次成功的会话长这样（`←` 后面是讲解，实际屏幕不会显示）：
+-
+-```text
+-$ rclone config
+-No remotes found, make a new one?
+-n/s/q> n                              ← 新建一条连接
+-name> openlist                        ← 起名；后面命令与 systemd 都写成 openlist:
+-Storage> webdav                       ← 连接类型
+-url> http://192.168.1.10:5244/dav/    ← 换成你的真实 IP，结尾 /dav/ 不能少
+-vendor> 7                             ← 即 other，理由见下
+-user> admin                           ← 网页登录 OpenList 的账号
+-y/g/n> y                              ← 我自己输密码
+-Enter the password:                   ← 盲打密码，屏幕上不显示任何字符
+-Confirm the password:                 ← 再盲打一遍
+-```
+-
+-打完回车后**什么都不显示、直接回到 shell 提示符** —— 这就是成功，配置已经落盘。
+-
+-#### 逐行对照：哪行是提示、你要输入什么
+-
+-| 屏幕上显示的（程序打印，别照抄）                    | 你要输入的                               | 为什么                                                             |
+-| ----------------------------------- | ----------------------------------- | --------------------------------------------------------------- |
+-| `No remotes found, make a new one?` | —                                   | 只是提示：目前一条连接都没有                                                  |
+-| `n) New remote`                     | **`n`**                             | ⚠️ 这里的 `n` 是 **New（新建）**，不是"否"                                  |
+-| `name> openlist`                    | **`openlist`**                      | 连接名，随便起；**后面的命令与 systemd 都用它**，写作 `openlist:`                   |
+-| `Type of storage to configure.`     | **`webdav`**                        | 列表很长（中间 `[snip]` 是官方原文的省略标记），`webdav` 藏在里面；**直接输单词，不用输编号**      |
+-| `url> http://<宿主机IP>:5244/dav/`     | **`http://192.168.1.10:5244/dav/`** | ⚠️ `<宿主机IP>` 是占位符，**必须换成自己的真实 IP**                              |
+-| `vendor> 7`                         | **`7`**（或 `other`）                  | 对端是哪套 WebDAV 软件，OpenList 不属于前 6 类，只能选最后一档                       |
+-| `user> <OpenList 用户名>`              | **`admin`**                         | ⚠️ 同样是占位符，换成网页登录 OpenList 的账号                                   |
+-| `y/g/n> y`                          | **`y`**                             | `y` = 自己输密码；`g` = 让 rclone 随机生成；`n` = 不设                        |
+-| `Enter the password:`               | **你的密码**                            | ⚠️ **屏幕上不显示任何字符**（连 `*` 都没有），这是 Linux 密码输入的正常行为，**不是卡住**，盲打完按回车 |
+-| `Confirm the password:`             | **再打一遍**                            | 同上，确认没打错                                                        |
+-
+-#### 收尾还有几问
+-
+-官方转录到 `Confirm the password:` 就截断了，实际会话还会再问两三次（具体行文以你装的版本为准）：
+-
+-| 提示 | 你输入 | 含义 |
+-|---|---|---|
+-| `Edit advanced config?` | **`n`** | 是否进高级项，本章用不到 |
+-| `y) Yes this is OK` | **`y`** | 把生成的配置打印一遍让你确认，其中密码显示为 `*** ENCRYPTED ***` |
+-| `e/n/d/r/c/s/q>`（回到主菜单） | **`q`** | 退出配置向导 |
+-
+-> [!warning] 三处必须与第 3 章对齐
+-> - `url` 的**端口必须与网页端完全一致**（第 3 章的硬约束），结尾要带 `/dav/`；
+-> - `user` / `password` 就是网页端登录账号密码，不需要单独建 WebDAV 账号；
+-> - `vendor` 选 **`7 / Other site/service or software`**（即 `other`），理由见下。
+-
+-#### 完成后验证
+-
+-```bash
+-# 能看到配置内容（密码应是一串密文，不是你的明文）
+-cat ~/.config/rclone/rclone.conf
+-
+-# 或只列连接名，应输出 openlist:
+-rclone listremotes
+-```
+-
+-填错了不必重来：向导主菜单里的 `e) Edit existing remote` 可以改已有连接。
+-
+-#### 官方原文转录（供对照，可跳过）
+-
+-（`[snip]` 是官方原文自带的省略标记。）
+-
+-```text
+-$ rclone config
+-No remotes found, make a new one?
+-n) New remote
+-s) Set configuration password
+-q) Quit config
+-n/s/q> n
+-name> openlist
+-Type of storage to configure.
+-Choose a number from below, or type in your own value
+-[snip]
+-XX / WebDAV
+-   \ "webdav"
+-[snip]
+-Storage> webdav
+-URL of http host to connect to
+-Choose a number from below, or type in your own value
+- 1 / Connect to example.com
+-   \ "https://example.com"
+-url> http://<宿主机IP>:5244/dav/
+-Name of the WebDAV site/service/software you are using
+-Choose a number from below, or type in your own value
+- 1 / Fastmail Files
+-   \ (fastmail)
+- 2 / Nextcloud
+-   \ (nextcloud)
+- 3 / Owncloud
+-   \ (owncloud)
+- 4 / Sharepoint Online, authenticated by Microsoft account
+-   \ (sharepoint)
+- 5 / Sharepoint with NTLM authentication, usually self-hosted or on-premises
+-   \ (sharepoint-ntlm)
+- 6 / rclone WebDAV server to serve a remote over HTTP via the WebDAV protocol
+-   \ (rclone)
+- 7 / Other site/service or software
+-   \ (other)
+-vendor> 7
+-User name
+-user> <OpenList 用户名>
+-Password.
+-y) Yes type in my own password
+-g) Generate random password
+-n) No leave this optional password blank
+-y/g/n> y
+-Enter the password:
+-password:
+-Confirm the password:
+-password:
+-```
+-
+-### 方式二：直接写 `rclone.conf`
+-
+-配置文件默认在 `~/.config/rclone/rclone.conf`（Linux）。一段可直接使用的片段：
+-
+-```ini
+-[openlist]
+-type = webdav
+-url = http://<宿主机IP>:5244/dav/
+-vendor = other
+-user = <OpenList 用户名>
+-pass = <obscure 后的密码>
+-```
+-
+-字段的名字与必填性来自 rclone 官方 WebDAV 文档：
+-
+-| 键 | 官方字段名 | 必填 | 说明 |
+-|---|---|---|---|
+-| `url` | `--webdav-url` | **是** | 要连接的 http host 的 URL |
+-| `vendor` | `--webdav-vendor` | 否 | 声明对端是哪套 WebDAV 实现，用来开启额外特性 |
+-| `user` | `--webdav-user` | 否 | 用户名 |
+-| `pass` | `--webdav-pass` | 否 | **必须 obscure** |
+-| `bearer_token` | `--webdav-bearer-token` | 否 | 用令牌替代账号密码 |
+-
+-`pass` 的官方原文提示是：**Input to this must be obscured - see rclone obscure.** 两种生成方式：
+-
+-- 走上面的交互式 `rclone config`，它会在你输入明文后自动存成密文，回显为 `pass: *** ENCRYPTED ***`；
+-- 或者手写配置前先用 obscure 命令生成密文串，再粘到 `pass =` 后面：
+-
+-```bash
+-rclone obscure '<你的明文密码>'
+-# 把输出的密文串整段填进 rclone.conf 的 pass = 后面
+-```
+-
+-> [!warning] 不要把明文密码直接写进 `pass =`
+-> 官方要求该字段输入必须经过 obscure。直接填明文，rclone 会把它当成一段**密文**去解密，得到的是乱码密码——现象就是无论账号多正确都 401，而且报错完全不会提示你"密码没加密"。这是本章最容易卡住的一个假故障。
+-
+-### 为什么 `vendor` 填 `other`
+-
+-`vendor` 的官方取值有八档：
+-
+-| 取值 | 对应系统 |
+-|---|---|
+-| `fastmail` | Fastmail Files |
+-| `nextcloud` | Nextcloud |
+-| `owncloud` | Owncloud 10 PHP based WebDAV server |
+-| `infinitescale` | ownCloud Infinite Scale |
+-| `sharepoint` | Sharepoint Online，Microsoft 账号认证 |
+-| `sharepoint-ntlm` | 使用 NTLM 认证的 Sharepoint，通常自建或本地部署 |
+-| `rclone` | rclone 自己 `serve webdav` 提供的 WebDAV 服务 |
+-| `other` | Other site/service or software |
+-
+-OpenList 是自己实现的 WebDAV 服务，不属于 `fastmail` / `nextcloud` / `owncloud` / `infinitescale` / `sharepoint` / `sharepoint-ntlm` 中的任何一类，也不是 rclone 自己 serve 出来的，因此只能落在最后一档 `other`。
+-
+-代价是 rclone 会按**普通 WebDAV** 对待它，而普通 WebDAV 缺两样东西：
+-
+-| 能力 | 普通 WebDAV（含 OpenList） | Fastmail / ownCloud / Nextcloud |
+-|---|---|---|
+-| 修改时间（mtime） | **不支持** | 支持 |
+-| 哈希（SHA1 / MD5） | **不支持** | 支持 |
+-| rclone 判断"文件有没有变" | 只能靠大小等有限信息 | 大小 + mtime + hash |
+-
+-这直接影响 `rclone sync` / `copy` 这类命令的准确性：没有 mtime 与 hash，两端文件大小相同而内容不同时，rclone 可能判断不出差异。对"挂载起来当本地盘用"（本章目标）影响较小，但如果你打算用同一个 remote 做定期同步备份，就要知道这个先天短板。
+-
+-## 4.4 先验证再挂载：用 `rclone ls` 探端点
+-
+-第 3 章之所以把端点验证推到这里，是因为只有客户端能给出可观察的结果。rclone 提供了非挂载的读取命令，正好当探针用：
+-
+-```bash
+-# 列出远端顶层目录（只列目录，最轻量）
+-rclone lsd openlist:
+-
+-# 列出远端所有文件
+-rclone ls openlist:
+-
+-# 把本地目录拷上去（写入方向的验证，可选）
+-rclone copy /home/source openlist:backup
+-```
+-
+-**这一步是本章的分水岭**，请按症状对照：
+-
+-| 现象 | 最可能的原因 | 回查章节 |
+-|---|---|---|
+-| `401 Unauthorized` | `pass` 填了明文没 obscure；或用户权限项没开齐 | 本章 4.3 / 第 3 章权限项 |
+-| `403 Forbidden` | 只开了 `WebDAV 管理` 没开读写所需的具体权限项 | 第 3 章 |
+-| `404 Not Found` | `url` 少了或错写成别的路径，未指向 `/dav/` | 第 3 章连接参数表 |
+-| 连不上 / 超时 | 端口与网页端不一致，或防火墙 | 第 3 章 |
+-| 能列出但看不到第 2 章挂的目录 | OpenList 用户 `Base path` 限制了可见范围 | 第 2 章 |
+-
+-只要 `rclone lsd openlist:` 能打印出你在第 2 章挂进来的存储目录名，第 3、4 章之间那条断口就接上了。**先过这一步，再碰 mount**——不要跳过验证直接装 systemd，否则后面出问题时分不清是权限、端点还是挂载配置的锅。
+-
+-## 4.5 挂载
+-
+-### 挂载点必须是"已存在且为空"的目录
+-
+-官方对挂载点的要求是 `/path/to/local/mount` 必须是一个 **empty existing** directory —— 注意是**两个条件同时成立**：目录要先存在（`mkdir`），而且里面是空的。常见报错正是把这两条搞混。
+-
+-```bash
+-# 先建空目录（/mnt 归 root，建完把属主改成自己，之后才能用普通用户挂载，不一定要用这，只是这个路径适合服务器后台服务）
+-sudo mkdir -p /mnt/openlist
+-sudo chown "$USER" /mnt/openlist
+-
+-# 确认它是空的（应无输出）
+-ls -A /mnt/openlist
+-
+-# 最简挂载（前台）
+-rclone mount openlist: /mnt/openlist
+-```
+-
+-`openlist:` 后面不带路径表示挂载整个远端根；也可以只挂某个子目录，写成 `openlist:子目录`。如果你确实需要挂到一个非空目录，rclone 提供了 `--allow-non-empty`，但它会让原有内容被挂载**遮蔽**（不是把文件合并进去），能不用就不用。
+-**1. `openlist:` 和 `openlist:子目录` 是什么区别？**
+-
+-这决定了你挂载出来的**目录层级**：
+-
+-- **`openlist:`（后面不加东西）**：
+-    - 把 OpenList 的**全部内容**都挂出来。
+-    - 你打开本地文件夹，第一层看到的是 `夸克网盘` 这个文件夹；以后如果你在 OpenList 里又添加了百度网盘、阿里云盘，它们也会并排显示在里面。
+-- **`openlist:夸克网盘/影视`（指定某个子路径）**：
+-    - **只挂载这一层**。
+-    - 你打开本地文件夹，直接看到的就是《星际穿越》、《头号玩家》等视频文件，跳过了外面的“夸克网盘”文件夹，适合专门给影视播放器当专用媒体库。
+-
+-### 前台还是后台
+-
+-- **默认前台**：命令会占住当前终端，这时另开一个窗口去做 `ls`。按 `Ctrl+C`（或收到 SIGINT / SIGTERM）时挂载会自动停止。
+-- **`--daemon` 强制后台**：主程序启动子进程维护挂载，等到就绪或超时后自行退出。
+-
+-后台模式的代价是**必须手动卸载**：
+-
+-```bash
+-# 后台模式下的卸载（按系统上安装的是哪个 fusermount 二选一）
+-fusermount -u /mnt/openlist
+-# …或
+-fusermount3 -u /mnt/openlist
+-# macOS，或 Linux 上使用 nfsmount 时
+-umount /mnt/openlist
+-```
+-
+-> [!warning] 卸载可能失败：挂载点忙
+-> 如果挂载点正在被使用（有进程在里面读写），`umount` 会失败，此时需要你自己先停掉占用进程。排查时先 `lsof +D /mnt/openlist` 看谁占着。
+-
+-### 本章主坑：`--vfs-cache-mode` 四档选型
+-
+-这是全章最容易选错、也最影响体感的一个参数。官方默认值是 **`off`**，但默认值不等于推荐值——官方在 Limitations 里直说：
+-
+-> Without the use of `--vfs-cache-mode` this can only write files sequentially, it can only seek when reading. This means that many applications won't work with their files on an rclone mount without `--vfs-cache-mode writes` or `--vfs-cache-mode full`.
+-
+-四档的定位一句话概括：**档位越高，兼容性越好，占磁盘越多。**
+-
+-|           | `off`（默认） | `minimal`  | `writes`        | `full`              |
+-| --------- | --------- | ---------- | --------------- | ------------------- |
+-| 只读文件      | 直连远端      | 直连远端       | 直连远端            | 缓存到磁盘               |
+-| 只写 / 读写文件 | 直连远端      | 缓冲到磁盘      | 缓冲到磁盘           | 缓冲到磁盘               |
+-| 读+写同时打开   | ❌         | ✅          | ✅               | ✅                   |
+-| 写时 seek   | ❌         | ❌          | ✅               | ✅                   |
+-| 上传失败重试    | ❌         | ❌          | ✅（指数递增，最长 1 分钟） | ✅                   |
+-| 磁盘占用      | 无         | 最小         | 中               | 可能很大                |
+-| 稀疏文件依赖    | 无         | 无          | 无               | **有**（FAT/exFAT 不行） |
+-| 适用        | 只读为主      | 小磁盘 + 读写同开 | **日常写入推荐**      | 读多、要快、磁盘充足          |
+-
+-各档要点：
+-
+-- **`off`**：读写都直连远端，磁盘占用为 0。代价是一组操作被明确禁掉：不能同时以读写方式打开、以写方式打开不能 seek、已存在文件以写方式打开必须带 `O_TRUNC`、`O_APPEND` / `O_TRUNC` 被忽略，以及最伤的一条——**上传失败不能重试**（一次网络抖动就可能导致写失败且不自动补偿）。适合只读为主、或写入量小且能容忍偶发失败、且磁盘紧张的场景。
+-- **`minimal`**：只为"读写同开"兜底，是**磁盘占用最小**的兼容性改善，不解决 seek，也不解决上传重试。
+-- **`writes`**：只读文件仍**直连远端**（省磁盘，代价是读没加速），只写 / 读写文件先缓冲到磁盘；**支持全部常规文件系统操作**，且**上传失败会按指数递增间隔重试，最长到 1 分钟**。对"挂载给下载器 / 媒体库做写入"的常见用途，这一档通常是**性价比最优解**。
+-- **`full`**：读写全部落盘，连**读**过的文件也缓存，第二次读走本地，播放 / 重复读取体验最好；代价是磁盘占用可能很大，读时会预读 `--buffer-size`（内存）+ `--vfs-read-ahead`（磁盘）字节。缓存文件是**稀疏文件**——一个 10GB 视频只读了开头，`ls -l` 显示 10GB，实际磁盘占用可能只有几十 MB。
+-
+-> [!warning] `full` 专属警告：缓存目录不能放在 FAT/exFAT 上
+-> 不是所有文件系统都支持稀疏文件，**FAT/exFAT 就不支持**。缓存目录落在这种文件系统上，rclone 表现会非常差并记录一条 ERROR 日志。所以用 `full` 之前先确认 `--cache-dir` 落在 ext4 / xfs / btrfs 这类文件系统上——很多 U 盘、SD 卡、部分外置硬盘出厂就是 FAT/exFAT。
+-
+-> [!tip] 大白话：四档像"门口暂存筐的大小"
+-> `off` = 不放筐，快递直接塞门缝，掉了就掉了（失败不重试）；`minimal` = 放个小筐，只接"边读边写"的件；`writes` = 放个正常筐，所有写件先落筐、失败还能重投；`full` = 干脆把整间屋当仓库，连读过的件也存一份，取第二次特别快，但屋子必须是**结实的地板**（支持稀疏文件），放在烂地板（FAT/exFAT）上反而会塌。
+-
+-本章建议的推进方式：**先用 `off` 把挂载本身跑通**（确认路径、权限、端点都对），确认无误后再按用途调到 `writes` 或 `full`。第一次挂载就上 `full`，会把"挂载失败"和"缓存目录选错"两类问题混在一起，很难定位。
+-
+-### 关键默认值速查
+-
+-调参前先知道起点在哪：
+-
+-| 参数 | 默认值 | 一句话说明 |
+-|---|---|---|
+-| `--vfs-cache-mode` | `off` | 四档选型，见上 |
+-| `--vfs-cache-max-age` | `1h0m0s` | 按**最后访问时间**淘汰缓存中的对象 |
+-| `--vfs-cache-poll-interval` | `1m0s` | 检查缓存是否过期的间隔 |
+-| `--vfs-cache-max-size` | `off`（不限制） | 缓存总大小上限 |
+-| `--vfs-write-back` | `5s` | 文件关闭且 5 秒未被访问后才回写远端 |
+-| `--dir-cache-time` | `5m0s` | 目录条目缓存时长 |
+-| `--poll-interval` | `1m0s` | 轮询远端变更的间隔，**必须小于 `--dir-cache-time`** |
+-| `--attr-timeout` | `1s` | 内核缓存文件属性的时长 |
+-| `--uid` / `--gid` | `1000` / `1000` | 覆盖文件系统报告的 uid/gid（Windows 不支持） |
+-| `--umask` | `002` | 覆盖权限位（Windows 不支持） |
+-| `--file-perms` | `666` | 文件权限 |
+-| `--dir-perms` | `777` | 目录权限 |
+-| `--daemon-wait` | `1m0s` | 后台模式下等待挂载就绪的最长时间 |
+-| `--transfers`（全局） | `4` | 使用写缓存时，从缓存并行上传的文件数 |
+-
+-其中三条值得单独提醒：
+-
+-- **`--vfs-cache-max-age` 按访问时间算，不是入缓存时间。** 访问一次，1 小时的计时就重置一次。
+-- **`--vfs-cache-max-size` 可能被超出。** 它只每 `--vfs-cache-poll-interval` 检查一次，而且"打开中的文件不能被淘汰"（open files cannot be evicted from the cache），实际占用可能高于你设的上限。
+-- **写缓存的并行度看 `--transfers`，不是 `--checkers`。** 使用 `writes` / `full` 时，全局 `--transfers` 决定从缓存并行上传的数量，而 `--checkers` 对 VFS **没有影响**。调上传并发时改错参数会白忙一场。
+-
+-文件回写时机也值得记一句：文件只在**被关闭**、且**连续 `--vfs-write-back` 秒未被访问**时才回写远端；如果 rclone 在此期间退出或被杀，未上传的文件会在下次以**相同参数**运行时继续上传。
+-
+-**使用推荐的参数重新挂载**：
+-
+-```
+-rclone mount openlist:/夸克网盘/音乐 ~/openlist/music \
+-  --vfs-cache-mode full \
+-  --vfs-cache-max-size 10G \
+-  --daemon
+-```
+-
+-- **`--vfs-cache-mode full`**：采纳了系统的建议开启完整缓存，音乐拖动进度条秒响应。
+-- **`--vfs-cache-max-size 10G`**：限制缓存最大占用 10GB 本地硬盘空间，超出会自动清理。
+-- **`--daemon`**：**后台运行**。回车后终端会立刻返回命令提示符，不会再卡住窗口。
+-
+-### 两条风险要主动隔离
+-
+-**风险一：多实例共用 VFS 缓存可能损坏数据。** 只要 `--vfs-cache-mode` 不是 `off`，就**不要**让两个 rclone 实例用同一份缓存去操作同一个（或互相重叠的）远端，否则可能造成数据损坏。解法是给每个实例独立的缓存目录：
+-
+-```bash
+-# 实例 A
+-rclone mount openlist: /mnt/openlist-a \
+-  --vfs-cache-mode writes --cache-dir /var/cache/rclone/instance-a
+-
+-# 实例 B（即使指向同一远端，也要用不同缓存目录）
+-rclone mount openlist: /mnt/openlist-b \
+-  --vfs-cache-mode writes --cache-dir /var/cache/rclone/instance-b
+-```
+-
+-官方补了一句"如果两个远端不重叠，就无需担心"，但实践中判断"是否重叠"很容易出错，**养成每个实例独立 `--cache-dir` 的习惯最省事**。调不通时加 `-vv` 运行，rclone 会打印文件缓存的实际位置，可以用它确认缓存到底落在哪。
+-
+-**风险二：`--attr-timeout` 窗口内的截断 / 乱码。** 机制是内核会把文件属性（大小、修改时间等）缓存 `--attr-timeout` 这么久；在这段时间内如果**远端文件长度发生了变化**（比如你从网页端或另一台机器改了它），内核仍按旧长度去读，就会读到截断的尾部或末尾乱码。调大它（如 10s、1m）能减少内核对 rclone 的回调、提升效率，但**窗口越大概率越高**；默认 `1s` 是权衡后的最低有效值，不建议随意调大。反过来，如果文件不会在 rclone 控制之外发生变化，就没有损坏的可能——对稳定不改的媒体库，这个风险基本可忽略。
+-
+-### 挂载与 sync/copy 的可靠性差异
+-
+-理解 VFS 缓存的前提，是知道这两者根本不是一类东西：
+-
+-- `rclone sync` / `copy` 是**一次性任务**：传完就走，失败就重试整块，可靠性靠"大量重试"堆出来。
+-- `rclone mount` 是**长期文件系统**：应用以为自己在写本地磁盘，写一半失败时，文件系统没法像同步任务那样"整块重来"——除非先把上传内容落到本地磁盘，也就是上面选的 VFS 缓存。
+-
+-> [!tip] 大白话：快递 vs 自家信箱
+-> `sync/copy` 像**发快递**：递送失败可以退回重发，直到成功为止。`mount` 像**你家门口的投递口**：别人把信塞进来就走了，塞到一半掉地上没法"重投整封"，除非你在门口先放一个暂存筐（VFS 缓存）接住。缓存模式选得对不对，决定了这个筐有多大、能不能接住失败的投递。
+-
+-## 4.6 开机自启：systemd
+-
+-把 `rclone mount` 丢在终端里跑显然不能算"挂到本地"，必须交给 systemd。
+-**不是必须的，这完全取决于你的使用目的。**
+-
+-如果你只是自己平时在电脑上听听音乐、临时拷贝文件，**完全不需要配置这一大套**；但如果你把这台 Ubuntu 当作无人值守的服务器，希望**重启后不用手动敲命令、或者后续要搭配 Docker/播放器服务**，那么配置它才是最省心的做法。
+-### 什么时候“不需要”配置？
+-
+-- **使用频率低**：你只是偶尔用一下，用完就关。
+-- **能接受手动命令**：每次重启电脑后，自己在终端里敲一次带 `--daemon` 的命令让它在后台跑（比如 `rclone mount ... --daemon`）。
+-- **纯个人本地使用**：只有你登录的这一个账号看文件，系统里没有跑 Docker、没有跑 Jellyfin/Emby/Navidrome 等后台服务。
+-### 什么时候“必须”配置？
+-
+-1. **服务器无人值守**：服务器断电重启、系统更新重启后，挂载点能自动拉起，不需要你每次连 SSH 进去重新执行命令。
+-2. **防掉线自动拉起**：网盘或网络偶尔波动断开，`systemd` 会自动帮你重新挂载（`Restart=always`）。
+-3. **搭配 Docker 或媒体服务器（核心原因）**：
+-    - 如果后续用 Docker 跑音乐服务（如 Navidrome）或影视服务（如 Emby/Jellyfin），Docker 开机启动往往比你手动输命令快。如果没有 systemd 控制顺序，Docker 启动时读取到的就是一个空文件夹。
+-    - 教程里强调的 `allow_other`（门禁授权），正是因为 Docker 内部是以独立身份运行的，不开启这个参数 Docker 会直接报错“Permission denied（无权访问）”。
+-
+-### 第一步：启用 FUSE 的 `user_allow_other`
+-
+-FUSE 默认只允许 root 使用 `allow_other`，这个限制可以由一个用户态配置项 `user_allow_other` 解除；该配置项写在 `/etc/fuse.conf`：
+-
+-方法一：
+-```bash
+-sudo tee /etc/fuse.conf << 'EOF'
+-# The file /etc/fuse.conf allows for the following parameters:
+-#
+-# user_allow_other - Using the allow_other mount option works fine as root, in
+-# order to have it work as user you need user_allow_other in /etc/fuse.conf as
+-# well. (This option allows users to use the allow_other option.) You need
+-# allow_other if you want users other than the owner to access a mounted fuse.
+-# This option must appear on a line by itself. There is no value, just the
+-# presence of the option.
+-
+-user_allow_other
+-
+-# mount_max = n - this option sets the maximum number of mounts.
+-# Currently (2014) it must be typed exactly as shown
+-# (with a single space before and after the equals sign).
+-
+-#mount_max = 1000
+-EOF
+-```
+-
+-方法二：
+-如果选择手动编辑：
+-Bash
+-```
+-sudo nano /etc/fuse.conf
+-```
+-需要做的修改只有两处：
+-1. 在第 3 行 `user_allow_other - Using...` 最前面补上 `#` （把它变回注释）。
+-2. 找到中间单独一行的 `#user_allow_other`，删掉前面的 `#`，让它变成纯粹的 `user_allow_other`
+-![](assets/OpenList网盘挂载-04-Rclone挂载/file-20260913011205962.png)
+-
+-```bash
+-# 验证
+-grep user_allow_other /etc/fuse.conf
+-# 预期输出：user_allow_other
+-```
+-
+-
+-`allow_other` 在 OpenList 场景下为什么重要：第 5 章要把这个挂载点交给 Docker 容器，而容器里的进程 UID 往往不是你的登录用户，没有 `allow_other` 就会直接 `Permission denied`。
+-
+-> [!tip] 大白话：`allow_other` 是"门禁授权"
+-> 默认情况下，FUSE 挂载点只对**挂载者本人**开门——就像你刷自己的工牌进自己的工位。`allow_other` 相当于给同部门的同事也发了临时工牌；但它只发给你所在这个 user namespace 及其下属小组，跨命名空间（比如容器自建的 userns）还是进不来。
+-
+-### 第二步：建日志目录
+-
+-服务以普通用户身份运行，写不了 `/var/log/`，改用用户自己的目录：
+-
+-```bash
+-mkdir -p ~/.local/log
+-```
+-
+-### 第三步：写 unit
+-
+-这是一个 **Linux systemd 服务配置文件**（Unit 文件），相当于一份给 Linux 操作系统的“后台任务托管说明书”。
+-
+-它的核心作用是把你的 `rclone mount` 挂载命令包装成一个系统常驻服务，实现**开机自动挂载、后台默默运行（无需开着终端黑窗口）、以及断线闪退时自动拉起**。
+-
+-**各区块功能拆解**
+-- **`[Unit]`（启动条件与信息）**
+-    - `Description`：给这个服务起个备注名。
+-    - `AssertPathIsDirectory`：检查挂载目标目录是否存在，如果不存在就直接报错，防止挂载跑空。
+-    - `After=network-online.target`：**必须等服务器成功连上网之后**再执行挂载，避免开机时网卡还没通导致连不上网盘。
+-- **`[Service]`（核心运行逻辑）**
+-    - `Type=notify`：让 systemd 确认网盘真正挂载就绪后，才将状态标记为“运行成功”。
+-    - `User=YOUR_USER`：以指定的普通用户身份运行，而不是权限过高的 root 用户。
+-    - `ExecStart=...`：服务启动时在后台执行的那条超长 `rclone mount` 挂载命令（包含缓存策略、日志输出路径等）。
+-    - `ExecStop=...`：当服务停止或关机时，执行安全的卸载命令（`fusermount3 -u ...`）。
+-    - `Restart=always` 与 `RestartSec=10`：**防掉线守门员**。如果网盘网络波动导致连接中断，等待 10 秒后自动重新挂载。
+-- **`[Install]`（安装规则）**
+-    - `WantedBy=default.target`：告知系统在正常开机启动时自动加载该服务。
+-
+-**如果要使用，必须替换其中的占位符**
+-
+-这份配置模板中有两处硬编码的占位符，直接保存是无法运行的：
+-
+-1. **`YOUR_USER`**：需要全部替换为你的 Ubuntu 用户名（从之前的终端提示符看，你的用户名是 `zhq`）。
+-2. **`/mnt/openlist`**：替换为你实际要挂载的目标本地路径，必须**先建好、且是空的**（做法见 4.5 节）。本册主挂载点沿用它；想再挂别的目录，另起一个 `/mnt/openlist-<用途>` 一类的路径（见第五步）。
+-
+-```ini
+-# /etc/systemd/system/rclone-openlist.service
+-[Unit]
+-Description=rclone OpenList
+-AssertPathIsDirectory=/mnt/openlist
+-After=network-online.target
+-
+-[Service]
+-Type=notify
+-User=YOUR_USER
+-ExecStart=/usr/bin/rclone mount --config=/home/YOUR_USER/.config/rclone/rclone.conf --vfs-cache-mode full --vfs-cache-max-age 4h --vfs-fast-fingerprint --allow-other --log-file=/home/YOUR_USER/.local/log/rclone_openlist.log --log-level INFO "openlist:" /mnt/openlist
+-ExecStop=/bin/fusermount3 -u /mnt/openlist
+-Restart=always
+-RestartSec=10
+-
+-[Install]
+-WantedBy=default.target
+-```
+-
+-指令逐条说明：
+-
+-| 指令 | 作用 |
+-|---|---|
+-| `Type=notify` | 挂载点就绪后服务才进入 started |
+-| `AssertPathIsDirectory=` | 挂载点目录不存在时服务启动失败，而不是悄悄跑空 |
+-| `After=network-online.target` | 等网络就绪再启动 |
+-| `User=YOUR_USER` | 以普通用户运行（`allow_other` 场景下的常见安排） |
+-| `ExecStop=` | 停止服务时手动卸载 |
+-| `Restart=always` / `RestartSec=10` | 挂载掉线后自动重启，间隔 10 秒 |
+-| `WantedBy=default.target` | 开机自启 |
+-
+-其中两个参数单独解释一下：
+-
+-- `--vfs-cache-max-age 4h`：缓存对象在最后一次访问后保留 4 小时；
+-- `--vfs-fast-fingerprint`：指纹计算时跳过快操作，**准确度略降但快得多**，能改善缓存文件的打开速度；
+-
+-> [!warning] 两个容易写错的地方
+-> **① `ExecStop` 里写 `fusermount` 还是 `fusermount3` 是发行版差异。** Fedora 用 FUSE3 所以写 `fusermount3`；Debian/Ubuntu 上取决于系统装的是 FUSE2 还是 FUSE3——用 4.1 节 `which fusermount fusermount3` 的结果决定。写错名字的表现是停止服务时卸载失败，但服务本身看起来"启动了"，很容易漏查。
+-> **② systemd 下没有环境变量。** mount unit 运行时没有 `PATH`、`HOME`，所以 `~` 不展开，`--config`、`--cache-dir` 一律要写**绝对路径**（官方在 mount helper 一节也重复了这条）。此外 rclone 会使用回退 PATH `/bin:/usr/bin` 去找 `fusermount`，请确认 4.1 节查到的路径就落在这两个目录里。
+-
+-另外，新版 Ubuntu 的 AppArmor 可能拦截挂载，报错形如 `fusermount3: mount failed: Permission denied`。官方给出的处理是 `sudo aa-disable /usr/bin/fusermount3`（可能需要先 `apt install apparmor-utils`）。禁用安全模块本身有代价，只在你确实撞上、且确认是 AppArmor 导致时才用。
+-
+-### 第四步：启用、验证与卸载
+-
+-前三步做完，unit 还只存在于你的编辑里——**必须落到 `/etc/systemd/system/`，systemd 才看得见它**。用 `tee` 写盘最省事（heredoc 的 `'EOF'` 带引号，阻止 shell 展开变量，正好让里面的路径原样写死）：
+-
+-```bash
+-sudo tee /etc/systemd/system/rclone-openlist.service > /dev/null <<'EOF'
+-[Unit]
+-Description=rclone OpenList
+-AssertPathIsDirectory=/mnt/openlist
+-After=network-online.target
+-
+-[Service]
+-Type=notify
+-User=YOUR_USER
+-ExecStart=/usr/bin/rclone mount --config=/home/YOUR_USER/.config/rclone/rclone.conf --vfs-cache-mode full --vfs-cache-max-age 4h --vfs-fast-fingerprint --allow-other --log-file=/home/YOUR_USER/.local/log/rclone_openlist.log --log-level INFO "openlist:" /mnt/openlist
+-ExecStop=/bin/fusermount3 -u /mnt/openlist
+-Restart=always
+-RestartSec=10
+-
+-[Install]
+-WantedBy=default.target
+-EOF
+-```
+-
+-内容就是第三步那份 unit，`YOUR_USER` 换成 `zhq`、`/mnt/openlist` 换成你实际要挂的本地目录，按第三步的占位符说明替换即可。
+-
+-#### 启用
+-
+-```bash
+-sudo systemctl daemon-reload                  # 让 systemd 重新读取 unit 文件；少这一步，它看不见你刚写的文件
+-sudo systemctl enable --now rclone-openlist.service
+-```
+-
+-`enable` 是登记开机自启，`--now` 是顺带立刻启动，两条命令合一。
+-
+-#### 验证四连
+-
+-```bash
+-systemctl status rclone-openlist.service        # 预期 Active: active (running)
+-systemctl is-enabled rclone-openlist.service    # 预期 enabled
+-ls -l /mnt/openlist                             # 预期看到第 2 章挂进来的目录
+-mount | grep /mnt/openlist                      # 预期看到一条 FUSE 挂载行
+-```
+-
+-因为是 `Type=notify`，`running` 不只是"进程活着"，而是**挂载点已就绪**——所以 `status` 与 `ls` 应当同时成立。若 `status` 是 `running` 而 `ls` 空着，回第三步查 `Type=` 是否误写成了 `simple`。
+-
+-#### 改过 unit 之后
+-
+-```bash
+-sudo systemctl daemon-reload
+-sudo systemctl restart rclone-openlist.service
+-```
+-
+-> [!warning] 只 `restart` 不 `daemon-reload`，等于没改
+-> systemd 只在 `daemon-reload` 时把 unit 文件重新读进内存。少这一步，跑的还是旧配置——现象是"参数改了完全没反应"，很容易被误判成"这个参数根本不起作用"。这两条命令请当成一个整体来记。
+-
+-#### 停止与卸载
+-
+-```bash
+-sudo systemctl stop rclone-openlist.service   # 触发 ExecStop → fusermount3 -u
+-ls -A /mnt/openlist                            # 卸载成功后应为空（无输出）
+-mount | grep /mnt/openlist                     # 应无输出
+-```
+-
+-注意停止 ≠ 取消开机自启：`stop` 只管这一次，下次开机仍会自动挂上（因为它还是 `enabled`）。要彻底关掉：
+-
+-```bash
+-sudo systemctl disable --now rclone-openlist.service
+-```
+-
+-服务失败时优先直接看日志文件而不要只看 `journalctl`（信息更详细）：
+-
+-```bash
+-cat ~/.local/log/rclone_openlist.log
+-```
+-
+-### 第五步：新加别的挂载
+-
+-> [!note] 一条铁律：一个挂载点 = 一个 unit = 一个 rclone 进程
+-> `ExecStart` 一次只起一条 `rclone mount`。想同时挂两个目录（比如整体挂 `/mnt/openlist`，音乐再单独挂 `/mnt/openlist-music` 给播放器当专用媒体库），**不是去改现有 unit，而是再复制一份 unit**。
+-
+-#### 四步复制法
+-
+-1. 建新的空挂载点（沿用 4.5 节的规矩：**已存在**且**为空**）
+-2. 复制现有 unit，按下面那张表改
+-3. `daemon-reload` + `enable --now`
+-4. 验证挂载点
+-
+-要改的地方，一张表对完：
+-
+-| 改哪 | 原值（第三步那份） | 新值 |
+-|---|---|---|
+-| **文件名** | `rclone-openlist.service` | `rclone-openlist-music.service` |
+-| `Description=` | `rclone OpenList` | `rclone OpenList (音乐)` |
+-| `AssertPathIsDirectory=` | `/mnt/openlist` | `/mnt/openlist-music` |
+-| `ExecStart=` 的**远端路径** | `"openlist:"` | `"openlist:/夸克网盘/音乐"` |
+-| `ExecStart=` 的**本地路径** | `/mnt/openlist` | `/mnt/openlist-music` |
+-| `ExecStart=` 的 `--log-file` | `rclone_openlist.log` | `rclone_openlist_music.log` |
+-| `ExecStart=` 的 `--cache-dir` | *（原 unit 没写）* | `--cache-dir=/var/cache/rclone/openlist-music` |
+-| `ExecStop=` | `/mnt/openlist` | `/mnt/openlist-music` |
+-
+-#### 三样必须各自独立，不能共用
+-
+-| 项 | 共用的后果 | 做法 |
+-|---|---|---|
+-| `--log-file` | 两个进程往同一个文件写，内容交错、互相覆盖 | 一个挂载一个日志文件名 |
+-| `--cache-dir` | **4.5 节风险一**：多实例共用同一份 VFS 缓存可能损坏数据 | 一个挂载一个缓存目录 |
+-| `--vfs-cache-max-size` | 一个挂载吃光全部磁盘，另一个写不进去 | 各自设配额 |
+-
+-> [!warning] 最容易踩的一脚：默认 `--cache-dir` 本来就是共用的
+-> 第三步那份 unit **没有写 `--cache-dir`**，于是它落在 rclone 的默认缓存目录。再加第二个挂载时如果照样不写，两个 rclone 进程就共用同一份缓存——**正是 4.5 节"风险一"点名要隔离的场景**。所以加第二个挂载的正确姿势是：**把新旧两个 unit 都补上各自的 `--cache-dir`**，而不是只给新加的那个补。
+-
+-#### 场景一：同一个 remote，挂不同子目录
+-
+-`openlist:` 这条 remote 不用动，只是把挂载目标换到它下面的某个子目录：
+-
+-```bash
+-sudo mkdir -p /mnt/openlist-music
+-sudo chown "$USER" /mnt/openlist-music
+-```
+-
+-```ini
+-# /etc/systemd/system/rclone-openlist-music.service
+-[Unit]
+-Description=rclone OpenList (音乐)
+-AssertPathIsDirectory=/mnt/openlist-music
+-After=network-online.target
+-
+-[Service]
+-Type=notify
+-User=YOUR_USER
+-ExecStart=/usr/bin/rclone mount --config=/home/YOUR_USER/.config/rclone/rclone.conf --vfs-cache-mode full --vfs-cache-max-age 4h --vfs-fast-fingerprint --cache-dir=/var/cache/rclone/openlist-music --allow-other --log-file=/home/YOUR_USER/.local/log/rclone_openlist_music.log --log-level INFO "openlist:/夸克网盘/音乐" /mnt/openlist-music
+-ExecStop=/bin/fusermount3 -u /mnt/openlist-music
+-Restart=always
+-RestartSec=10
+-
+-[Install]
+-WantedBy=default.target
+-```
+-
+-与第三步那份逐字对比，差别只有上表那几处。启用：
+-
+-```bash
+-sudo systemctl daemon-reload
+-sudo systemctl enable --now rclone-openlist-music.service
+-systemctl status rclone-openlist-music.service
+-ls -l /mnt/openlist-music
+-```
+-
+-#### 场景二：另起一条新 remote
+-
+-如果新挂载连的**不是同一个 OpenList**（比如另一个 OpenList 实例，或坚果云之类的另一种 WebDAV），先按 4.3 的向导建一条新 remote：
+-
+-```bash
+-rclone config            # 再走一遍向导，起个新名字，例如 openlist2
+-rclone lsd openlist2:    # 先验证这条新 remote 通不通，再动 systemd
+-```
+-
+-然后复制 unit，把 `ExecStart` 里的 `"openlist:"` 换成 `"openlist2:"`，其余照上表改。
+-
+-> [!tip] 不用复制配置文件
+-> 一个 `~/.config/rclone/rclone.conf` 里可以放任意多条 remote。新 remote 只是让这个文件里多出一段 `[openlist2]`，`--config` 依旧指向同一个文件——不需要第二份 conf，也不需要改 `--config`。
+-
+-#### 删除一个挂载
+-
+-```bash
+-sudo systemctl disable --now rclone-openlist-music.service   # 停掉并取消开机自启
+-sudo rm /etc/systemd/system/rclone-openlist-music.service    # 删掉 unit 文件
+-sudo systemctl daemon-reload                                 # 让 systemd 忘掉它
+-ls -A /mnt/openlist-music                                    # 卸载成功后应为空
+-```
+-
+-`disable --now` 里的 `--now` 会触发停止流程、进而执行 `ExecStop` 里的卸载，所以挂载点会自动卸掉，不用再手动 `fusermount3 -u` 一次。
+-
+-#### 命名对齐，出问题好查
+-
+-建议三处名字保持同构：unit 用 `rclone-<remote>-<用途>.service`，挂载点用 `/mnt/<remote>-<用途>`，日志用 `rclone_<remote>_<用途>.log`。出故障时看一眼 unit 名，就知道它对应哪个挂载点、日志在哪。
+-
+-> [!tip] 新挂载点也要给 Docker 用的话
+-> 第 5 册 compose 里写的是 `${RCLONE_MOUNT:-/mnt/openlist}`，指向的是主挂载点。要把新的音乐挂载点也交给容器，这个变量（或那行 `--mount` 的 `src`）得相应改掉，并在 compose 里多写一条。
+-
+-### 附：目录缓存刷新
+-
+-| 需求 | 命令 |
+-|---|---|
+-| 强制刷新**全部**目录缓存 | `kill -SIGHUP $(pidof rclone)` |
+-| 通过远程控制接口刷新全部 | `rclone rc vfs/forget` |
+-| 定向失效单个文件 / 目录 | `rclone rc vfs/forget file=path/to/file dir=path/to/dir` |
+-
+-前两条都有个前提：`kill` 方式假设**只有一个 rclone 实例在跑**（`pidof rclone` 会取所有实例）；`rclone rc` 方式需要事先配置好远程控制接口。日常最常用的是 SIGHUP。
+-
+-另外，`--poll-interval` **必须小于 `--dir-cache-time`**，设为 `0` 可禁用轮询，且仅对支持的 remote 有效。如果后端不支持轮询，那么"在网页端或另一台机器上做的改动"要等目录缓存过期（默认 5 分钟）才会被看到——这也是很多"目录不刷新"问题的根因。
+-
+-## 4.7 章末可跑产出
+-
+-完成后应当满足三条：
+-
+-**1. 挂载点能 `ls` 到第 2 章挂进来的内容**
+-
+-```bash
+-ls -l /mnt/openlist
+-```
+-
+-看得到内容，说明这条链路真的通了：
+-
+-```text
+-rclone 进程
+-  → openlist: 远端（WebDAV over HTTP）
+-    → OpenList /dav/ 端点
+-      → 用户权限项（WebDAV 读取）
+-        → 第 2 章挂载的存储
+-          → 网盘 / 本地目录
+-```
+-
+-**2. `systemctl status` 见 `active (running)`**
+-
+-因为是 `Type=notify`，看到 `running` 差不多同时意味着**挂载点已就绪**，而不只是进程活着。
+-
+-**3. reboot 后自动恢复**
+-
+-```bash
+-sudo systemctl reboot
+-# 重新登录后
+-ls -l /mnt/openlist
+-systemctl status rclone-openlist.service
+-```
+-
+-若重启后没挂上，按这个顺序查：
+-
+-| 症状 | 查什么 |
+-|---|---|
+-| `fusermount: executable file not found in $PATH` | `/bin` 与 `/usr/bin` 下是否有 fusermount / fusermount3 |
+-| 报路径找不到 | `ExecStart` 里的 `--config`（以及 `--cache-dir`，若写了）是否为绝对路径 |
+-| 挂载点空 / 权限拒绝 | `/etc/fuse.conf` 里的 `user_allow_other` 是否已启用 |
+-| `fusermount3: mount failed: Permission denied` | Ubuntu 是否被 AppArmor 拦截 |
+-| 启动"成功"但挂载点空 | `Type=` 是否误写成 `simple` |
+-
+-## 本章小结
+-
+-- `rclone mount` 用 **FUSE** 把云存储变成本地文件系统；FUSE 由内核模块 `fuse.ko`、用户态库 `libfuse.*`、挂载工具 `fusermount` 三件套组成，`fusermount` 以 setuid root 安装并对非特权挂载自动加 `nosuid` + `nodev`。
+-- 远端配置的关键是 `type = webdav`、**必填的 `url`**（要指到 `/dav/`，端口与网页端一致）、以及**必须 obscure 的 `pass`**；`vendor = other` 是唯一合适的一档，后果是只能按普通 WebDAV 工作——**不支持修改时间，也不支持哈希**。
+-- `--vfs-cache-mode` 默认 `off`，四档是本章主坑：`off` 读写直连远端、不支持读写同开、写不能 seek、上传失败**不能重试**；`writes` 支持全部常规操作并按指数间隔重试上传（最长 1 分钟）；`full` 连读也缓存、缓存是稀疏文件，**FAT/exFAT 上会性能崩并记 ERROR**。
+-- 两条风险要主动隔离：多个 rclone 实例共用同一远端缓存**可能损坏数据**（用 `--cache-dir` 隔离）；`--attr-timeout` 窗口内远端文件长度变化可能表现为**截断或末尾乱码**。
+-- systemd 集成：`Type=notify` 保证"服务 started 时挂载点已就绪"；systemd 下没有环境变量、`~` 不展开、PATH 回退到 `/bin:/usr/bin`，所以 `--config` / `--cache-dir` 必须写绝对路径。
+-- 一个挂载点 = 一个 unit = 一个 rclone 进程。再加挂载是**复制 unit**、不是改现有 unit；每个实例必须有自己的 `--cache-dir` 和 `--log-file`——默认缓存目录本来就是共用的，不隔离就会撞上上面那条"风险一"。
+-- 本机是 Windows + Git Bash，上述命令需在 WSL / NAS / 远程 Linux 宿主机执行；`--allow-other`、`--uid`、`--umask` 等参数**不支持 Windows**。
+-
+-## 相关笔记
+-
+-- [[WSL-Windows子系统forLinux]] —— 本册未覆盖的 Windows / WSL 路线
+-- [[linux磁盘相关的知识]] —— 挂载点与文件系统的基础
+-- [[linux的文件权限]] —— `allow_other` 与权限问题的 Linux 侧基础
+-
+-## 来源
+-
+-- rclone 官方文档 — [rclone mount](https://rclone.org/commands/rclone_mount/)
+-- rclone 官方文档 — [WebDAV](https://rclone.org/webdav/)
+-- Linux 内核官方文档 — [FUSE Overview](https://docs.kernel.org/filesystems/fuse/fuse.html)
+-- rclone 论坛帖 — [How to mount Rclone persistently on Fedora Linux (on boot)](https://forum.rclone.org/t/how-to-mount-rclone-persistently-on-fedora-linux-on-boot/53738) —— systemd unit 写法与 `/etc/fuse.conf` 路径出自这篇社区经验，非官方推荐写法
+-
+----
+-
+-> 🧭 分册导航 ｜ 上一册：[[OpenList网盘挂载-03-WebDAV服务]] ｜ 目录：[[OpenList网盘挂载-00-总目录]] ｜ 下一册：[[OpenList网盘挂载-05-Docker映射]]
++[Rclone mount 文档](https://rclone.org/commands/rclone_mount/) · [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-05-Docker映射.md
++++ merge_draft.md
+@@ -1,512 +1,27 @@
+ ---
+-title: OpenList 网盘挂载 · 第 5 册 映射给 Docker 容器
+-tags:
+-  - Docker
+-  - OpenList
+-  - WebDAV
+-  - Rclone
+-  - 网盘
+-  - 实战笔记
+-  - OpenList网盘挂载
+-created: 2026-09-12
+-updated: 2026-09-12
+-status: 已完成
+-source_project: openlist-webdav-rclone-docker
+-series: OpenList → WebDAV → Rclone → Docker 全链路实战
+-volume: 5/6
++title: "Rclone 挂载给 Docker"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# 第 5 章 映射给 Docker 容器
++# Rclone 挂载给 Docker
+ 
+-> 🧭 分册导航 ｜ 上一册：[[OpenList网盘挂载-04-Rclone挂载]] ｜ 目录：[[OpenList网盘挂载-00-总目录]] ｜ 下一册：[[OpenList网盘挂载-06-排障速查]]
++Rclone 先把 WebDAV 目录呈现成宿主机目录，再由 Docker 把这个目录绑定进容器。像把一个网盘入口接到本地文件架、再把文件架交给应用；**先确认宿主机能读文件，才排查容器**。
+ 
+-第 4 章结束时，宿主机上多了一个 `/mnt/openlist`（示例路径）：它是 rclone 用 FUSE 挂出来的目录，`ls` 能看到聚合后的网盘内容。现在的问题是：**怎么让一个 Docker 容器也能看到它？**
++## 分段检查
+ 
+-这一步的技术名字叫"挂载"，但真正的难点不在命令怎么写，而在两个判断：**该用哪种挂载类型**（为什么这里不能选 named volume），以及**容器以什么身份去看这些文件**（同一个链路上，两个容器的答案可能不一样）。本章把这两件事讲透，然后给出两条通用的挂载模式，最后用一个一次性测试容器把只读、读写各验证一遍。
++| 阶段 | 验收办法 |
++| --- | --- |
++| Rclone 远端定义完成 | `rclone lsf remote:` 能列出测试目录；失败先查 URL、认证、TLS 和服务端权限。 |
++| 宿主机出现真实挂载 | 用 Linux 的 `findmnt -T /mnt/cloud` 确认目标对应实际挂载，并读取一份小文件。只看到空目录不代表挂载成功。 |
++| 容器可见 | 将实际已挂载的宿主目录 bind 到容器；无写入需求用只读，核对容器实际进程能列目录和打开文件。 |
++| 重启后仍可用 | 让挂载先于应用启动；若容器先绑定了空目录，先核实挂载再重建容器。只有确需传递启动后发生的子挂载时，才检查 Linux 的挂载传播配置。 |
+ 
+----
++## 进阶选项（可跳过）
+ 
+-## 5.1 核心概念：bind mount 还是 named volume——本章没有选择题
++FUSE 让用户态程序把远端显示为文件系统。使用 `--allow-other` 会增加可访问主体，应确认宿主机策略及目录权限，不当作默认开关。Rclone 的 VFS 缓存（让远程文件更像本地文件的临时缓冲）要按访问模式选，限制缓存空间；远端写入也要考虑网络中断。上面的流程适用于 Linux 宿主机，Docker Desktop 不照搬挂载传播做法。
+ 
+-先把两类挂载的差别摆清楚。
+-
+-| | bind mount（绑定挂载） | named volume（命名卷） |
+-| --- | --- | --- |
+-| 数据放在哪 | 宿主机上**你指定的**那个路径 | Docker 在**自己的存储目录**里创建的新目录 |
+-| 谁管理 | 你（宿主机文件系统的普通目录） | Docker（创建、维护、隔离都由它负责） |
+-| 宿主机上能直接看到吗 | 能，就是那个路径 | 能，但要先 `docker volume inspect` 查到位置 |
+-| 典型定位 | 需要宿主机与容器**同时**访问同一份文件 | 持久化容器自己产生的数据 |
+-| 传播设置 | 可配置 | 固定 `rprivate`，**不可配置** |
+-
+-Docker 官方文档对 volume 的描述是：它是"用于容器的持久化数据存储，由 Docker 创建和管理"，创建后存放在宿主机的一个目录里，"与 bind mount 的相似之处在于此，区别在于 volume 由 Docker 管理，并且与宿主机的核心功能相隔离"。`docker volume inspect` 出来的 `Mountpoint` / `Source` 形如 `/var/lib/docker/volumes/my-vol/_data`，`docker inspect` 里的 `Type` 字段是 `volume`[^c5-S18]。
+-
+-然后是**选型的分水岭**，这是本章全部推理的起点，官方原话是：
+-
+-> Volumes are not a good choice if you need to access the files from the host, as the volume is completely managed by Docker. Use bind mounts if you need to access files or directories from both containers and the host.
+-
+-翻译过来：**需要从宿主机访问这些文件时，volume 不是好选择**，因为 volume 完全由 Docker 管理；需要容器与宿主机**同时**访问同一文件或目录时，应该用 bind mount[^c5-S18]。
+-
+-拿这把尺子量一下本章的场景：
+-
+-- 第 4 章的 rclone 挂载点 `/mnt/openlist` 是一个**已经存在于宿主机上**的 FUSE 文件系统。它由 rclone 进程提供，不是 Docker 造出来的。
+-- volume 只能在 Docker 自己的存储目录里创建，你**没法把一个已存在的宿主机目录"变成" volume**——volume 的数据目录名是 Docker 起的。
+-- 因此，要把 `/mnt/openlist` 交给容器，**只能用 bind mount**。这不是偏好问题，是唯一可行项。
+-
+-> [!tip] 大白话
+-> 把 bind mount 想成"把自家书架上指定的那一格直接敞开给客人看"——格子还在你家，客人看到的和你看到的永远是同一份。named volume 则像"Docker 自己家的一个储物柜"：柜子放在哪、里面怎么摆，全由 Docker 说了算，你从客厅看不见也够不着。
+-> 所以：**要宿主机和容器看同一份东西，就用 bind mount**；本章的 rclone 挂载点正是"宿主机上已有、Docker 造不出来"的那种东西。
+-
+-顺带记住 volume 的一条硬限制，后面讲传播时会用到：官方明确 volume 使用 `rprivate`（recursive private）bind propagation，而且"bind propagation 对 volume 不可配置"[^c5-S18]。也就是说，只要选了 volume，挂载传播这一整块能力就与你无关了。
+-
+----
+-
+-## 5.2 bind mount 的四条硬语义
+-
+-bind mount 的行为不复杂，但有四条容易踩的规则，官方文档把它们列在同一节里[^c5-S11]。
+-
+-**第一条：默认对宿主机文件有写权限。** 官方原话 `Bind mounts have write access to files on the host by default.`。副作用是容器里的进程可以改动宿主机的文件系统——创建、修改、甚至删除重要的系统文件，因此官方提醒这有安全含义。要阻止写入，就在挂载项里加 `readonly` 或 `ro`：
+-
+-```bash
+-# 官方两种写法等价
+-docker run --mount type=bind,src=<宿主机路径>,dst=<容器内路径>,readonly ...
+-docker run -v <宿主机路径>:<容器内路径>:ro ...
+-```
+-
+-**第二条：bind mount 创建在 Docker daemon 所在的那台宿主机上，不是客户端。** 官方原话 `Bind mounts are created to the Docker daemon host, not the client.`，并进一步说明：如果用的是远程 Docker daemon，你就**没法**用 bind mount 去访问客户端机器上的文件。对本章意味着：**rclone 挂载点必须与 Docker daemon 在同一台机器上**。如果 daemon 跑在远程宿主机，你得在那台宿主机上重新做第 4 章的挂载。
+-
+-**第三条（本章最重要的一条）：挂进非空目录会遮蔽原有内容，而且这个行为与 volume 不同。** 官方对它的描述是：把文件或目录 bind mount 进容器里一个"本来就有文件或目录"的目录时，**原有内容被挂载遮蔽（obscured）**；类比是你在 Linux 宿主机上往 `/mnt` 里存了文件，然后又往 `/mnt` 挂了一个 U 盘——`/mnt` 原来的内容就被 U 盘的内容盖住了，直到 U 盘被卸载。接着是一条坏消息：
+-
+-> With containers, there's no straightforward way of removing a mount to reveal the obscured files again. Your best option is to recreate the container without the mount.
+-
+-容器里没有简单的办法卸下挂载、把被遮住的文件找回来，**最佳做法是去掉这个挂载、重建容器**。官方还专门点了一句：`this behavior differs from that of volumes`——**这个行为与 volume 不同**[^c5-S11]。这正是本章 bind mount / volume 对比的直接证据：
+-
+-- 挂一个**空的 volume** 到装有文件的容器目录，容器里原有的文件会被**复制进** volume（官方行为，可用 `volume-nocopy` 阻止）；
+-- 挂一个 bind mount 到同样的位置，原有文件则是被**遮蔽**，不会被复制，也拿不回来。
+-
+-所以映射时一定挑一个"容器里本来就是空的"目标路径。本章的示例统一用 `/media/openlist`——这个路径在干净镜像里不存在，不会遮住任何东西。
+-
+-> [!tip] 大白话
+-> 遮蔽就像在书架上贴了一张大海报：海报后面的书**还在**，但你伸手只能拿到海报。想拿回后面的书，唯一省事的办法是把海报整张撕掉重贴——对应到容器，就是删掉容器重建。所以别往容器里"本来就装着东西"的目录上挂，挑个空位挂。
+-
+-**第四条：带 bind mount 的容器与宿主机强绑定。** 官方说这类容器"strongly tied to the host"：bind mount 依赖宿主机上存在特定目录结构，换一台没有同样目录结构的宿主机运行就可能失败[^c5-S11]。这解释了为什么"先挂载再起容器"是硬顺序——挂载点是运行前提，不是运行结果。
+-
+----
+-
+-## 5.3 两种写法：`--mount` 还是 `-v`
+-
+-bind mount 有两种写法，官方对一般场景的结论很直接：`In general, --mount is preferred.`，因为 `--mount` 更显式、且支持全部可用选项[^c5-S11]。
+-
+-两者的关键差别落在"宿主机路径不存在时会怎样"：
+-
+-| | `--mount`（长写法） | `-v` / `--volume`（短写法） |
+-| --- | --- | --- |
+-| 路径不存在时 | **报错**，不自动创建 | **自动创建**该目录 |
+-| 创建成什么 | ——（不创建） | **始终创建为目录**（哪怕你想要的是文件） |
+-| 选项覆盖 | 支持全部选项 | 支持常用选项 |
+-| 推荐度 | 一般更推荐，更显式 | 简短，适合熟手 |
+-
+-`-v` 的行为官方原文是：用 `--volume` 去 bind mount 一个宿主机上**尚不存在**的文件或目录时，"Docker 会替你在宿主机上自动创建该目录。它始终被创建为目录"[^c5-S11]。这句话的杀伤力在于后半个——**它始终创建为目录**。如果你本意是挂一个还不存在的**文件**（比如 `rclone.conf`），`-v` 会默默建出一个同名**目录**，容器里的程序读到的就是空目录，而不是你期待的配置文件。这正是第 6 章排障表里"-v 自动建目录造成的空目录假象"的来历。
+-
+-`--mount` 遇到不存在的源路径则当场报错，官方给出的错误原文是[^c5-S11]：
+-
+-```text
+-$ docker run --mount type=bind,src=/dev/noexist,dst=/mnt/foo alpine
+-docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: /dev/noexist.
+-```
+-
+-如果你确实想让 `--mount` 也自动创建源目录，官方提供了一个显式开关 `bind-create-src`[^c5-S11]：
+-
+-```bash
+-docker run --mount type=bind,src=/home/user/mydir,dst=/mnt/foo,bind-create-src alpine
+-```
+-
+-> [!tip] 大白话
+-> `-v` 像个不吭声的助手：你说漏了嘴、路径写错，它也默默给你把目录建出来（而且只会建成目录），等你发现"怎么是空的"时已经绕了远路。`--mount` 像个较真的助手：路径不对就当场甩你一个报错，让你立刻改对。**排错比省字更重要，所以一般优先 `--mount`。**
+-
+-**本章的场景该选哪个？** 一句话：优先 `--mount`。因为 rclone 挂载点是第 4 章已经建好的**已存在**目录，`-v` 的"自动创建"在这里一点忙也帮不上，反而只能带来"创建成目录"的误伤风险；而 `--mount` 的报错恰好能在挂载点没挂上时**立刻发现**——这本就是排障里最想要的反馈。
+-
+----
+-
+-## 5.4 传播（bind propagation）：默认双向都不传
+-
+-这一节可以先用一句话跳过：**大多数用户永远不需要配置它**（官方原话 `many users never need to configure it`）[^c5-S11]。但本章要讲清楚它的边界，因为你挂进来的东西本身就是一个 FUSE 挂载点，属于容易和传播打交道的场景。
+-
+-绑定传播（bind propagation）指的是：在一个 bind mount 内部新建的挂载，能不能传播到该挂载的副本上。官方用 `/mnt`（同时挂到 `/tmp`）举例：传播设置决定 `/tmp/a` 上的挂载会不会也出现在 `/mnt/a` 上[^c5-S11]。
+-
+-官方列出的六个取值与含义[^c5-S11]：
+-
+-| 取值 | 含义 |
+-| --- | --- |
+-| `shared` | 双向：原挂载的子挂载暴露给副本，副本的子挂载也传播回原挂载 |
+-| `slave` | 单向：原挂载的子挂载副本能看到；反方向不行 |
+-| `private` | 私有：子挂载不向任何一方暴露 |
+-| `rshared` | 同 `shared`，且传播延伸到双方**嵌套**的挂载点 |
+-| `rslave` | 同 `slave`，且传播延伸到双方**嵌套**的挂载点 |
+-| `rprivate` | **默认值**。同 `private`，原挂载与副本内任何位置的挂载点都不向任何方向传播 |
+-
+-四条必须记住的边界：
+-
+-1. **默认是 `rprivate`**，"对 bind mount 和 volume 都是如此"[^c5-S11]。也就是默认双向都不传播——容器里再挂东西，宿主机看不到。
+-2. **只有 bind mount 能配置，而且只在 Linux 宿主机上**。官方原话：`It is only configurable for bind mounts, and only on Linux host machines.`[^c5-S11]。这是本章 5.1 节"选了 volume 就没有传播能力"的呼应。
+-3. **挂载传播在 Docker Desktop 下不工作**（官方 Note：`Mount propagation doesn't work with Docker Desktop.`）[^c5-S11]。
+-4. **设置之前，宿主机文件系统本身要已经支持绑定传播**[^c5-S11]。
+-
+-短写法的写法是把它当成第三个字段里的一个逗号分隔选项；官方示例（逐字）把同一个 `target/` 挂了两次，第二次同时加 `ro` 和 `rslave`[^c5-S11]：
+-
+-```bash
+-# --mount 写法
+-docker run -d \
+-  --name devtest \
+-  --mount type=bind,source="$(pwd)"/target,target=/app \
+-  --mount type=bind,source="$(pwd)"/target,target=/app2,readonly,bind-propagation=rslave \
+-  nginx:latest
+-
+-# 等价的 -v 写法
+-docker run -d \
+-  --name devtest \
+-  -v "$(pwd)"/target:/app \
+-  -v "$(pwd)"/target:/app2:ro,rslave \
+-  nginx:latest
+-```
+-
+-**递归与只读**：如果被 bind mount 的路径本身含有挂载（本章正是如此——`/mnt/openlist` 就是 FUSE 挂载），默认情况下这些子挂载**也会被包含进来**。这个行为由 `bind-recursive` 选项控制，而它**只被 `--mount` 支持，`-v` / `--volume` 不支持**（官方原话）[^c5-S11]。它的取值有 `enabled`（默认）/ `disabled` / `writable` / `readonly` 四个[^c5-S11]。
+-
+-关于"递归只读"，官方给了一个很实际的警告：如果 bind mount 是只读的，Docker Engine 会**尽力**把子挂载也一起变成只读，这叫递归只读；但**递归只读挂载要求 Linux 内核 5.12 或更高**。内核更旧时，子挂载会被自动以读写方式挂载；在内核低于 5.12 时尝试用 `bind-recursive=readonly` 把子挂载设为只读，会**直接报错**[^c5-S11]。
+-
+-> [!warning] 易错点
+-> "外层加了 `:ro`，里面就全都只读了"——**不成立**。内核低于 5.12 时子挂载会自动变成读写，所以一个看似只读的挂载里仍可能存在可写的子路径。依靠 `:ro` 做安全隔离时，必须知道这条边界。
+-
+----
+-
+-## 5.5 SELinux：`z` 与 `Z`，以及两个"不支持"
+-
+-如果宿主机开着 SELinux，bind mount 需要额外打标签，否则容器可能因为没有标签权限而读不到文件。官方提供了两个选项[^c5-S11]：
+-
+-- `z`：表示 bind mount 的内容在**多个容器间共享**；
+-- `Z`：表示内容**私有、不共享**。
+-
+-有两条后果必须提前知道：
+-
+-1. **这个改动作用于宿主机文件本身**。官方原话：`This affects the file or directory on the host machine itself and can have consequences outside of the scope of Docker.`[^c5-S11]。也就是说，加 `:z` / `:Z` 改的不是容器的视图，是宿主机上那个目录的标签。官方为此专门警告：把 `/home`、`/usr` 这类系统目录以 `Z` 挂进去，会把宿主机搞到无法运行，可能得手工重打标签。
+-2. **`--mount` 无法修改 SELinux 标签**（官方原话 `It is not possible to modify the SELinux label using the --mount flag.`）[^c5-S11]。要用 `z`/`Z`，只能用 `-v` 的短写法把选项跟在第三个字段里，例如官方示例的 `-v "$(pwd)"/target:/app:z`[^c5-S11]。
+-
+-还有一个只在与 Swarm services 同用时才出现的坑：官方 Important 块写明，用 bind mount 配 services 时，SELinux 标签（`:Z` 与 `:z`）以及 `:ro` **都会被忽略**[^c5-S11]。
+-
+-> 说明：本章的抓取片段里，`--volume` 选项表那一行把选项名 `z` / `Z` 丢掉了（只剩描述文字），所以上面这两个选项名是从正文小节标题与示例行确认的，不是从表格行读到的。
+-
+----
+-
+-## 5.6 本章第二个必须讲清的点：运行身份的两套机制
+-
+-到这里，"挂得上"的问题解决了。接下来是"以谁的身份看"——这是本章最容易把一条链路跑崩的地方。
+-
+-关键事实是：**这条链路上的两个容器，可能用两套完全不同的运行身份机制。** 取决于镜像由谁维护。
+-
+-### 机制一：OpenList 官方镜像——`user:` / `--user`
+-
+-OpenList 官方文档写得非常明确[^c5-S01]：
+-
+-> 在 `v4.1.0` 以后的版本中（不包含 `v4.1.0`），OpenList 镜像已经移除了 `PUID`、`PGID`，并借鉴于 MariaDB 的构建方式，使用 `useradd` 增加了用户 `openlist`（UID 1001）和组 `openlist`（GID 1001），并使用该用户运行 `openlist server`。
+-
+-紧接着是官方对使用者的要求：**你需要手动处理映射目录的权限问题**，确保容器内的 `openlist(1001)` 用户有权限访问映射的目录；官方同时给出另一条路——"您也可以通过 `--user UID:GID` 的方式来运行容器指定容器内运行 OpenList 的用户和组，让容器内有权限访问映射的目录"[^c5-S01]。在环境变量表里，`PUID`/`PGID` 的说明也标注为"运行身份 UID/GID，在 v4.1.0 以后的版本中废弃"[^c5-S01]。
+-
+-也就是说，OpenList 官方镜像这一侧的控制手段是：**要么把宿主机目录 chown 给 1001，要么用 `user:` / `--user` 指定运行身份**。这两条在第 1 章已经展开过，这里只需记住它的机制形态。
+-
+-### 机制二：LinuxServer.io 镜像——`-e PUID` / `-e PGID`
+-
+-下面是 **LinuxServer.io 自己的立场**。必须先说清层级：S12 是 **LinuxServer.io 这个镜像维护方的说法，属于镜像维护方口径，不是 Docker 官方文档**。它描述的是其自家镜像的约定，读者不应把它当作 Docker 引擎的通用规则。
+-
+-LinuxServer.io 的说明是：Docker 把容器都跑在 `root` 用户域下（因为需要网络配置、进程管理、文件系统访问），因此容器内进程也以 `root` 运行；后果是"容器生命周期内创建的所有文件和目录都归 `root` 所有，从而你无法访问它们"。他们给出的解法是 `PUID` 与 `PGID`：`Using the PUID and PGID allows our containers to map the container's internal user to a user on the host machine.`[^c5-S12]
+-
+-取值怎么来？官方让他们在运行 `id $user` 后关注输出里的 `uid` 与 `gid` 两项（`The two values you will be interested in are the uid and gid.`）[^c5-S12]，一般为 1000/1000。
+-
+-而最关键的一句，是他们页面顶部 Info 框里的原话[^c5-S12]：
+-
+-> We are aware that recent versions of the Docker engine have introduced the `--user` flag. Our images are not yet compatible with this, so we recommend continuing usage of PUID and PGID.
+-
+-翻译：他们知道新版 Docker 引擎引入了 `--user` 标志，但**他们的镜像尚不兼容 `--user`**，所以建议继续使用 PUID 和 PGID。
+-
+-### 两套机制对照
+-
+-| | OpenList 官方镜像（S01，OpenList 官方口径） | LinuxServer.io 系镜像（S12，**镜像维护方口径**） |
+-| --- | --- | --- |
+-| v4.1.0 之后 | **移除** `PUID`/`PGID`，内置 `openlist`(1001)，改用 `user:` / `--user` | 仍推荐 `-e PUID` / `-e PGID` |
+-| 对 `--user` 的态度 | 官方推荐用法之一 | **明确说其镜像尚不兼容** |
+-| 与 `chown` 的关系 | 可 `chown -R 1001:1001` 后走内置用户 | 靠 PUID/PGID 映射到宿主机用户 |
+-
+-**这对本章意味着什么？** 如果终点容器（消费者）选的是 LinuxServer.io 系镜像（qBittorrent、Jellyfin 等常见镜像多属此列），那么你同一条链路上会出现**两种并存的运行身份写法**：
+-
+-- OpenList 容器（官方镜像）用 `user: '1000:1000'` 或 `--user 1000:1000`；
+-- 消费者容器（LinuxServer 镜像）用 `-e PUID=1000 -e PGID=1000`。
+-
+-**两种写法都指向"让容器内进程以 uid/gid 1000 访问文件"这同一个目的，但机制不同**：`user:` / `--user` 是在运行容器时直接指定容器内 OpenList 运行的用户和组（S01 官方表述）；`PUID`/`PGID` 则是通过 `-e` 传入后，由镜像把**容器内部用户映射到宿主机上的某个用户**（S12 原话 `map the container's internal user to a user on the host machine`）。一个是"以谁的身份进门"，一个是"把内部用户对到宿主机上的那个用户"。
+-
+-> [!tip] 大白话
+-> `--user` 像**直接指定"以谁的身份进门"**：门口保安看见 uid 1000 就放行，进去就是你身份证上的那个人。
+-> `PUID`/`PGID` 像**发一张临时工牌**：镜像的启动脚本先读你给的这两个数字，再把内部用户的工牌号码改成它们，之后进程才拿着这张改过号的工牌去访问文件。
+-> 目的都是"让容器里的进程和宿主机上那个用户对上号"，但一个是引擎层直接指定，一个是镜像内部脚本改写。**同一个链路里两套并存完全正常，别以为写错了一个。**
+-
+-> [!warning] 别混用的坑
+-> 给 LinuxServer.io 系镜像加 `--user`，按他们自己的说法**当前不兼容**；反过来，给 v4.1.0 之后的 OpenList 官方镜像加 `-e PUID`/`-e PGID` 也不会起作用——这两个变量在镜像里已经移除了。判断依据很简单：**看镜像由谁维护。**
+-
+----
+-
+-## 5.7 通用挂载模式（不绑定具体终点容器）
+-
+-终点容器还没定（大纲里的 **Q5 / G2**），所以本节只给两条**通用**路径，不绑定 qBittorrent、Jellyfin 之类的具体镜像。无论终点是哪个容器，模式都一样，只是把 `<消费者镜像>` 换掉。
+-
+-两条路径共同的前提：
+-
+-- 宿主机挂载点沿用第 4 章产出的路径，示例值 `/mnt/openlist`；
+-- 容器内目标统一用 `/media/openlist`（干净镜像里不存在，不会遮蔽任何内容，见 5.2 第三条）。
+-
+-### 路径一：只读共享（把 rclone 挂载点以 `:ro` 交给消费者）
+-
+-适合"消费者只负责读"的场景——比如播放器、看图、媒体扫描器。它同时占住两条安全边界：容器写不进去宿主机，容器也不能改动网盘内容。
+-
+-compose 骨架：
+-
+-```yaml
+-# compose.yaml —— 只读共享
+-services:
+-  consumer-ro:
+-    image: <消费者镜像>
+-    restart: unless-stopped
+-    volumes:
+-      # 短写法：宿主机路径:容器内路径:ro
+-      - "${RCLONE_MOUNT:-/mnt/openlist}:/media/openlist:ro"
+-```
+-
+-等价的 `docker run`：
+-
+-```bash
+-docker run -d --name consumer-ro \
+-  --restart=unless-stopped \
+-  --mount type=bind,src=/mnt/openlist,dst=/media/openlist,readonly \
+-  <消费者镜像>
+-```
+-
+-如果偏好 `--mount` 的显式长写法，把上例中 `--mount` 的每一项拆成 compose 的键，就是 S11 官方示例里出现的那三个键名 `type: bind` / `source:` / `target:`[^c5-S11]。
+-
+-> 字段归属说明：`type: bind` / `source` / `target` 三个键名来自 S11 官方示例；只读的 `ro` / `readonly` 也是官方选项；`${RCLONE_MOUNT:-/mnt/openlist}` 这个变量与路径值是**本笔记的编排**，不是官方字段。
+-
+-### 路径二：读写共享
+-
+-适合"消费者需要写回"的场景——比如下载器把新文件写入、或需要就地重命名整理。注意两点代价：容器里的写操作会**直接落到宿主机**（进而可能落到网盘），且如 5.6 所述，能不能写成功还取决于容器运行身份与宿主机文件属主是否匹配（这是 **Q4 / G5**，见 5.9）。
+-
+-compose 骨架：
+-
+-```yaml
+-# compose.yaml —— 读写共享
+-services:
+-  consumer-rw:
+-    image: <消费者镜像>
+-    restart: unless-stopped
+-    volumes:
+-      # 不写第三段，即默认读写
+-      - "${RCLONE_MOUNT:-/mnt/openlist}:/media/openlist"
+-```
+-
+-等价的 `docker run`：
+-
+-```bash
+-docker run -d --name consumer-rw \
+-  --restart=unless-stopped \
+-  --mount type=bind,src=/mnt/openlist,dst=/media/openlist \
+-  <消费者镜像>
+-```
+-
+-### 关于"一条链路的完整 compose"（缺口 G1）
+-
+-必须如实说明一个缺口：**没有任何官方来源，把 OpenList + WebDAV + rclone + 终点容器串进同一份 compose 文件**。rclone mount 在本方案的架构里是**宿主机上的一个进程**（第 4 章的 systemd unit），它不在容器里、也不属于 Docker Compose。
+-
+-所以下面这份"端到端"片段是**拼装**出来的：OpenList 服务段来自 S01 的官方部署语义，消费者挂载段来自 S11 的官方 bind mount 语义，把它们连起来的编排（服务名、依赖顺序、挂载点路径）由本笔记给出。**逐段的来源都标在注释里**：
+-
+-```yaml
+-# compose.yaml —— 本笔记拼装（G1：无官方端到端来源）
+-services:
+-  # 【来自 S01 官方部署语义】OpenList 本体；端口与数据目录见第 1 章
+-  openlist:
+-    image: openlistteam/openlist:latest
+-    restart: unless-stopped
+-    ports:
+-      - "5244:5244"
+-    volumes:
+-      - /etc/openlist:/opt/openlist/data
+-    environment:
+-      - UMASK=022
+-    # v4.1.0 之后（不含 v4.1.0）用 user: 指定运行身份（S01）
+-    user: "0:0"
+-
+-  # 【来自 S11 官方 bind mount 语义】消费者容器
+-  consumer:
+-    image: <消费者镜像>
+-    restart: unless-stopped
+-    volumes:
+-      - "${RCLONE_MOUNT:-/mnt/openlist}:/media/openlist:ro"
+-    # 【本笔记编排】容器只是消费者，rclone mount 由宿主机 systemd 负责，
+-    # 不在本文件内定义。
+-```
+-
+-重点提醒：**这份 compose 不能解决"挂载点还没挂上"的问题**。rclone mount 是宿主机侧的前置条件，必须按第 4 章先挂好、验证 `/mnt/openlist` 能 `ls` 出内容，再 `docker compose up -d`。这就是 5.2 里"容器与宿主机强绑定"的落地含义。
+-
+----
+-
+-## 5.8 选型反例：什么时候确实该用 named volume
+-
+-前面一路在说"本章必须用 bind mount"，但**不要把结论过度推广成"bind mount 永远更好"**。官方给 volume 列了一串它真正擅长的场景[^c5-S18]：
+-
+-- 比 bind mount **更容易备份或迁移**；
+-- 可以用 Docker CLI 或 Docker API 管理；
+-- **同时支持 Linux 与 Windows 容器**；
+-- 可以在多个容器之间**更安全地共享**；
+-- 新卷可以由容器或构建过程**预填充内容**；
+-- 应用需要**高性能 I/O** 时。
+-
+-官方还给了一条性能上的解释：比起直接写进容器的可写层，volume 更快——写可写层需要存储驱动用 Linux 内核的联合文件系统来管理，这层额外抽象会降低性能；而 volume 直接写宿主机文件系统[^c5-S18]。
+-
+-对照到本章的链路，判断标准可以简化成一句话：
+-
+-| 你的需求 | 该选 |
+-| --- | --- |
+-| 数据是**宿主机上已有的**（rclone 挂载点、已有媒体库、已有配置） | bind mount（**本章**） |
+-| 宿主机上的人/其他进程也要看同一份 | bind mount |
+-| 数据是**容器自己产生**的、不需要宿主机侧访问（数据库文件、应用状态） | named volume |
+-| 要跨多容器安全共享、要 Docker 帮着备份迁移、要高性能 I/O | named volume |
+-
+-> [!tip] 大白话
+-> 一句话分清：**"这份数据在宿主机上本来就有、只有宿主机上的人也在用"→ bind mount；"这份数据是容器自己攒出来的、Docker 帮忙看着就行"→ named volume。**
+-> 本章的 rclone 挂载点属于前者里的极端例子——它不是"宿主机上有个普通目录"，而是"这个目录本身就是一个由宿主机进程提供的文件系统"。Docker 不但没法把它变成自己管理的卷，连复制它的内容都会很别扭。
+-
+----
+-
+-## 5.9 待核实：bind mount 的属主与权限行为
+-
+-这里是本章唯一必须标"未证实"的小节，务必读清。
+-
+-一个问题：**把 rclone 挂载点 bind mount 进容器后，容器里的进程"能不能写"，由什么决定？**
+-
+-本文能给出的**有来源支撑**的部分只有两块：
+-
+-1. **镜像侧口径（S12，LinuxServer.io 立场，非 Docker 官方）**：容器默认在 `root` 用户域下运行，容器内创建的文件归 `root` 所有，因此需要一个映射机制（PUID/PGID 或其替代）把容器内用户对到宿主机用户上。
+-2. **宿主机侧的事实（S06，rclone 官方）**：第 4 章用到的 rclone 参数里，`--uid` 与 `--gid` 的默认值都是 `1000`，官方说明是"覆盖文件系统设置的 uid/gid 字段"；`--umask` 默认 `002`，官方说明是"覆盖文件系统设置的权限位"。这三个参数都标注"不支持 Windows"[^c5-S06]。也就是说，rclone 挂载出来的文件在宿主机上表现为 uid/gid 1000、受 `--umask` 控制的权限。
+-
+-**本文不能给的**：Docker 官方对 bind mount 属主与权限行为的定义。**S11 与 S18 两篇官方文档都没有讨论 bind mount 的 uid/gid 属主规则**（这是缺口 **G5**）。因此：
+-
+-- 不要认为"Docker 官方规定了 bind mount 里文件归谁所有"——没有这回事；
+-- 实际能不能写，取决于**容器内运行身份的 uid/gid** 与 **宿主机上文件的实际属主/权限**是否匹配，而宿主机那一侧由 rclone 的 `--uid/--gid/--umask`（S06）和宿主机的 umask 共同决定。
+-
+-> **Q4 / G5 — 待核实**：bind mount 的属主与权限行为**没有官方一手来源**。上面这段只能用 S12 的镜像维护方口径加 S06 的 rclone 参数来推断，不能表述为"Docker 官方定义了 bind mount 属主规则"。真正动手时，请以 `ls -ln /mnt/openlist`（看宿主机上的实际数字属主）和容器内 `id`（看容器进程的实际 uid/gid）两边对照为准。
+-
+----
+-
+-## 5.10 可选旁支（路标，不展开）：卷驱动插件
+-
+-前面说"rclone 挂载点必须先在宿主机上挂好"，这是方向 A 主线的架构。但 Docker 官方文档的 volume 驱动章节里，还演示了另一条路：使用 **`rclone/docker-volume-rclone`** 这个卷驱动插件，先 `docker plugin install --grant-all-permissions rclone/docker-volume-rclone --aliases rclone`，再用 `docker volume create -d rclone ...` 把远端直接创建成一个 volume[^c5-S18]。
+-
+-它的意义是：**不经宿主机挂载点，直接把远端当作 volume 用**。这正好绕开了本章"为什么必须用 bind mount"的前提——如果 rclone 变成了卷驱动，数据就归 Docker 管了。
+-
+-本方向（方向 A）**不展开**这条路，此处只作为一个路标：等全链路跑通后再回来看。需要注意的是，官方文档里该章节的示例是 SFTP 远端（`-o type=sftp ...`），与本章的 WebDAV 远端不同，迁移到本链路上需要自行验证。
+-
+----
+-
+-## 5.11 章末可跑产出：用一个一次性容器验证映射
+-
+-目标：用测试容器把 rclone 挂载点映射进去，**先只读**——容器内能看到文件、但写不进去；**再改成读写**验证一次。
+-
+-前置检查（第 4 章的产物必须在）：
+-
+-```bash
+-ls -ln /mnt/openlist          # 应能看到聚合后的目录/文件，而不是空目录
+-mount | grep /mnt/openlist    # 应看到 FUSE 相关的挂载行
+-```
+-
+-如果这里是空的或报错，**不要继续**——先回第 4 章把挂载跑通。原因见 5.2 第四条：bind mount 只是把宿主机已有的目录搬进容器，它不会替你把 rclone 挂上。
+-
+-**第一步：只读映射**
+-
+-```bash
+-# 起一个一次性测试容器（alpine 里带 sh，够用）
+-docker run -d --name mnt-ro \
+-  --mount type=bind,src=/mnt/openlist,dst=/media/openlist,readonly \
+-  alpine sleep 3600
+-```
+-
+-在容器内查看：
+-
+-```bash
+-docker exec mnt-ro ls -la /media/openlist
+-```
+-
+-能看到第 2 章挂进 OpenList 的那些目录/文件（目录树示意如下），即映射成功：
+-
+-```text
+-/media/openlist/          ← 容器内视角（= 宿主机 /mnt/openlist）
+-├── 阿里云盘/
+-│   └── 电影/
+-└── 本地存储/
+-    └── 测试.txt
+-```
+-
+-再试着写：
+-
+-```bash
+-docker exec mnt-ro sh -c 'echo hi > /media/openlist/_writetest'
+-# 预期：sh: can't create /media/openlist/_writetest: Read-only file system
+-```
+-
+-出现 `Read-only file system` 就对了——`:ro` 生效，容器写不进去宿主机。可以用 `docker inspect` 复核，`Mounts` 段里应看到 `"Type": "bind"`、`"RW": false`、`"Propagation": "rprivate"`（S11 官方示例中这些字段的取值即为 `Type: bind`、`Mode: ro`、`RW: false`、`Propagation: rprivate`）[^c5-S11]。
+-
+-**第二步：改成读写验证一次**
+-
+-```bash
+-docker rm -f mnt-ro
+-
+-docker run -d --name mnt-rw \
+-  --mount type=bind,src=/mnt/openlist,dst=/media/openlist \
+-  alpine sleep 3600
+-
+-docker exec mnt-rw sh -c 'echo ok > /media/openlist/_writetest && cat /media/openlist/_writetest'
+-# 预期输出：ok
+-```
+-
+-确认文件确实落到了宿主机：
+-
+-```bash
+-ls -l /mnt/openlist/_writetest     # 宿主机上应能看到这个文件
+-rm /mnt/openlist/_writetest        # 清理，别污染网盘
+-docker rm -f mnt-rw
+-```
+-
+-> **注意这一步验证了什么**：`alpine` 默认以 `root` 运行，所以这里验证的是"删掉 `:ro` 后挂载确实可写"，**不是**"权限匹配问题已解决"。真正换成消费者容器（尤其是 LinuxServer.io 系或非 root 运行的镜像）后，能否写入取决于运行身份与文件属主的匹配——那属于 5.9 标出的 **待核实** 区域，请以 `ls -ln` + 容器内 `id` 两边对照来判断。
+-
+----
+-
+-## 本章小结
+-
+-- **本章只能用 bind mount。** 官方明文：需要从宿主机访问这些文件时 volume 不是好选择，因为 volume 完全由 Docker 管理；需要容器与宿主机同时访问时应使用 bind mount。第 4 章的 rclone 挂载点是宿主机上已存在的 FUSE 挂载，Docker 造不出对应的 volume，所以选 bind mount 是被迫的，不是偏好。
+-- **bind mount 四条硬语义**：默认对宿主机文件有写权限（`:ro`/`readonly` 阻止）；创建在 daemon 宿主机而非客户端（远程 daemon 场景行不通）；挂进非空目录会**遮蔽**原有内容且没有简单办法恢复，只能重建容器——官方明说这个行为**与 volume 不同**；容器与宿主机强绑定（所以必须"先挂载再起容器"）。
+-- **优先 `--mount`**：更显式、支持全部选项；`-v` 会自动创建不存在的宿主机路径且**始终创建为目录**，`--mount` 则直接报错（官方错误原文已给出），官方还提供 `bind-create-src` 作为显式开关。
+-- **传播**：默认 `rprivate` 双向都不传；只有 bind mount 可配置、只在 Linux 宿主机；Docker Desktop 下不工作；`bind-recursive` 仅 `--mount` 支持；递归只读要求内核 5.12+。SELinux 的 `z`/`Z` 改的是**宿主机文件本身**，`--mount` 无法修改标签，services 下 `:Z`/`:z` 与 `:ro` 会被忽略。
+-- **运行身份有两套机制，这是本章最该记住的一点**：OpenList 官方镜像在 v4.1.0 之后（不含 v4.1.0）移除 `PUID`/`PGID`，改用 `user:` / `--user`（内置 `openlist` 1001）；LinuxServer.io 系镜像（**镜像维护方口径，非 Docker 官方**）仍推荐 `-e PUID` / `-e PGID`，并明说其镜像**尚不兼容 `--user`**。终点容器若属后者，则同一链路上两种机制并存——判断依据是"看镜像由谁维护"。
+-- **两个缺口如实标注**：**G1**——没有官方来源把 OpenList + WebDAV + rclone + 终点容器串成一份 compose，本章的端到端片段是拼装并逐段标明归属的；**Q4/G5**——bind mount 的属主与权限行为**无官方来源**，只能靠 S12 的镜像侧口径加 S06 的 `--uid/--gid/--umask` 支撑，不得表述为 Docker 官方规则。
+-
+----
+-
+-## 相关笔记
+-
+-- [[Docker容器服务访问宿主机文件]] —— 同题笔记：容器读写宿主机文件的完整说明
+-- [[docker里的GID和UID]] —— 本章「运行身份两套机制」的同题笔记
+-- [[linux的文件权限]] —— 权限问题的 Linux 侧基础
+-- [[qBittorrent的使用]] —— 本章「终点容器」的一个具体例子
+-- [[qBittorrent配置代理]] —— 终点容器需要走代理时的配置
+-
+-[^c5-S01]: OpenList Docs — 使用 Docker 安装（T1，OpenList 官方口径），本地文件 `sources/S01_openlist_docker_install.md`。
+-[^c5-S06]: rclone — mount 命令文档（T1，rclone 官方口径），本地文件 `sources/S06_rclone_mount.md`。
+-[^c5-S11]: Docker Docs — Bind mounts（T1，Docker 官方），本地文件 `sources/S11_docker_bind_mounts.md`，来源 URL `https://docs.docker.com/engine/storage/bind-mounts/`。该页 Compose 示例被抓取时整段丢失换行与缩进（仅键名 `type: bind` / `source: ./static` / `target: /opt/app/static` 可用），本章所有 compose 片段均为**按官方字段重写**，非逐字引用。
+-[^c5-S12]: LinuxServer.io — Understanding PUID and PGID（**镜像维护方口径，非 Docker 官方文档**），本地文件 `sources/S12_linuxserver_puid_pgid.md`，来源 URL `https://docs.linuxserver.io/general/understanding-puid-and-pgid/`。该文件正文空格被去掉（如 `dockercreate--name=beets-ePUID=1000-ePGID=1000linuxserver/beets`），其命令串**不可直接复制**；本章涉及该来源的命令一律按语义重写。
+-[^c5-S18]: Docker Docs — Volumes（T1，Docker 官方），本地文件 `sources/S18_docker_volumes.md`，来源 URL `https://docs.docker.com/engine/storage/volumes/`。该页 Compose 示例被抓取时压成一行，本章 compose 片段为**按官方字段重写**，非逐字引用。
+-
+----
+-
+-> 🧭 分册导航 ｜ 上一册：[[OpenList网盘挂载-04-Rclone挂载]] ｜ 目录：[[OpenList网盘挂载-00-总目录]] ｜ 下一册：[[OpenList网盘挂载-06-排障速查]]
++[Rclone mount 文档](https://rclone.org/commands/rclone_mount/) · [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
+--- /Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/OpenList网盘挂载/OpenList网盘挂载-06-排障速查.md
++++ merge_draft.md
+@@ -1,238 +1,27 @@
+ ---
+-title: OpenList 网盘挂载 · 第 6 册 排障速查
+-tags:
+-  - Docker
+-  - OpenList
+-  - WebDAV
+-  - Rclone
+-  - 网盘
+-  - 实战笔记
+-  - OpenList网盘挂载
+-created: 2026-09-12
+-updated: 2026-09-12
+-status: 已完成
+-source_project: openlist-webdav-rclone-docker
+-series: OpenList → WebDAV → Rclone → Docker 全链路实战
+-volume: 6/6
++title: "Rclone 挂载给 Docker"
++tags: [docker]
++created: 2026-12-25
++updated: 2026-12-25
++status: draft
++source_project: docker-consolidation
+ ---
+ 
+-# 第 6 章 排障速查
++# Rclone 挂载给 Docker
+ 
+-> 🧭 分册导航 ｜ 上一册：[[OpenList网盘挂载-05-Docker映射]] ｜ 目录：[[OpenList网盘挂载-00-总目录]]
++Rclone 先把 WebDAV 目录呈现成宿主机目录，再由 Docker 把这个目录绑定进容器。像把一个网盘入口接到本地文件架、再把文件架交给应用；**先确认宿主机能读文件，才排查容器**。
+ 
+-前五章是一条正向链路：跑容器 → 挂网盘 → 开 WebDAV → rclone 挂到本地 → 映射进 Docker。本章反过来走一遍：**每一段出一个毛病，症状是什么、原因在哪、动手改哪里**。它的用法不是通读，而是出事时按"你卡在第几段"直接跳到对应小节查表——所以每条都标了它出自哪份来源、哪一节，方便你回原文核。
++## 分段检查
+ 
+----
++| 阶段 | 验收办法 |
++| --- | --- |
++| Rclone 远端定义完成 | `rclone lsf remote:` 能列出测试目录；失败先查 URL、认证、TLS 和服务端权限。 |
++| 宿主机出现真实挂载 | 用 Linux 的 `findmnt -T /mnt/cloud` 确认目标对应实际挂载，并读取一份小文件。只看到空目录不代表挂载成功。 |
++| 容器可见 | 将实际已挂载的宿主目录 bind 到容器；无写入需求用只读，核对容器实际进程能列目录和打开文件。 |
++| 重启后仍可用 | 让挂载先于应用启动；若容器先绑定了空目录，先核实挂载再重建容器。只有确需传递启动后发生的子挂载时，才检查 Linux 的挂载传播配置。 |
+ 
+-## 6.1 使用前提：本章只覆盖一种环境
++## 进阶选项（可跳过）
+ 
+-先划边界，否则你会拿着一张不适用的表排查一个它根本不管的场景。
++FUSE 让用户态程序把远端显示为文件系统。使用 `--allow-other` 会增加可访问主体，应确认宿主机策略及目录权限，不当作默认开关。Rclone 的 VFS 缓存（让远程文件更像本地文件的临时缓冲）要按访问模式选，限制缓存空间；远端写入也要考虑网络中断。上面的流程适用于 Linux 宿主机，Docker Desktop 不照搬挂载传播做法。
+ 
+-| 环境 | 覆盖状态 | 说明 |
+-| --- | --- | --- |
+-| **Linux 宿主机**（含 NAS） | **本章覆盖** | 全部前五章与本表均以 Linux 宿主机 + Docker 为前提 |
+-| **Windows / WSL** | **未覆盖（缺口 G4）** | 全部来源未讨论 Windows 侧；Windows 的 `rclone mount` 依赖 WinFsp，本阶段未收集任何相关来源，因此**不给结论、不给命令** |
+-| **中文文件名编码** | **待补收集** | 意图文件把"中文文件名编码"列为常见坑，但 S01–S18 中**没有任何来源**涉及它。本节不编造解释，出现乱码请先另找来源 |
+-
+-> [!warning] 别把这张表用到 Windows 上
+-> 第 4 章的 `--allow-other`、`--uid/--gid`、`--umask` 在 rclone 官方选项表里都标注"不支持 Windows"；本章的 FUSE、`fusermount3`、`/etc/fuse.conf`、systemd 各项更全都是 Linux 概念。Windows 用户看到"未覆盖"三个字，就是本章的诚实答复，不是省略。
+-
+-> [!tip] 大白话
+-> 把本章想成**一台车的故障速查表**。6.2–6.6 按"车头到车尾"（第 1 章到第 5 章）排；6.1 是表头的车型说明——**这张表只配 Linux 这台车**，你开的要是 Windows，表里的螺丝位置全对不上。
+-
+----
+-
+-## 6.2 第 1 章段：容器起来了，但页面或数据不对
+-
+-| 症状 | 原因 | 动作 | 来源 |
+-| --- | --- | --- | --- |
+-| `docker ps` 显示容器 `Up`，但浏览器打不开 `http://<IP>:5244` | 启动时漏了端口映射（`-p 5244:5244`）或映射到了别的宿主机端口 | 用 `docker ps -a` 看 `PORTS` 列是否出现 `5244`；核对启动命令里的 `-p` | S01「使用 Docker 安装」 |
+-| 重建容器后**配置与账号全丢** | 数据目录没映射。容器内数据目录是 `/opt/openlist/data`；只有把它映射到宿主机，数据才留在容器外 | 启动命令里必须有 `-v /etc/openlist:/opt/openlist/data` 这一项（`/etc/openlist` 只是官方示例的宿主机目录名，可以换，关键是**要映射到 `/opt/openlist/data`**） | S01「数据目录」 |
+-| 新版镜像加 `-e PUID`/`-e PGID` 完全不生效 | v4.1.0 以后（不含 v4.1.0）镜像**已移除** `PUID`/`PGID`，改用内置 `openlist(1001)` 用户，运行身份靠 `user:` / `--user` 指定 | 换用下表的三种形式之一；**别把 PUID/PGID 与 `user:` 混用在同一镜像上** | S01（OpenList 官方口径）；对照 S12（**镜像维护方口径**） |
+-| 忘了初始密码 | —— | 首次运行：`docker logs openlist`，日志里会给初始密码；之后：`docker exec -it openlist ./openlist admin random`（随机重生成）或 `./openlist admin set NEW_PASSWORD`（手动设定） | S01「管理员密码」 |
+-| 登录突然提示密码错误、且怎么输都不对 | 连续输入 6 次错误密码，**当前 IP 被封禁 30 分钟**；这只针对该 IP，不影响其他 IP | 等 30 分钟，或**重启容器立即解除封禁**。另注意：密码对**游客（guest）无效**，游客默认关闭 | S03「登录密码」 |
+-
+-**v4.1.0 前后的三种运行身份写法**（来自 S01，逐字）：写作 `user:` / `--user` 这一侧，指的是"运行容器时直接指定容器内 OpenList 运行的用户和组"。
+-
+-| 版本 | 形态 | 官方命令 |
+-| --- | --- | --- |
+-| v4.1.0 以后（不含 v4.1.0） | 以当前用户运行 | `docker run --user $(id -u):$(id -g) -d ... openlistteam/openlist:latest` |
+-| v4.1.0 以后（不含 v4.1.0） | 以容器内置 1001 运行 | `sudo chown -R 1001:1001 /etc/openlist` 后 `docker run -d ...`（不带 `--user`） |
+-| v4.1.0 及以前 | 旧写法 | `docker run -d ... -e PUID=0 -e PGID=0 ...` |
+-
+-> [!warning] 缺口 G5 的邻居——运行身份与文件属主
+-> "命令里的 `user:` 写对了"**不等于**"容器内进程能读写挂载进来的文件"。这两个镜像还涉及一个 `--user` 与 `PUID/PGID` 的兼容性分岔：**S12 是 LinuxServer.io 这个镜像维护方的口径**（不是 Docker 官方文档），它明说其镜像**尚不兼容 `--user`**、建议继续用 PUID/PGID；而 OpenList 官方镜像（S01）反过来推荐 `user:`。判断依据只有一条：**看镜像由谁维护**。属主与权限的完整规则见 6.6 第 3 行。
+-
+-> [!warning] 待核实（Q3）
+-> **rootful Docker 下 `--user 0:0` 的确切含义是什么？** S01 只在 **rootless** 语境下解释过 `--user 0:0`，**rootful 场景官方未说明**，也未说明它与镜像内 `openlist(1001)` 的优先级。这是一个**未证实**项，不要把它写成结论。
+-
+-> [!tip] 大白话
+-> 把运行身份想成"以谁的名义进门"：`--user 1000:1000` 是**直接报身份证号**，保安照号放行；`PUID`/`PGID` 是**发一张临时工牌**，镜像的启动脚本先把工牌号改成你给的两个数字，进程再拿着改过号的工牌去访问文件。两者目的相同（都让容器里的进程和宿主机上某个用户对上号），**但机制不同，所以不能互相替换**。
+-
+----
+-
+-## 6.3 第 2 章段：存储挂不进来
+-
+-| 症状 | 原因 | 动作 | 来源 |
+-| --- | --- | --- | --- |
+-| 保存存储时报 `Key: 'Storage.MountPath' Error: Field validation for 'MountPath' failed on the 'required' tag` | `Mount Path` 是必填项，被留空了 | 想挂到根目录就填 `/` | S17「Mount Path」 |
+-| 保存存储时报 `Failed to create storage in database: UNIQUE constraint failed: x_storages.mount_path` | `Mount Path` **重名**——它同时是挂载项的唯一标识、对外展示名和挂载位置，不允许重复 | 用 alias（别名）驱动**聚合多个挂载项**，而不是让它们同名 | S17「Mount Path」 |
+-| 想让两个网盘**共用一个 Token**，写了 `ref:` 却不生效 | `ref:/mount_path` 只支持**限定的驱动**：中国移动云盘、阿里云盘 Open、天翼云盘客户端、123 云盘分享（引用 123 云盘）、Cloudreve V3/V4 | 把 `备注(Remark)` 的**第一行**写成 `ref:/挂载路径`；注意 `ref:/` **必须小写英文和符号** | S17「挂载引用 ref」 |
+-| 改了 `Web proxy` 却对 WebDAV 客户端毫无影响（或反之） | `Web proxy` 与 `Webdav policy` **是两套不同配置**：前者管**网页**访问时走不走代理，后者管**WebDAV**功能走什么策略 | 要改 WebDAV 的传输策略，改的是 `Webdav policy`。默认走本地代理；有 302 选项时默认 302；想用代理 URL 必须**手动切换**到代理 URL 策略 | S17「代理策略 / Webdav policy」 |
+-| 以为删掉的文件还能从回收站找回 | 本地存储的回收站为空时，**删除即永久删除** | 删除前确认回收站是否有内容 | S16「本地存储」 |
+-
+-> [!tip] 大白话
+-> `Mount Path` 想成**书架上的标签**：它既是这本书的编号（唯一标识），又是你看到的名字（展示名），还是它插在哪一格（挂载位置）。所以**空标签不行**（不知道往哪插），**两张一样的标签也不行**（分不清哪本是哪本）——官方为此分别给了上面两条报错原文。
+-
+----
+-
+-## 6.4 第 3 章段：WebDAV 连不上，或连上了不能写
+-
+-| 症状 | 原因 | 动作 | 来源 |
+-| --- | --- | --- | --- |
+-| WebDAV 客户端返回 **401 / 403** | 权限项没开齐，这是最常见的一类。**只开 `WebDAV 管理` 还不够！** 还必须同时开启计划执行操作所需的**具体文件系统权限**（`重命名` / `删除` / `复制` / `创建目录或上传` 等） | 在 `用户 => 权限` 里核对：只想读/播放，开 `WebDAV 读取` 即可；要写，则 `WebDAV 管理` **加**对应具体权限一并开 | S02「权限」；S03「权限项」 |
+-| 客户端连不上、连接被拒 | **端口与网页端不一致**。官方：`The port must be identical to the one used for accessing the OpenList web interface` | 第 1 章监听的是 `5244`，WebDAV 就填 `5244`，不要改成 80/443 | S02「基础连接配置」 |
+-| 明文凭证在公网传输，有安全顾虑 | 官方**强烈建议使用 https** | 客户端 `Protocol` 用 `https` | S02「基础连接配置」 |
+-| 想在复制文件时顺手重命名，但操作失败 | 该功能**官方明确不支持**：`Renaming during copy is not currently supported.` / `暂不支持复制时重命名。` | 拆成两步：先复制，再单独重命名（前提是已开 `复制` 与 `重命名` 两项权限） | S02「已知限制」 |
+-| 用**游客（guest）**登录，密码怎么填都不对 | 密码对游客无效；游客默认关闭 | 用正常用户登录；需要给游客开权限时，先确认是否真的要让游客可访问 | S03「登录密码」 |
+-
+-> [!note] 上游旁证（不是 OpenList 官方结论）
+-> AList 上游文档（⚠️ **上游 AList 口径，2022-09-07 发布、未标注更新日期**）说的是同一件事，可作旁证：`≥ v3.42.0` 起，写入 WebDAV 不仅需要 `Webdav Manage`，还需要 `rename`、`delete`、`copy` 等基础权限[^c6-s04]。它与 OpenList 现行文档（S02）口径一致，但**不能当 OpenList 的官方结论引用**。
+-
+-> [!tip] 大白话
+-> `WebDAV 读取` 是**进馆阅览证**，`WebDAV 管理` 是**可以动手改东西的许可**。但光有后者不够——你得一项一项说清楚要动哪类东西：改名有改名的许可，删除有删除的许可，上传有上传的许可。**401/403 十有八九是某一项许可没批。**
+-
+----
+-
+-## 6.5 第 4 章段：mount 不成功、不生效、不刷新
+-
+-| 症状 | 原因 | 动作 | 来源 |
+-| --- | --- | --- | --- |
+-| `rclone mount` 直接失败 | 挂载点不合规。官方要求挂载点是**已存在的空目录** | `mkdir` 一个空目录再挂；非空目录默认拒绝，需要时用 `--allow-non-empty`（官方注明"不支持 Windows"） | S06「Mounting on Linux / Options」 |
+-| 加了 `--allow-other`，但其他用户仍访问不了挂载点 | FUSE 默认**只允许 root** 使用 `allow_other`，该限制需要一个**用户态配置项**来解除（S09 官方口径，S09 **全文没有出现 `/etc/fuse.conf` 这个路径**） | 解除限制的具体位置来自社区经验：`sudo sed -i 's/# user_allow_other/user_allow_other/' /etc/fuse.conf`，用 `grep user_allow_other /etc/fuse.conf` 复核（应输出 `user_allow_other`） | S09（官方：默认仅 root）；S10（**社区经验**：`/etc/fuse.conf` 的位置） |
+-| systemd 托管时，报错说找不到 `fusermount` / `fusermount3` | systemd 的 mount unit **不携带任何环境变量，包括 `PATH` 和 `HOME`**；因此 `~` 不展开，rclone 只能回退到 `/bin:/usr/bin` 找 `fusermount` | 把 `--config`、`--cache-dir` 写成**显式绝对路径**，不要用 `~`；确认 `fusermount`/`fusermount3` 确实位于 `/bin` 或 `/usr/bin` | S06「systemd」 |
+-| 挂载报 `fusermount: exit status 1`，权限被拒 | 新版 Ubuntu 的 **AppArmor** 限制。官方给出的报错原文：`NOTICE: mount helper error: fusermount3: mount failed: Permission denied CRITICAL: Fatal error: failed to mount FUSE fs: fusermount: exit status 1` | 官方给的解法是 `sudo aa-disable /usr/bin/fusermount3`（可能需先 `sudo apt install apparmor-utils`） | S06「Mounting on Linux」 |
+-| 应用写文件失败，或**读的时候不能 seek** | 没设 `--vfs-cache-mode`。官方：不启用它时只能**顺序写**、读时才能 seek，"很多应用"因此无法工作 | 视需要加 `--vfs-cache-mode writes` 或 `--vfs-cache-mode full` | S06「Limitations」 |
+-| 用了 `full` 模式，性能却极差、日志刷 ERROR | 缓存目录所在的文件系统**不支持稀疏文件**，官方特别点名 **FAT/exFAT** | 把缓存目录（`--cache-dir`）放到支持稀疏文件的文件系统上 | S06「VFS File Caching」 |
+-| 网盘里新增/删除的文件，挂载点不刷新 | 目录缓存未过期。`--dir-cache-time` 默认 `5m0s`；`--poll-interval` 默认 `1m0s`，官方要求它**必须小于** `dir-cache-time` | 缩短 `--dir-cache-time`，或手动刷：`kill -SIGHUP $(pidof rclone)`（官方：刷新全部目录缓存，不论新旧）；配了 remote control 还可用 `rclone rc vfs/forget` | S06「VFS Directory Cache」 |
+-| 看到的大小 / 修改时间不对 | 属性缓存 `--attr-timeout` 默认 `1s`；多个 rclone 实例同时挂同一远端会加大损坏概率 | 按需调 `--attr-timeout`；确需多实例时用独立的 `--cache-dir` | S06「Attribute caching」 |
+-| **中文文件名出现乱码** | **全部来源未覆盖** | **待补收集**——本节不给解释、不给命令，请另找来源 | （无来源） |
+-
+-> [!tip] 大白话
+-> `--vfs-cache-mode` 想成**暂存筐**：关掉它的时候，rclone 只能把文件当作**一条流水**顺序读写，不能"倒回去"（seek）；启用 `writes` 或 `full` 等于给 rclone 一个可以反复翻的暂存筐，应用才能像操作本地文件那样改来改去。筐放在哪也有讲究——**架在 FAT/exFAT 这种不能"留白"（稀疏文件）的地面上，筐就变笨。**
+-
+-> [!tip] 大白话
+-> `--dir-cache-time` 是**"目录清单多久重抄一遍"**，`--poll-interval` 是**"多久去远端问一次有没有变动"**，两者都必须能被"提前打断"——这就是 `kill -SIGHUP $(pidof rclone)`（等于喊一声"清单作废，重抄"）存在的原因。
+-
+----
+-
+-## 6.6 第 5 章段：映射给容器之后
+-
+-| 症状 | 原因 | 动作 | 来源 |
+-| --- | --- | --- | --- |
+-| 用 `-v <宿主机文件>:<容器内路径>` 挂配置文件，容器里读到的却是**空目录** | `-v` 对宿主机上**不存在**的路径会**自动创建**，而且**始终创建为目录**——你想要的是文件，它给你建了个同名空目录 | 改用 `--mount`：源路径不存在时它**当场报错**（官方错误原文 `docker: Error response from daemon: invalid mount config for type "bind": bind source path does not exist: ...`），能立刻暴露问题；确需自动创建再用 `bind-create-src` | S11 |
+-| 挂进去之后，容器里原本该有的文件"不见了" | bind mount 挂进**非空目录**会**遮蔽**原有内容，且**没有简单办法恢复** | 挑一个容器里本来就空的路径（如 `/media/openlist`）。改尺寸不如改位置：一旦被遮蔽，只能**去掉挂载、重建容器** | S11 |
+-| 容器内进程**只读 / 无权限**，写不进去挂载点 | **属主与权限不匹配**。但这里有一条硬边界：**Docker 官方没有定义 bind mount 的属主/权限规则**（缺口 G5） | 见下方「待核实」块 | S11/S18 无此内容；S12（**镜像维护方口径**）；S06 |
+-| 起了容器才发现挂载点是空的 | **启动顺序错了**。bind mount 只把宿主机上**已有**的目录搬进容器，它不会替你挂 rclone | 硬顺序：先跑第 4 章 `rclone mount`、确认能 `ls` 出内容，**再** `docker compose up -d` | S11（容器与宿主机强绑定）；第 5 章 §5.7 |
+-| 容器内看不到宿主机上挂载点里**嵌套**的子挂载 | 传播默认为 **`rprivate`**——双向都不传 | 需要容器内可见子挂载时，用 `rslave`（`-v ...:ro,rslave` 或 `--mount ...,bind-propagation=rslave`）。注意：**只在 Linux 宿主机可配，Docker Desktop 下不工作** | S11 |
+-| 宿主机开了 SELinux，容器读不到挂载文件 | 需要给 bind mount 打标签 `z`（多容器共享）或 `Z`（私有） | 注意两条：该标签改的是**宿主机文件本身**；且 **`--mount` 无法修改 SELinux 标签**，要用 `z`/`Z` 只能用 `-v <宿主机路径>:<容器内路径>:z` | S11 |
+-
+-> [!warning] 待核实（Q4 / G5）：挂载点能不能写，没有官方一句话
+-> **S11 与 S18 两篇 Docker 官方文档都没有讨论 bind mount 的 uid/gid 属主规则**（缺口 G5）。因此"容器能不能写挂载点"**不能引用任何 Docker 官方规则**，只能用两侧来源推断：
+-> - **镜像侧**（S12，**镜像维护方口径，非 Docker 官方**）：容器默认在 root 用户域下运行，容器内创建的文件归 root 所有，需要 PUID/PGID 之类的机制把内部用户映射到宿主机用户；
+-> - **宿主机侧**（S06，rclone 官方）：`--uid`/`--gid` 默认都是 `1000`，`--umask` 默认 `002`，"不支持 Windows"。
+->
+-> 实操请**两边对照**：宿主机上 `ls -ln /mnt/openlist` 看实际数字属主，容器内 `id` 看进程实际 uid/gid。二者匹配才可能写成功。
+-
+-> [!tip] 大白话
+-> bind mount 的权限像**合租房**：房东（宿主机）把房间钥匙（目录）交给租客（容器），但钥匙上写的名字（uid/gid）如果不属于租客，租客照样进不去。**问题不在"有没有给房间"，而在"钥匙上的名字对不对"**——而"房间归谁"这件事，Docker 官方没规定，得你两边各看一次。
+-
+----
+-
+-## 6.7 抓取缺陷「不能照抄」清单
+-
+-下面这些片段在抓取时**结构被破坏**（§4.4）。本章与前面各章凡涉及它们的**都做了重写**，你在别处看到"原文如此"之外的形态时，请以来源的官方语义为准。
+-
+-| 源 | 缺陷 | 处理 |
+-| --- | --- | --- |
+-| S01 | compose 段 YAML 列表项 `- ` 引导符与缩进被剥离，volumes/ports 行顶格（形如 `'./data:/opt/openlist/data'`） | **不能直接照抄该 YAML**；本章涉及处一律以抓取完整的 `docker run` 一行命令为准 |
+-| S11 | compose 示例整段丢失换行与缩进（仅键名 `type: bind` / `source: ./static` / `target: /opt/app/static` 可用）；`--volume` 选项表中 SELinux 那行的选项名丢失 | compose 片段**按官方字段重写**，不声称逐字引用 |
+-| S12 | 正文空格被去掉（如 `dockercreate--name=beets-ePUID=1000-ePGID=1000linuxserver/beets`） | 该文件里的命令串**不可直接复制**，涉及处按语义重写 |
+-| S18 | compose 示例被抓取时压成一行 | 同上，按官方字段重写 |
+-| S15 | 驱动索引页是**空壳**，只有导航，无任何正文 | **不引用该来源**；需要官方驱动全清单时另找站点 `sitemap.xml` |
+-
+----
+-
+-## 6.8 未决清单（Q1–Q7 / G1–G7）
+-
+-以下条目在来源补齐前**只能写"未证实"**，不得给出结论。这是本章的收口：它是"还没有答案"的清单，本身也是交付物的一部分。
+-
+-**开放问题（Q）**
+-
+-| ID | 问题 | 现状 |
+-| --- | --- | --- |
+-| Q1 | OpenList 是否存在**全局**「开启 WebDAV」开关？ | 倾向"没有"（S02 只讲用户权限项；S17 的 `Webdav policy` 是**每存储**设置），但**未证实** |
+-| Q2 | `/dav/<挂载路径>` 的路径结构是否为官方定义？ | `/dav/` 来自 S02，`Mount Path` 是 S17 的存储位置字段，两者拼接**属于推断**，未经官方证实 |
+-| Q3 | rootful Docker 下 `--user 0:0` 的确切含义？与镜像内 `openlist(1001)` 的优先级？ | S01 只在 **rootless** 语境解释过，**rootful 未说明** |
+-| Q4 | bind mount 的属主 / 权限官方行为 | **无官方来源**（同 G5）。实操中最易踩的坑，却缺一手依据 |
+-| Q5 | 终点容器是哪个？ | **未定**（同 G2）。本章因此只给通用模式，不绑定具体镜像 |
+-| Q6 | `Mount Path` 是否可嵌套（如 `/A/B`）？是否影响 WebDAV 路径？ | S17 **未说明** |
+-| Q7 | v4.1.0 的确切发布日期与变更单 | S01 **未给** |
+-
+-**覆盖缺口（G）**
+-
+-| ID | 缺口 | 本章/正文的影响 |
+-| --- | --- | --- |
+-| G1 | 没有官方来源把 OpenList + WebDAV + rclone + 终点容器串进**完整 compose** | 端到端片段只能是**拼装**，且须逐段标注官方字段 vs 编排 |
+-| G2 | **终点容器未定**（qBittorrent？Jellyfin？） | 消费者侧只写通用 `:ro` / 读写模式 |
+-| G3 | 官方**无 systemd 页面**，开机自启只有社区来源 | systemd 结论标**社区经验**；仅 `Type=notify`、PATH 回退有 S06 官方支撑 |
+-| G4 | 全文**未覆盖 Windows / WSL** | 见 6.1，本章表头显式声明"仅适用 Linux 宿主机" |
+-| G5 | bind mount / volume 的**属主与权限行为无官方来源** | 见 6.6「待核实」；**不得声称 Docker 官方定义了 bind mount 属主规则** |
+-| G6 | OpenList 驱动索引页**无正文**（S15 为空壳） | 需列驱动时注明来源为站点 `sitemap.xml`；本笔记不引用 S15 |
+-| G7 | S04 为 **2022-09-07 发布的上游 AList 口径**，未标注更新日期 | 引用能力矩阵时必须标明口径与日期 |
+-
+----
+-
+-## 6.9 本章来源与层级标注
+-
+-本章全部条目均回源核对后写成，引用来源如下；标注了口径层级的来源，请连同层级一起理解：
+-
+-S01[^c6-s01]、S02[^c6-s02]、S03[^c6-s03]、S04[^c6-s04]、S06[^c6-s06]、S09[^c6-s09]、S10[^c6-s10]、S11[^c6-s11]、S12[^c6-s12]、S16[^c6-s16]、S17[^c6-s17]、S18[^c6-s18]。
+-
+-其中三处层级必须记住：**S04 = 上游 AList 口径（2022-09-07）**，只能作旁证；**S10 = 社区经验**（`/etc/fuse.conf` 的位置出自它）；**S12 = 镜像维护方口径**（LinuxServer.io 自家约定，**不是 Docker 官方文档**）。此外 S15 为空壳页、S05/S08/S13/S14 无文件，本章一律不引用。
+-
+----
+-
+-## 本章小结
+-
+-- **本章只适用 Linux 宿主机**：Windows/WSL 是缺口 G4，全表不给结论；中文文件名编码是**待补收集**，来源未覆盖，不编造。
+-- **按段查表**：6.2 容器/数据/运行身份与密码（S01/S03）；6.3 存储挂载（S17/S16）；6.4 WebDAV 权限与端口（S02/S03，S04 上游旁证）；6.5 rclone 挂载、systemd、FUSE、缓存（S06/S09/S10）；6.6 映射给容器（S11/S12/S06）。**每条都指回具体源文件与段落**，便于回原文核对。
+-- **两个必须标层级的来源**：`/etc/fuse.conf` 的具体位置是**社区经验**（S10），FUSE"默认仅 root 使用 `allow_other`"才是官方口径（S09）；S04 是**上游 AList 口径（2022-09-07）**，只能当旁证。
+-- **三个"未证实"高发点**：Q3（rootful 下 `--user 0:0`）、Q4/G5（bind mount 属主与权限**无官方来源**）、Q2（`/dav/<路径>` 结构是推断）。属主问题一律用 `ls -ln`（宿主机）+ `id`（容器内）两边对照，不给结论。
+-- **抓取缺陷"不能照抄"**：S01 compose、S11 compose、S12 命令串、S18 compose 均被破坏，正文章节已重写；S15 是空壳页，不引用。
+-- **未决清单**（Q1–Q7 / G1–G7）是本章交付物的一部分：它明确告诉你哪些条目在来源补齐前只能写"未证实"。
+-
+----
+-
+-## 相关笔记
+-
+-- [[docker容器搭建错误的知识讲解]] —— Docker 侧常见错误的系统梳理
+-- [[docker镜像拉取DNS解析超时排错]] —— 第 1 册段「拉不到镜像」的深入排查
+-- [[Docker容器服务访问宿主机文件]] —— 第 5 册段权限问题的展开
+-
+-[^c6-s01]: OpenList Docs — 使用 Docker 安装（T1，OpenList 官方口径），本地文件 `sources/S01_openlist_docker_install.md`。该文件 compose 段 YAML 缩进被抓取破坏（§4.4）。
+-[^c6-s02]: OpenList Docs — WebDAV（T1，OpenList 官方口径），本地文件 `sources/S02_openlist_webdav.md`。
+-[^c6-s03]: OpenList Docs — User / 用户与权限（T1，OpenList 官方口径），本地文件 `sources/S03_openlist_user_permission.md`。
+-[^c6-s04]: AList Docs — WebDav（**上游 AList 口径**，页面标注 2022-09-07 发布且未标注更新日期），本地文件 `sources/S04_alist_webdav_upstream.md`。
+-[^c6-s06]: rclone — mount 命令文档（T1，rclone 官方口径），本地文件 `sources/S06_rclone_mount.md`。
+-[^c6-s09]: FUSE 内核文档（T1，内核/FUSE 官方口径），本地文件 `sources/S09_fuse_kernel_doc.md`。该文只说存在"a (userspace) configuration option"，**未出现 `/etc/fuse.conf` 路径**。
+-[^c6-s10]: rclone 社区 systemd 帖（**社区经验，非官方**），本地文件 `sources/S10_rclone_systemd_forum.md`。`/etc/fuse.conf` + `user_allow_other` 的具体位置出自该帖。
+-[^c6-s11]: Docker Docs — Bind mounts（T1，Docker 官方），本地文件 `sources/S11_docker_bind_mounts.md`。该页 compose 示例抓取时丢失换行与缩进（§4.4），相关片段为**按官方字段重写**。
+-[^c6-s12]: LinuxServer.io — Understanding PUID and PGID（**镜像维护方口径，非 Docker 官方文档**），本地文件 `sources/S12_linuxserver_puid_pgid.md`。该文件正文空格被去掉，其命令串**不可直接复制**。
+-[^c6-s16]: OpenList Docs — Local 驱动（T1，OpenList 官方口径），本地文件 `sources/S16_openlist_driver_local.md`。
+-[^c6-s17]: OpenList Docs — Common 驱动设置（T1，OpenList 官方口径），本地文件 `sources/S17_openlist_driver_common.md`。
+-[^c6-s18]: Docker Docs — Volumes（T1，Docker 官方），本地文件 `sources/S18_docker_volumes.md`。该页 compose 示例抓取时压成一行。
+-
+----
+-
+-> 🧭 分册导航 ｜ 上一册：[[OpenList网盘挂载-05-Docker映射]] ｜ 目录：[[OpenList网盘挂载-00-总目录]]
++[Rclone mount 文档](https://rclone.org/commands/rclone_mount/) · [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)

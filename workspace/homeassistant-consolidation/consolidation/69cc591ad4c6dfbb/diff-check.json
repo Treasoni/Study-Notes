@@ -1,0 +1,15 @@
+{
+  "groups": [
+    {
+      "id": "69cc591ad4c6dfbb",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：1ms、3 分钟、v1",
+        "含否定或限制条件，核对是否存在冲突"
+      ]
+    }
+  ],
+  "next": "69cc591ad4c6dfbb"
+}
+

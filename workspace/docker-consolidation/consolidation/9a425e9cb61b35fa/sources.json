@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/Docker MOC.md",
+      "action": "merge",
+      "unique": "将安装、命令、网络、权限和应用的入口压成按任务导航；旧外链留原件。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/sortspec.md",
+      "action": "keep",
+      "unique": "排序插件规则不带进正文；完整规则留原件。"
+    }
+  ],
+  "conflicts": "不把旧索引指向其他目录的引用误当本次发布范围；本地草稿未同步正式 MOC。",
+  "risks": [
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

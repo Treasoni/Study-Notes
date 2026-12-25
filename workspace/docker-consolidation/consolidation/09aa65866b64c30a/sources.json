@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-05-整理与批处理.md",
+      "action": "merge",
+      "unique": "保留拆名、重命名、转移、切割的风险与小样本验证。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-06-附录A-播放侧与生态.md",
+      "action": "merge",
+      "unique": "保留播放侧、封面和共用目录边界；社区配方留历史。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-07-附录B-进阶配置.md",
+      "action": "merge",
+      "unique": "保留数据库、Redis、端口及升级方向；不复制 Docker socket 自动升级配方。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/workspace/docker-consolidation/recovered/docker/MusicTagWeb音乐标签/MusicTagWeb-08-附录C-排错与FAQ.md",
+      "action": "merge",
+      "unique": "保留登录、挂载、封面、数据库排故顺序，具体版本问题留原注。"
+    }
+  ],
+  "conflicts": "播放客户端和进阶变量在旧资料存在版本差异；不提供通吃配置。",
+  "risks": [
+    "版本或参数差异待核实：1 分钟、3 分钟、5 分钟、V1、V2、v2、v2.6.0",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

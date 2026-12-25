@@ -1,0 +1,10 @@
+{
+  "review": "466a6a18992138e03e983f61d5138957d11bec7a42afcfe742f4dee1ee9ba65c",
+  "reason": "核对原文去向、版本和权限边界；无正文复刻，历史引用不作为新稿依赖。Misskey 随所选版本核对模板；Suwayomi 未实机验证，不将旧镜像端口列作现行默认。",
+  "warnings": [
+    "版本或参数差异待核实：5 秒、v1.3.4、v13、v2、v22、v24、v26、v3、v3.0、v4、v5、v6",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-docker"
+}

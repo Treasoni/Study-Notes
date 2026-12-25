@@ -1,0 +1,16 @@
+{
+  "review": "3fbc3bfeebee4bc55ce6637e492bb1372a45a673ff13b789efed474c50f85095",
+  "reason": "核对原文去向、版本和权限边界；无正文复刻，历史引用不作为新稿依赖。旧 docker-compose 仅作为兼容线索；基于镜像与本地构建的更新方式分开。",
+  "warnings": [
+    "版本或参数差异待核实：10 秒、15 分钟、1ms、30 分钟、5 分钟、75%、90%、V1、v1、v2、v2.35、v2.35.0",
+    "含否定或限制条件，核对是否存在冲突",
+    "链接或附件未核实：docker/镜像加速器vs代理-概念对比",
+    "链接或附件未核实：docker/DockerDesktop镜像加速器配置",
+    "链接或附件未核实：docker/镜像加速器vs代理-概念对比",
+    "链接或附件未核实：docker/Windows-DockerDesktop安装指南-国内网络版",
+    "链接或附件未核实：docker/镜像加速器vs代理-概念对比",
+    "链接或附件未核实：../linux/WSL-Windows子系统forLinux"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-docker"
+}

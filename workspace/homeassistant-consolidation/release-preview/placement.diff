@@ -1,0 +1,68 @@
+--- 工作区/Home Assistant 01 部署选型与首次安装.md
++++ homeassistant/Home Assistant 01 部署选型与首次安装.md
+@@ -76,6 +76,4 @@
+ 
+ ## 深入查原文
+ 
+-[旧版选型总览](../../../homeassistant/Home%20Assistant%20%E4%B8%89%E7%A7%8D%E9%83%A8%E7%BD%B2%E6%96%B9%E5%BC%8F%E5%AF%B9%E6%AF%94%E4%B8%8E%E9%80%89%E5%9E%8B.md) · [HAOS 各平台安装原文](../../../homeassistant/haos-deploy/%E9%83%A8%E7%BD%B2%20HAOS%20%E8%AF%A6%E7%BB%86%E6%95%99%E7%A8%8B.md) · [Container 深入教程](../../../homeassistant/docker-ha/Docker%20%E9%83%A8%E7%BD%B2%20Home%20Assistant%20%E5%AE%8C%E5%85%A8%E6%8C%87%E5%8D%97.md)
+-
+-返回 [[Home Assistant 精简版索引]]。
++[旧版选型总览](Home%20Assistant%20%E4%B8%89%E7%A7%8D%E9%83%A8%E7%BD%B2%E6%96%B9%E5%BC%8F%E5%AF%B9%E6%AF%94%E4%B8%8E%E9%80%89%E5%9E%8B.md) · [HAOS 各平台安装原文](haos-deploy/%E9%83%A8%E7%BD%B2%20HAOS%20%E8%AF%A6%E7%BB%86%E6%95%99%E7%A8%8B.md) · [Container 深入教程](docker-ha/Docker%20%E9%83%A8%E7%BD%B2%20Home%20Assistant%20%E5%AE%8C%E5%85%A8%E6%8C%87%E5%8D%97.md)
+--- 工作区/Home Assistant 02 日常运维与排障速查.md
++++ homeassistant/Home Assistant 02 日常运维与排障速查.md
+@@ -72,6 +72,4 @@
+ 
+ ## 深入查原文
+ 
+-[旧 CLI 全表](../../../homeassistant/ha-command/Home%20Assistant%20ha%20%E5%91%BD%E4%BB%A4%E4%BD%BF%E7%94%A8.md) · [完整故障案例与截图](../../../homeassistant/haos-deploy/08_%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5%E6%89%8B%E5%86%8C%E4%B8%8E%E9%95%BF%E6%9C%9F%E8%BF%90%E7%BB%B4.md) · [旧换源修订报告](../../../homeassistant/haos-deploy/update_report.md)
+-
+-返回 [[Home Assistant 精简版索引]]。
++[旧 CLI 全表](ha-command/Home%20Assistant%20ha%20%E5%91%BD%E4%BB%A4%E4%BD%BF%E7%94%A8.md) · [完整故障案例与截图](haos-deploy/08_%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5%E6%89%8B%E5%86%8C%E4%B8%8E%E9%95%BF%E6%9C%9F%E8%BF%90%E7%BB%B4.md) · [旧换源修订报告](haos-deploy/update_report.md)
+--- 工作区/Home Assistant 03 自定义集成开发.md
++++ homeassistant/Home Assistant 03 自定义集成开发.md
+@@ -46,6 +46,4 @@
+ 
+ ## 深入查原文
+ 
+-[完整开发教程](../../../homeassistant/ha-integration/HA%E9%9B%86%E6%88%90%E5%BC%80%E5%8F%91%E6%8C%87%E5%8D%97.md) · [配置流代码](../../../homeassistant/ha-integration/04_ConfigFlow%E9%85%8D%E7%BD%AE%E6%B5%81%E7%A8%8B.md) · [协调器示例](../../../homeassistant/ha-integration/06_DataUpdateCoordinator%E6%95%B0%E6%8D%AE%E8%BD%AE%E8%AF%A2.md)
+-
+-返回 [[Home Assistant 精简版索引]]。
++[完整开发教程](ha-integration/HA%E9%9B%86%E6%88%90%E5%BC%80%E5%8F%91%E6%8C%87%E5%8D%97.md) · [配置流代码](ha-integration/04_ConfigFlow%E9%85%8D%E7%BD%AE%E6%B5%81%E7%A8%8B.md) · [协调器示例](ha-integration/06_DataUpdateCoordinator%E6%95%B0%E6%8D%AE%E8%BD%AE%E8%AF%A2.md)
+--- 工作区/Home Assistant 04 跨品牌自动化与 AI 实践.md
++++ homeassistant/Home Assistant 04 跨品牌自动化与 AI 实践.md
+@@ -51,6 +51,4 @@
+ 
+ ## 深入查原文
+ 
+-[完整项目原文](../../../homeassistant/ai-smart-home-system/%E5%9F%BA%E4%BA%8E%20Home%20Assistant%20%E7%9A%84%E8%B7%A8%E5%93%81%E7%89%8C%20AI%20%E6%99%BA%E8%83%BD%E5%AE%B6%E5%B1%85%E4%B8%80%E9%94%AE%E9%83%A8%E7%BD%B2%E7%B3%BB%E7%BB%9F.md) · [历史品牌矩阵](../../../homeassistant/ai-smart-home-system/05_%E8%B7%A8%E5%93%81%E7%89%8C%E6%8E%A5%E5%85%A5%E7%9F%A9%E9%98%B5.md) · [原项目架构图](../../../homeassistant/ai-smart-home-system/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E5%9B%BE.md) · [原交付流程图](../../../homeassistant/ai-smart-home-system/HAOS%E4%BA%A4%E4%BB%98%E6%B5%81%E7%A8%8B%E5%9B%BE.md)
+-
+-返回 [[Home Assistant 精简版索引]]。
++[完整项目原文](ai-smart-home-system/%E5%9F%BA%E4%BA%8E%20Home%20Assistant%20%E7%9A%84%E8%B7%A8%E5%93%81%E7%89%8C%20AI%20%E6%99%BA%E8%83%BD%E5%AE%B6%E5%B1%85%E4%B8%80%E9%94%AE%E9%83%A8%E7%BD%B2%E7%B3%BB%E7%BB%9F.md) · [历史品牌矩阵](ai-smart-home-system/05_%E8%B7%A8%E5%93%81%E7%89%8C%E6%8E%A5%E5%85%A5%E7%9F%A9%E9%98%B5.md) · [原项目架构图](ai-smart-home-system/%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E5%9B%BE.md) · [原交付流程图](ai-smart-home-system/HAOS%E4%BA%A4%E4%BB%98%E6%B5%81%E7%A8%8B%E5%9B%BE.md)
+--- 工作区/Home Assistant 精简版索引.md
++++ homeassistant/Home Assistant 精简版索引.md
+@@ -14,10 +14,10 @@
+ 
+ ## 读哪篇？
+ 
+-- [[Home Assistant 01 部署选型与首次安装]] — 新装、HAOS 还是 Container、虚拟机和初次登录。
+-- [[Home Assistant 02 日常运维与排障速查]] — CLI、备份、升级、坏了先查哪儿、HACS 和镜像。
+-- [[Home Assistant 03 自定义集成开发]] — 用传感器练配置流、共享刷新、测试与分发。
+-- [[Home Assistant 04 跨品牌自动化与 AI 实践]] — 先接一台设备，再做自动化，最后给 AI 有限权限。
++- [[homeassistant/Home Assistant 01 部署选型与首次安装|01 部署选型与首次安装]] — 新装、HAOS 还是 Container、虚拟机和初次登录。
++- [[homeassistant/Home Assistant 02 日常运维与排障速查|02 日常运维与排障速查]] — CLI、备份、升级、坏了先查哪儿、HACS 和镜像。
++- [[homeassistant/Home Assistant 03 自定义集成开发|03 自定义集成开发]] — 用传感器练配置流、共享刷新、测试与分发。
++- [[homeassistant/Home Assistant 04 跨品牌自动化与 AI 实践|04 跨品牌自动化与 AI 实践]] — 先接一台设备，再做自动化，最后给 AI 有限权限。
+ 
+ ## 建议练习顺序
+ 
+@@ -25,7 +25,7 @@
+ 
+ ## 需要更细的配置或历史案例？
+ 
+-- [原 Home Assistant MOC](../../../homeassistant/Home%20Assistant%20MOC.md) 保留旧章节结构。精简版不替换旧索引，也未移除源码、图片和特定机型案例。
+-- [本次核验了什么](../updates/update_report.md) · [逐组来源与差异](../03_batch_log.md)
++- [原 Home Assistant MOC](Home%20Assistant%20MOC.md) 保留旧章节结构。精简版不替换旧索引，也未移除源码、图片和特定机型案例。
++- [本次核验了什么](../workspace/homeassistant-consolidation/updates/update_report.md) · [逐组来源与差异](../workspace/homeassistant-consolidation/03_batch_log.md)
+ 
+-这是工作区版本；命令和兼容性没有在你的设备上实测。若只想减少日常入口，将本页加入 Obsidian 书签即可。
++命令和兼容性没有在你的设备上实测。可把本页加入 Obsidian 书签，作为日常入口。

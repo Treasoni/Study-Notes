@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/Home Assistant MOC.md",
+      "action": "keep",
+      "unique": "旧 MOC、客户链接与 Inbox 仅留原位；未访问客户目录"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/Home Assistant 三种部署方式对比与选型.md",
+      "action": "link",
+      "unique": "原汇总的三路学习顺序改为两个受支持选项"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/01_三种部署方式全景.md",
+      "action": "merge",
+      "unique": "区分旧三路部署对比与当前官方支持口径"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/02_核心对比表.md",
+      "action": "merge",
+      "unique": "管理完整度、宿主掌控和维护责任压成选择表"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/06_选型决策树与建议.md",
+      "action": "merge",
+      "unique": "保留「省心/独占」和「已有 Docker」两条决策，旧第三路线退役"
+    }
+  ],
+  "conflicts": "旧三路口径保留作历史，官方支持以 2025.12 发布说明为准；MOC 外部项目未纳入。",
+  "risks": [
+    "版本或参数差异待核实：2.5%、3.3%",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

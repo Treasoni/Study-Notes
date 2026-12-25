@@ -1,0 +1,6 @@
+id,relative_path,title,updated,status,reason,priority,size_bytes,sha256
+01,/Users/zhqznc/Documents/项目/homeassistant/Home Assistant 三种部署方式对比与选型.md,Home Assistant 01 部署选型与首次安装,2026-12-25,ready,补齐旧稿细节并解除旧引用,high,6322,3bfc50cf1a04d875eba08bc91f72e398b8d41e96adf467f8ae505c31e27cd933
+02,/Users/zhqznc/Documents/项目/homeassistant/ha-command/Home Assistant ha 命令使用.md,Home Assistant 02 日常运维与排障速查,2026-12-25,ready,补齐旧稿细节并解除旧引用,high,7180,a4c562cc1cc6ca169dfd4b1146aa1289df39c889ffb678f2c24e7ed79338a7fa
+03,/Users/zhqznc/Documents/项目/homeassistant/ha-integration/HA集成开发指南.md,Home Assistant 03 自定义集成开发,2026-12-25,ready,补齐旧稿细节并解除旧引用,high,4199,da46c7d876f3f58da31a596be7fee636aaac2eaf2f853b363ee4469e8a631593
+04,/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md,Home Assistant 04 跨品牌自动化与 AI 实践,2026-12-25,ready,补齐旧稿细节并解除旧引用,high,4587,0a45a6efc678f65202fafce034f5176545e459458faa1b52e997b504ebeb6360
+05,/Users/zhqznc/Documents/项目/homeassistant/Home Assistant MOC.md,Home Assistant MOC,2026-12-25,ready,补齐旧稿细节并解除旧引用,high,1290,851074395b3d3c6d40215d8c10dd9b0854ec99245e20c6beb0db8f0edaa885ce

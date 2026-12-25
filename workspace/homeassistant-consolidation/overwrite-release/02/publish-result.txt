@@ -1,0 +1,2 @@
+原文备份 /Users/zhqznc/Documents/项目/workspace/homeassistant-consolidation/overwrite-release/02/.study-backups/4f6e5bd89da83f616053e9b8c39b1f7645cec1efa35f6e7917c05185cd1d4623.md
+已发布 /Users/zhqznc/Documents/项目/homeassistant/ha-command/Home Assistant ha 命令使用.md

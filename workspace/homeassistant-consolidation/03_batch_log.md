@@ -1,0 +1,21 @@
+# 逐组整合记录
+
+15 组编辑单元，均保留原文和附件；每组目录有草稿、逐篇来源、差异和工具审阅记录。
+
+| 分组 | 问题 | 修改范围 | 对照差异 | 待留意 |
+| --- | --- | --- | --- | --- |
+| `dc6cb261a0bc2120` | 选型：HAOS、Container 与历史路线 | 并入支持状态、对比与决策；旧索引保留历史入口。 | [草稿](consolidation/dc6cb261a0bc2120/merge_draft.md) · [差异](consolidation/dc6cb261a0bc2120/changes.diff)（+79/-358，比较多个来源） · [来源](consolidation/dc6cb261a0bc2120/sources.json) | 旧三路口径保留作历史，官方支持以 2025.12 发布说明为准；MOC 外部项目未纳入。 |
+| `b49e49e6b2a7ec25` | HAOS 安装与硬件准备 | 用同一流程讲实体机和 VM；写盘、网络与 USB 区分。 | [草稿](consolidation/b49e49e6b2a7ec25/merge_draft.md) · [差异](consolidation/b49e49e6b2a7ec25/changes.diff)（+67/-722，比较多个来源） · [来源](consolidation/b49e49e6b2a7ec25/sources.json) | 平台、启动控制器和资源需求随硬件而异。先参照目标平台，不统一承诺最低配置。 |
+| `69cc591ad4c6dfbb` | Linux Container 最小部署 | 合并能力边界、run 与 Compose；交付单一最小验证流程。 | [草稿](consolidation/69cc591ad4c6dfbb/merge_draft.md) · [差异](consolidation/69cc591ad4c6dfbb/changes.diff)（+118/-748，比较多个来源） · [来源](consolidation/69cc591ad4c6dfbb/sources.json) | 官方参考模板含特权/D-Bus；精简示例无蓝牙与设备直通需求，按需增权限，未在真实宿主运行。 |
+| `777400b56979c162` | 迁移与第三方镜像信任 | 保留迁移和 HAOS-CN 的条件与选择，不保留旧 Supervised 安装步骤。 | [草稿](consolidation/777400b56979c162/merge_draft.md) · [差异](consolidation/777400b56979c162/changes.diff)（+52/-936，比较多个来源） · [来源](consolidation/777400b56979c162/sources.json) | 旧文社区镜像及镜像地址不当作官方路径；无法保证速度、版本、兼容性。 |
+| `1a3787051c2bdf51` | CLI 高频检查与使用范围 | 提炼只读和低扰动操作，命令路径与 CLI 版本分开核对。 | [草稿](consolidation/1a3787051c2bdf51/merge_draft.md) · [差异](consolidation/1a3787051c2bdf51/changes.diff)（+75/-810，比较多个来源） · [来源](consolidation/1a3787051c2bdf51/sources.json) | 官方新版 CLI 文档采用 ha apps；设备 CLI 版本与界面名称可能不同，按本机帮助。 |
+| `b130f2730172b35c` | 备份、升级与恢复 | 合并 HAOS 和 Docker 两条运维流程；旧版本降级不能代替恢复。 | [草稿](consolidation/b130f2730172b35c/merge_draft.md) · [差异](consolidation/b130f2730172b35c/changes.diff)（+48/-725，比较多个来源） · [来源](consolidation/b130f2730172b35c/sources.json) | 不沿用固定升级顺序。备份与兼容数据同时准备，未进行实际恢复。 |
+| `fa3046b79ae7062e` | 按症状排障 | 合并诊断、旧故障经验与排查顺序；附件留原地。 | [草稿](consolidation/fa3046b79ae7062e/merge_draft.md) · [差异](consolidation/fa3046b79ae7062e/changes.diff)（+48/-531，比较多个来源） · [来源](consolidation/fa3046b79ae7062e/sources.json) | 故障码和端口因环境而异；原截图留原位，数据恢复不在唯一副本测试。 |
+| `1c485eacbf1342df` | HACS、镜像与国内网络 | 合并重复安装说明；历史测速、镜像、修订日志仅追溯。 | [草稿](consolidation/1c485eacbf1342df/merge_draft.md) · [差异](consolidation/1c485eacbf1342df/changes.diff)（+59/-390，比较多个来源） · [来源](consolidation/1c485eacbf1342df/sources.json) | HACS 下载与授权分开；不延续旧镜像测速、代理与授权可用性结论。 |
+| `7658319fb52ef923` | HAOS 上的 HACS 与伴生服务 | 区分 HACS、HAOS Apps 与独立容器；先认证后连通。 | [草稿](consolidation/7658319fb52ef923/merge_draft.md) · [差异](consolidation/7658319fb52ef923/changes.diff)（+67/-636，比较多个来源） · [来源](consolidation/7658319fb52ef923/sources.json) | Add-ons 新名 Apps；独立容器不是 Supervisor App，命名和运行依赖不能照搬。 |
+| `5a2964fed4055e34` | 历史换源修订记录 | 独立历史保留，主稿只引用变更风险，不搬运。 | [草稿](consolidation/5a2964fed4055e34/merge_draft.md) · [差异](consolidation/5a2964fed4055e34/changes.diff)（+10/-35，比较多个来源） · [来源](consolidation/5a2964fed4055e34/sources.json) | 历史报告本次未重新实测，不覆盖，也不扩展到目录外。 |
+| `bcf5f5d7607ef857` | 集成骨架与表单 | 用一条配置条目串起清单、开发环境和错误反馈。 | [草稿](consolidation/bcf5f5d7607ef857/merge_draft.md) · [差异](consolidation/bcf5f5d7607ef857/changes.diff)（+80/-784，比较多个来源） · [来源](consolidation/bcf5f5d7607ef857/sources.json) | 区分 Core 仓库和自定义集成的加载、构建和发布流程，代码仅用于测试。 |
+| `14656f78097ae61c` | 数据刷新、实体、测试和分发 | 合并协调器、实体、用例和发布质检。 | [草稿](consolidation/14656f78097ae61c/merge_draft.md) · [差异](consolidation/14656f78097ae61c/changes.diff)（+70/-1001，比较多个来源） · [来源](consolidation/14656f78097ae61c/sources.json) | API 和校验要求可随版本演进，错误语义按目标环境验证。 |
+| `1878cf8fc0f41277` | 交付与架构 | 把项目索引、架构图、交付流程合成可复用的路径，保留硬件与版本前提。 | [草稿](consolidation/1878cf8fc0f41277/merge_draft.md) · [差异](consolidation/1878cf8fc0f41277/changes.diff)（+59/-1023，比较多个来源） · [来源](consolidation/1878cf8fc0f41277/sources.json) | 预建镜像只是交付前置，不承诺现场时间。图示已转为简易数据流，原图留档。 |
+| `4e2ff6711bfea6e8` | 接入、引导与场景 | 先人工引导，再接设备与无 AI 自动化；历史版本样例仅供定位。 | [草稿](consolidation/4e2ff6711bfea6e8/merge_draft.md) · [差异](consolidation/4e2ff6711bfea6e8/changes.diff)（+48/-904，比较多个来源） · [来源](consolidation/4e2ff6711bfea6e8/sources.json) | 私有引导 API 和品牌兼容性不作当前承诺，不搬原脚本；基础流程先人工验收。 |
+| `7cd291005da1700c` | AI 行为边界和持续维护 | 保留实体映射与工具限制、版本锁定和复制时的密钥隔离。 | [草稿](consolidation/7cd291005da1700c/merge_draft.md) · [差异](consolidation/7cd291005da1700c/changes.diff)（+30/-408，比较多个来源） · [来源](consolidation/7cd291005da1700c/sources.json) | 模型与响应耗时没有复测，保留控制边界与真实状态复核，不固定厂商。 |
