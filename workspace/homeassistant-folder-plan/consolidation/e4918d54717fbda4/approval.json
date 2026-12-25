@@ -1,0 +1,10 @@
+{
+  "review": "60634e38f77b37bc820c1a0c5c99dd7b3d8c0236c36fbb4f831cf510b4dc1a1e",
+  "reason": "用品类型号/区服、授权与掉线检查取代过期品牌成功率；保留低影响自动化和手动接管边界。",
+  "warnings": [
+    "版本或参数差异待核实：2%、3%、4%、5 分钟、5%、6%、7%、8%、80%、81%、83%、84%",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

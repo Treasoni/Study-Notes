@@ -1,0 +1,25 @@
+{
+  "groups": [
+    {
+      "id": "d162e43cba1b4062",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "链接或附件未核实：homeassistant/Home Assistant 三种部署方式对比与选型",
+        "链接或附件未核实：homeassistant/ha-command/Home Assistant ha 命令使用",
+        "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程",
+        "链接或附件未核实：homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南",
+        "链接或附件未核实：homeassistant/ha-integration/HA集成开发指南",
+        "链接或附件未核实：homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统",
+        "链接或附件未核实：customers/客户A/客户A MOC",
+        "链接或附件未核实：homeassistant/Home Assistant 三种部署方式对比与选型",
+        "链接或附件未核实：homeassistant/ha-command/Home Assistant ha 命令使用",
+        "链接或附件未核实：homeassistant/ha-integration/HA集成开发指南",
+        "链接或附件未核实：homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统",
+        "链接或附件未核实：customers/客户A/客户A MOC"
+      ]
+    }
+  ],
+  "next": "d162e43cba1b4062"
+}
+

@@ -1,0 +1,10 @@
+{
+  "review": "b278fff6f6d72db9fe81a3aeb5dba1884c184be53675bcb8d931f714ae183aa0",
+  "reason": "针对温度传感器融合开发环境、manifest、配置流、稳定 ID、异常/授权与本地化边界。",
+  "warnings": [
+    "版本或参数差异待核实：0%、4%、5%、6%、7%、8%、81%、85%、86%、87%、88%、89%",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

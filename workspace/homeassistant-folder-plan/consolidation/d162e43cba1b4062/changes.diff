@@ -1,0 +1,17 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/Home Assistant MOC.md
++++ merge_draft.md
+@@ -8,11 +8,10 @@
+ 
+ 从部署开始，日常问题查运维；需要写集成或做跨品牌项目时，再看进阶笔记。
+ 
+-## 部署指南
++## 部署与运维
+ 
+-- [[homeassistant/Home Assistant 三种部署方式对比与选型|部署选型与首次安装]] — 选 HAOS 或 Container，完成第一次登录。
+-- [[homeassistant/ha-command/Home Assistant ha 命令使用|日常运维与排障速查]] — CLI、HACS、备份恢复和故障表。
+-- [[homeassistant/haos-deploy/部署 HAOS 详细教程|HAOS 原教程]] · [[homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南|Docker 原教程]] — 查看具体平台和已有配置案例。
++- [[homeassistant/Home Assistant 三种部署方式对比与选型|部署选型与首次安装]] — 完成选型、安装、首次登录与迁移。
++- [[homeassistant/ha-command/Home Assistant ha 命令使用|日常运维与排障速查]] — 查命令、备份恢复、HACS 和常见故障。
+ 
+ ## 开发集成
+ 

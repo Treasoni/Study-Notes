@@ -1,0 +1,10 @@
+{
+  "review": "a2d376fc0724b94a9756fa3d4ca0f0141ab3dd26e4ca40f011c8ac318a1853f0",
+  "reason": "目录外 Hermes 使用的是独立的 FastAPI + DeepSeek 路线，补专门案例和稳态边界，保留 FastAPI 探活与受限工具流，不带旧模型时效参数。",
+  "warnings": [
+    "版本或参数差异待核实：5 分钟、V3、V4、v0.4.8、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

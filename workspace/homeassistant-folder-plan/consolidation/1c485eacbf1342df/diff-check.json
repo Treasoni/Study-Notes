@@ -1,0 +1,15 @@
+{
+  "groups": [
+    {
+      "id": "1c485eacbf1342df",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：15 分钟、1ms、5 分钟",
+        "含否定或限制条件，核对是否存在冲突"
+      ]
+    }
+  ],
+  "next": "1c485eacbf1342df"
+}
+

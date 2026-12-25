@@ -12,18 +12,18 @@ topic: "Home Assistant 文件夹合并计划（只出方案）"
 project_slug: "homeassistant-folder-plan"
 created_at: "2026-12-25"
 last_updated: "2026-12-25"
-current_phase: P3
-current_status: in_progress
+current_phase: done
+current_status: complete
 mode: consolidate
 review_mode: auto
-auto_reviewed_phases: "P0,P1,P2"
+auto_reviewed_phases: "P0,P1,P2,P3,P5"
 confirmed_phases: ""
 skippable_phases: "P4"
 mode_dependent_skips: ""
 allowed_modes: "normalize,consolidate,migrate"
 mode_change_phase: "P0"
 blocked_reason: ""
-reviewed_snapshot: "946594a046bf02a381f7661bef539bc6a06fec1ca2deafa5e9be13126562ccee"
+reviewed_snapshot: "e00d4bd02cfef5875215204bac4a3f9c977a29c65cbe9bc18ba297d5f706c652"
 approved_inventory: "674bb81d3f3df453f90846ae448e86d98724bef79e1c7fcbb3f8b65a7e02a7f1"
 approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b"
 ---
@@ -35,7 +35,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 > 运行标识：import-homeassistant-folder-plan
 > 项目标识：homeassistant-folder-plan
 > 创建时间：2026-12-25
-> 当前阶段：阶段 3
+> 当前阶段：完成
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -91,7 +91,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 - [ ] 规范化结果已保存到 `./normalized/` 或用户指定位置
 - [ ] 批处理日志已追加：`./03_batch_log.md`
 
-> [P3] 🔲 进行中
+> [P3] ✅ 已完成
 
 ---
 
@@ -101,7 +101,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 - [ ] 已按本次目标和范围融合更新
 - [ ] 更新报告已保存：`./updates/update_report.md`
 
-> [P4] ⬜ 未开始
+> [P4] ⏭️ 跳过
 
 ---
 
@@ -113,7 +113,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 
 - [ ] 已按确认的交付计划核验每份外发笔记和附件，迁移模式核对独立副本
 
-> [P5] ⬜ 未开始
+> [P5] ✅ 已完成
 
 ---
 
@@ -121,6 +121,8 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P5 | 五份工作区成稿与差异、59 份拟归档清单和全库引链诊断已核对；全量正式写入未放行，保留原目录和客户栏目。 | 2026-12-25 19:35 |
+| P3 | 16 组自动复核通过，64 篇原文摘要一致，四主篇与目录成稿位于工作区；已做首批只读工具检查和全范围诊断，目录既有缺失链接不得自动处理。 | 2026-12-25 19:34 |
 | P2 | 核对 64 篇逐项覆盖、16 个编辑单元、四主篇及目录和首批试做范围；仅工作区方案 | 2026-12-25 19:09 |
 | P1 | 实扫全部 64 篇与一张附件；59 篇旧章对照前案逐文件字节一致，已区分同名历史文件 | 2026-12-25 19:07 |
 | P0 | 本次明确只出方案，读取指定目录及既有工作区材料，不越权查链或写回 | 2026-12-25 19:07 |
@@ -137,6 +139,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 
 | 阶段 | 确认内容 | 原因 | 时间 |
 |------|----------|------|------|
+| P4 | 按自动模式跳过 | 只整理不做版本巡检，疑似过时与版本差异另列入工作区交付说明。 | 2026-12-25 19:34 |
 | | | | |
 
 ---
@@ -145,6 +148,7 @@ approved_plan: "6672a6e18c1013faca3ff09deafe62dd449efad869547df239d5d8e5db92b93b
 
 | 时间 | 阶段 | 问题描述 | 处理方式 |
 |------|------|---------|---------|
+| 2026-12-25 19:34 | P4 | 跳过阶段：只整理不做版本巡检，疑似过时与版本差异另列入工作区交付说明。 | 继续推进到下一未完成阶段 |
 | | | | |
 
 ---

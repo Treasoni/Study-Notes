@@ -1,0 +1,190 @@
+{
+  "groups": [
+    {
+      "id": "8e7b7845a3d6677d",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：0%、2%、2.5%、20%、3%、3.3%、4%、5%、6%、7%、8%、80%",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "b49e49e6b2a7ec25",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "69cc591ad4c6dfbb",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：1ms、3 分钟、v1",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "777400b56979c162",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：0.5%、0.95%、1.5 分钟、10 秒、120 秒、1ms、2.5%、3.3%、30 秒、500ms、50ms、V2",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：05_HAOS-CN极速版\\"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "c12f6143dc3ce99f",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：1%、4%、5%、6%、7%、8%、80%、85%、86%、89%、9%、90%",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "b130f2730172b35c",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：10 分钟、90%、v2、v4",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "fa3046b79ae7062e",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：2 分钟、90%、v4、v6",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：homeassistant/haos-deploy/assets/08_故障排查手册与长期运维/file-20260807000941023.png"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "1c485eacbf1342df",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：15 分钟、1ms、5 分钟",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "7658319fb52ef923",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：10 分钟、1ms、3 分钟、30 分钟、30 秒、40%、5 秒、60 秒、70%、99%、v1.27.1.3、v1.33.0.3",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：01_为什么是Docker版_部署架构与能力边界\\",
+        "链接或附件未核实：02_快速起跑_docker-run部署与config目录结构\\",
+        "链接或附件未核实：03_工程化部署_docker-compose完整配置与三大关键决策\\",
+        "链接或附件未核实：04_HACS安装_Docker三种路径与国内加速\\",
+        "链接或附件未核实：05_HACS首次配置与常用仓库实战\\",
+        "链接或附件未核实：06_国内稳定运行_版本锁定与镜像加速策略\\",
+        "链接或附件未核实：07_更新回滚与备份_运维三件套\\",
+        "链接或附件未核实：08_Docker部署addon_把DockerHub变成你的AddonStore\\",
+        "链接或附件未核实：09_addon通信网络架构与权限避坑\\"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "5a2964fed4055e34",
+      "approved": false,
+      "errors": [],
+      "warnings": [],
+      "auto_reviewed": true
+    },
+    {
+      "id": "37564583fcd3a3b0",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：0%、4%、5%、6%、7%、8%、81%、85%、86%、87%、88%、89%",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "14656f78097ae61c",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：10 秒、100%、30 秒、60 秒、v0.1.0",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "1878cf8fc0f41277",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：10 分钟、1ms、300 秒、5 分钟、5 秒、600 秒、v1、v2、v7",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：03_一键部署install脚本与docker编排\\",
+        "链接或附件未核实：04_无头onboarding自动化\\",
+        "链接或附件未核实：03_一键部署install脚本与docker编排\\",
+        "链接或附件未核实：06_AI智能体FastAPI与DeepSeek\\",
+        "链接或附件未核实：05_跨品牌接入矩阵\\",
+        "链接或附件未核实：08_产品化复制与时效性风险\\"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "e4918d54717fbda4",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：2%、3%、4%、5 分钟、5%、6%、7%、8%、80%、81%、83%、84%",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "7cd291005da1700c",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：5 分钟、V3、V4、v0.4.8、v4",
+        "含否定或限制条件，核对是否存在冲突"
+      ],
+      "auto_reviewed": true
+    },
+    {
+      "id": "d162e43cba1b4062",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "链接或附件未核实：homeassistant/Home Assistant 三种部署方式对比与选型",
+        "链接或附件未核实：homeassistant/ha-command/Home Assistant ha 命令使用",
+        "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程",
+        "链接或附件未核实：homeassistant/docker-ha/Docker 部署 Home Assistant 完全指南",
+        "链接或附件未核实：homeassistant/ha-integration/HA集成开发指南",
+        "链接或附件未核实：homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统",
+        "链接或附件未核实：customers/客户A/客户A MOC",
+        "链接或附件未核实：homeassistant/Home Assistant 三种部署方式对比与选型",
+        "链接或附件未核实：homeassistant/ha-command/Home Assistant ha 命令使用",
+        "链接或附件未核实：homeassistant/ha-integration/HA集成开发指南",
+        "链接或附件未核实：homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统",
+        "链接或附件未核实：customers/客户A/客户A MOC"
+      ],
+      "auto_reviewed": true
+    }
+  ],
+  "next": null
+}
+

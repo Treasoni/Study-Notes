@@ -1,0 +1,1070 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/haos-deploy/04_手动配置国内源.md
++++ merge_draft.md
+@@ -1,458 +1,27 @@
+ ---
+-title: "第四章：HAOS 国内换源（Docker / Supervisor / OTA 三层全解）"
++title: "迁移和国内网络：先保留一条能退回去的路"
+ tags:
+   - 智能家居/HomeAssistant
+-  - HAOS/部署教程
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-07
+-status: 已完成
+-source_project: haos-deploy-tutorial
+-chapter: 4
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-# 第四章：HAOS 国内换源（Docker / Supervisor / OTA 三层全解）
++# 迁移和国内网络：先保留一条能退回去的路
+ 
+-> [!summary] 本章讲什么
+-> HAOS 有 **三条独立的下载通道**，大陆网络下每一条都要换源，缺一不可：
+-> - **Docker 换源**（4.2，容器镜像层）：改 `/etc/docker/daemon.json`，加速 docker.io 镜像拉取，仅普通 Linux / Supervised 适用；
+-> - **Supervisor 换源**（4.3，HA 组件层）：改 `/usr/share/hassio/docker.json`，把 ghcr.io 映射到国内镜像——**官方 HAOS 的核心**；
+-> - **OTA 换源**（4.4，系统固件层）：系统升级 `.raucb` 包走国内节点，官方原版做不通，用 `rauc install` 或换 [[05_HAOS-CN极速版|HAOS-CN]]。
+->
+-> 4.1 先讲清三层区别，4.5 补充 Add-on 商店与 NTP，4.6 给出进不去宿主 shell 时的替代路线。每一节都给出可直接复制的配置片段与验证命令。
++换安装方式不是把旧实例删掉重来。先准备**可以恢复的备份**，在新实例验证业务，再决定何时切换。备份、加密应急包和外部服务的数据不默认在同一个文件里。
+ 
+-## 0 先看这里：三层换源速查
++| 旧环境或目标 | 迁移前要确认 |
++| --- | --- |
++| 独立 Python Core → Container 或 HAOS | 记录实际配置目录、数据库和自定义组件；用目标版本验证恢复，不能只拷 `configuration.yaml` |
++| Supervised → HAOS 或 Container | 要保留托管 Apps 时优先评估 HAOS；要继续用原 Linux 宿主，可用 HAOS VM。改用 Container 时，先为仍需要的服务准备独立运行环境 |
++| 换硬件或架构，例如旧 32 位系统 | 先确认设备能运行目标系统；检查 USB、镜像架构及含原生依赖的组件，不能假设备份能补上目标硬件和软件支持 |
++| HAOS 裸机 ↔ VM，或 Docker 换宿主 | 单独记录 USB 分配、网络地址、挂载目录与外置数据库；新实例恢复后逐项复验 |
+ 
+-| 层 | 换源对象 | 配置文件 | 官方 HAOS 怎么用 |
+-|----|---------|---------|----------------|
+-| 容器镜像（4.2） | docker.io 镜像 | `/etc/docker/daemon.json` | ❌ 根只读，仅普通 Linux / Supervised |
+-| HA 组件（4.3） | ghcr.io 镜像 | `/usr/share/hassio/docker.json` | ✅ 官方 HAOS 主线 |
+-| 系统固件（4.4） | OTA `.raucb` 包 | Supervisor 内置（写死） | ⚠️ 官方改不了，用 `rauc install` 或 HAOS-CN |
++1. **备份并试恢复：** 记下旧版本、实体、关键规则、外置依赖和备份范围。导出备份与配套密钥；外置数据库、broker 等按其要求另备。条件允许时先用隔离目标测试，不接管真实设备。
++2. **切换：** 正式接管前做最后一次备份。旧实例先停用或隔离，再在新实例按支持路线恢复。不要让两套自动化同时控制同一设备，也不要让两套实例共写一份数据库。
++3. **验收和退出：** 核对登录、实体回报、一条低影响自动化、USB/蓝牙及外部服务；没有通过就停新实例，按事先准备的回退方案处理，不销毁旧数据。版本和数据回退见运维篇。
+ 
+-> [!tip] 一秒判断你在不在宿主 shell
+-> 提示符形如 `[ad19d24a-ssh hassio]$`、或敲 `systemctl` 报 `command not found` → 你在**加载项容器**里，先看 4.6（有 docker 权限可直接改，不用进宿主）。
++### 镜像慢时，先辨认出错的是哪一层
+ 
+-> [!warning] 时效性说明
+-> 所有镜像站地址、仓库地址均为采集时间（2026-08）可用的社区源，公益镜像站隔天失效是常态，以实际拉取结果为准；失效回到 4.2 / 4.3 换源即可。udev 覆盖方案已随 2026.2.1 失效，详见 4.2。
+-
+-> [!note] 先读：改系统文件要进「宿主 shell」，不是加载项
+-> 本章要改的都是**系统级配置文件**，`ha` 命令（如 `ha core restart`）只能控制服务，不能编辑 `/etc/` 下的文件。真正能改文件的是**宿主 shell**，只有两个入口：
+-> - **VM 控制台 `login`**（零配置、随时可用）：控制台输入 `login` 进 root shell；
+-> - **宿主 SSH 22222**：`ssh root@<IP> -p 22222`，需先开启（见下）。
+->
+-> ⚠️ **加载项 Terminal & SSH 不是宿主 shell**——它是**容器**（提示符 `[xxx-ssh hassio]$`、`systemctl` 不可用），只能跑 `ha` 命令，改不了宿主文件。
+->
+-> **宿主 SSH（22222）怎么开？**（开发者功能，无 Web 开关）
+-> - **① CONFIG 分区放公钥（官方，推荐）**：卷标 `CONFIG`（全大写）的分区/U 盘根目录放 `authorized_keys`（无扩展名、LF 换行、ASCII），插上重启（或 `ha os import`），无需先完成引导；
+-> - **② VM 控制台 `login`**：零配置，适合一次性改文件。
+->
+-> > [!warning] 鸡生蛋陷阱
+-> > 加载项要从商店安装，而商店拉镜像正是本章要解决的 ghcr 瓶颈。**不要**指望先装加载项再改源；改系统文件优先用控制台 `login` 或 22222。
+->
+-> > [!tip] 一句话流程（VMware 最省事）
+-> > 烧录 → 开机 → **VM 控制台 `login`** 直接改文件；想远程就按 ① 的 CONFIG 公钥法。首次引导卡"拉 700MB 组件"就先按 4.5 预置时间源。
+-
+-## 4.1 三层换源的区别：为什么缺一不可
+-
+-HAOS 的下载/更新分三层，各自独立，**互不替代**：
+-
+-| 维度          | Docker 换源                  | Supervisor 换源                         | OTA 换源                      |
+-| ----------- | -------------------------- | ------------------------------------- | --------------------------- |
+-| 管什么         | 容器镜像（Core、Add-on 的运行镜像）    | Supervisor 及其拉取的所有 ghcr.io 镜像         | 整个操作系统的固件升级                 |
+-| 下载源         | docker.io（Docker Hub）      | ghcr.io（GitHub Container Registry）    | GitHub Releases（`.raucb` 包） |
+-| 配置文件        | `/etc/docker/daemon.json`  | `/usr/share/hassio/docker.json`       | 无（Supervisor 内置写死）          |
+-| 生效命令        | `systemctl restart docker` | `systemctl restart hassio-supervisor` | `rauc install` / 自动 OTA     |
+-| 官方 HAOS 可改？ | ❌ 根只读                      | ✅ 主路                                  | ❌ 需手动 `rauc` 或换发行版          |
+-| 更新频率        | 按需拉取                       | 随版本检查                                 | 每月自动检查                      |
+-
+-三个常见误区，必须分清：
+-
+-> [!warning] 误区一：`registry-mirrors` 只对 docker.io 生效
+-> `daemon.json` 里的 `registry-mirrors`（数组）只改写 **docker.io** 的拉取地址，对 **ghcr.io 无效**。而 HA 的核心镜像和 Add-on 镜像恰恰托管在 ghcr.io——这部分必须走 Supervisor 层。
+-
+-> [!warning] 误区二：`registries_mirror` 是仓库级映射
+-> `docker.json` 里的 `registries_mirror`（对象）是 Supervisor 拉镜像时的**仓库重定向**（`"ghcr.io": "ghcr.nju.edu.cn"`），管的是「把 ghcr.io 的请求改道」。它和 Docker 引擎的 `registry-mirrors` 是两套机制，别混。
+-
+-> [!warning] 误区三：OTA 地址写死，配置文件改不了
+-> 系统升级的下载地址在 Supervisor 内部写死、指向 GitHub 官方 Releases，**没有配置文件入口**。官方原版上 OTA 无法像镜像那样配国内源——要么手动 `rauc install`，要么换内置重定向的 [[05_HAOS-CN极速版|HAOS-CN]]。
+-
+-## 4.2 Docker 换源：容器镜像层（普通 Linux + Docker / Supervised）
+-
+-国内直连 Docker Hub（docker.io）拉镜像普遍慢或超时，根因是官方 Registry 节点没有覆盖大陆网络。Docker daemon 提供 `registry-mirrors` 配置：拉取 docker.io 镜像时自动改走镜像站，镜像站会回源缓存，命中缓存的镜像几乎秒下。
+-
+-> [!warning] 本节不适用于官方 HAOS
+-> 官方 HAOS 根文件系统**只读**，`/etc/docker/daemon.json` 改了也无效；官方 HAOS 走 **4.3** 改 `/usr/share/hassio/docker.json`。本节只适用于**普通 Linux + Docker 或 Supervised 安装**。
+-
+-**详细过程：**
+-
+-1. 确认文件不存在是正常的，先创建目录：
+-   ```bash
+-   mkdir -p /etc/docker
+-   ```
+-2. 写入配置（`/etc/docker/daemon.json`，多配几个做故障转移）：
+-   ```json
+-   {
+-     "registry-mirrors": [
+-       "https://docker.1ms.run",
+-       "https://docker.xuanyuan.me",
+-       "https://docker.m.daocloud.io",
+-       "https://docker.mirrors.ustc.edu.cn"
+-     ]
+-   }
+-   ```
+-3. 重启 Docker 并验证：
+-   ```bash
+-   systemctl restart docker
+-   docker info | grep -A5 "Registry Mirrors"
+-   ```
+-4. 实测拉一个小镜像：
+-   ```bash
+-   docker pull hello-world
+-   ```
+-
+-**2026 年实测可用的镜像源（采集 2026-08）：**
+-
+-| 镜像源 | 地址 | 说明 |
+-|--------|------|------|
+-| 毫秒镜像 | `docker.1ms.run` | 商业源较稳定，支持 `ghcr.1ms.run`、`mcr.1ms.run` 等替换前缀 |
+-| 轩辕镜像 | `docker.xuanyuan.me` | 公益源，仅加速 Docker Hub，有限流 |
+-| DaoCloud | `docker.m.daocloud.io` | 老牌公益源 |
+-| 中科大 | `docker.mirrors.ustc.edu.cn` | 教育网有优势 |
+-| 阿里云加速器 | `<你的ID>.mirror.aliyuncs.com` | 需注册申请专属地址 |
+-
+-> [!note] 毫秒镜像的多仓库替换前缀
+-> `docker.1ms.run` 这类商业源常提供**多仓库替换入口**：`ghcr.1ms.run`（ghcr.io）、`mcr.1ms.run`（MS Container Registry）、`k8s.1ms.run`（registry.k8s.io）。Supervisor 换源（4.3）里把 `ghcr.io` 指向 `ghcr.1ms.run` 也是可行方案。
+-
+-> [!warning] 曾经方案：udev 覆盖 daemon.json（已失效）
+-> 官方 HAOS 根只读，社区曾用 udev bind-mount 把自定义 `daemon.json` 覆盖到 `/etc/docker/daemon.json`。**该方案自 2026.2.1 起失效**，新版照抄会 boot loop，只作原理理解，不再作为主线。
+-
+-> [!warning] 坑：`registry-mirrors` 只对 docker.io 生效
+-> 它只改写 docker.io 的拉取地址，对 **ghcr.io 无效**。HA 核心与 Add-on 镜像在 ghcr.io——需要走 4.3 的 Supervisor 层配置，两条路径互补，缺一不可。
+-
+-> [!tip] 实操建议
+-> 公益镜像站隔天失效很常见，"多配几个 + 故障转移"比"只信某一个"更重要。发现拉不动先 `docker pull` 单测，再替换清单里的失效项；配好后把拉取命令存成脚本，每月巡检一次（第 8 章有周期性清单）。
+-
+-## 4.3 Supervisor 换源：HA 组件层（官方 HAOS 主线）
+-
+-这是官方原版解决 ghcr.io 的核心路径，也是本章最值钱的一节。原理：HA 架构里 Supervisor 是"调度中枢"，Core 和所有 Add-on 的容器镜像都由它负责拉取，而这些镜像全部托管在 ghcr.io。国内直连经常超时，表现就是 Add-on 装不上、Core 更新拉不动、系统卡在启动转圈界面。
+-
+-配置分两个文件，各管一件事（**官方 HAOS 只改文件二**）：
+-
+-**文件一：`/etc/hassio.json`** —— 改 Supervisor 自身的镜像地址：
+-
+-> [!warning] 官方 HAOS 没有这个文件，跳过文件一
+-> `/etc/hassio.json` 只在 **Supervised 安装**下存在且可改。官方 HAOS 的 `/etc` 位于只读根文件系统，**该文件不存在也不可编辑**。官方 HAOS 上只需改下面的**文件二**。
+-
+-```bash
+-# /etc/hassio.json：改 supervisor 自身镜像（仅 Supervised 安装）
+-#   "supervisor": "ghcr.nju.edu.cn/xjboss/{arch}-hassio-supervisor"
+-#   {arch} = amd64（x86_64）或 aarch64（ARM 派）
+-```
+-
+-**文件二：`/usr/share/hassio/docker.json`** —— 加 `registries_mirror`，把 ghcr.io 和 docker.io 的拉取整体映射到国内镜像：
+-
+-**详细过程：**
+-
+-1. 编辑配置文件（不存在则 `vi` 新建，`/usr/share/hassio/` 指向可写持久分区）：
+-   ```bash
+-   vi /usr/share/hassio/docker.json
+-   ```
+-2. 写入 `registries_mirror` 映射：
+-   ```json
+-   {
+-     "registries": {},
+-     "registries_mirror": { "ghcr.io": "ghcr.nju.edu.cn", "docker.io": "docker.nju.edu.cn" }
+-   }
+-   ```
+-   > 每个仓库配一个镜像，可换成任意可用源；公益源随时可能失效，配前先用下面的检测法验证。
+-
+-**可选镜像源（2026-08 采集，公益源随时可能失效）：**
+-
+-| 仓库        | 可选镜像                                                             | 说明                  |
+-| --------- | ---------------------------------------------------------------- | ------------------- |
+-| ghcr.io   | `ghcr.nju.edu.cn`                                                | 南京大学，2026-07 状态监测在线 |
+-| ghcr.io   | `ghcr.m.daocloud.io`                                             | DaoCloud 前缀替换       |
+-| ghcr.io   | `ghcr.1ms.run`                                                   | 毫秒镜像，2026-08 实测通过   |
+-| docker.io | `docker.nju.edu.cn`                                              | 南京大学                |
+-| docker.io | `docker.1ms.run` / `docker.xuanyuan.me` / `docker.m.daocloud.io` | 见 4.2 清单            |
+-|           |                                                                  |                     |
+-
+-**如何检测镜像可用：**
+-
+-用 curl 打 registry 的 `/v2/` 端点，**加 `-L` 跟随重定向**，最终返回 **`200` 或 `401`** 即可用；`404` / `503` / 超时才是失效：
+-
+-```bash
+-# 单测一个（-L 跟随 301/302 跳转）
+-curl -sL -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 5 https://ghcr.nju.edu.cn/v2/
+-
+-# 批量测一组，挑出能用的
+-for m in ghcr.nju.edu.cn ghcr.m.daocloud.io ghcr.1ms.run docker.nju.edu.cn; do
+-  code=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 5 "https://$m/v2/")
+-  echo "$m -> $code"
+-done
+-```
+-
+-> [!tip] 状态码解读
+-> - **`200` / `401`**：✅ 可用（`401` 表示服务可达、要求认证，正常）
+-> - **`301` / `302`**：🔄 重定向，服务可达——用 `-L` 跟随后通常落到 `200`/`401`，即为可用
+-> - **`404` / `503` / `Connection refused` / 超时**：❌ 失效
+->
+-> 若 `-L` 跟随后拿到 `200` 但内容是 HTML 页面（而非 registry 响应），说明它把请求转到了网页而非镜像接口，仍需靠下面的真实 `docker pull` 判生死。
+-
+-更可靠的是**真实拉取测试**（测 ghcr 源请用真实存在的镜像名；标签不存在返回 404 不代表源挂）：
+-
+-```bash
+-# docker.io 源
+-docker pull docker.1ms.run/library/hello-world
+-# ghcr 源（版本号换成实际存在的）
+-docker pull ghcr.nju.edu.cn/home-assistant/amd64-hassio-supervisor:<版本号>
+-```
+-
+-> [!note] 与 `registry-mirrors`（4.2）的差异
+-> `registries_mirror` 是**按仓库一对一映射**（每个仓库一个镜像地址），不是 `daemon.json` 的 `registry-mirrors` 那种故障转移数组。某镜像失效时，用检测法找出可用源，编辑 `docker.json` 换掉再重启 Supervisor。
+-
+-3. 重启 Supervisor 生效：
+-   ```bash
+-   systemctl restart hassio-supervisor
+-   ```
+-4. 验证：去 Add-on 商店安装一个之前装不上的加载项，速度应明显改善；或看 Supervisor 日志确认走的是国内源。
+-
+-> [!tip] 没有宿主 shell？用 docker 直接改
+-> 如果进不去宿主 shell，但加载项有 docker 权限，可以用 4.6 方案 A 从容器里改同一个文件（`/data/docker.json` = 宿主的 `/usr/share/hassio/docker.json`）。
+-
+-> [!warning] 易错点：升级会重置，必须先备份
+-> HAOS 系统升级时 `/usr/share/hassio/docker.json` 很可能被重置为默认值，加速悄悄失效。备份并在升级后对比恢复：
+-> ```bash
+-> cp /usr/share/hassio/docker.json /usr/share/hassio/docker.json.bak
+-> ```
+-
+-> [!note] 能力边界
+-> `registries_mirror` 只解决**镜像拉取**，不解决 GitHub 源码下载和 OTA 升级。Add-on 仓库从 GitHub 拉源码、系统更新走官方 OTA，这些仍需 4.5 的国内仓库和 4.4 的方案。
+-
+-## 4.4 OTA 换源：系统固件层
+-
+-OTA 是操作系统层面的整体升级：HAOS 用 **RAUC** 的 A/B 双槽位机制，下载 `.raucb` 固件包（约 100MB–1GB），签名校验后写入非活动槽位，重启切换，失败自动回滚。
+-
+-**为什么官方原版配不了国内 OTA 源？** 四个障碍：
+-
+-> [!note] 常见思路：把官方 OTA 包搬到 Gitee，让 HA 从我的仓库更新
+-> 思路方向正确（国内 OTA 镜像正是 [[05_HAOS-CN极速版|HAOS-CN]] 的核心卖点），但**官方原版上做不通**：
+-> 1. **没有配置入口**：OS 更新下载地址在 Supervisor 内部写死，指向 GitHub 官方 Releases，不是 4.3 的 `docker.json` 能改的；
+-> 2. **根文件系统只读**：squashfs/EROFS 只读，改不了内置端点——这正是 HAOS-CN 必须在构建时硬编码重定向的原因；
+-> 3. **要重定向两个端点**：版本检查（`version.home-assistant.io`）和下载端点都要改，只搬 .raucb 到 Gitee，HA 根本不知道去哪找；
+-> 4. **Gitee 放不下**：官方 .raucb 约 500MB–1GB，Gitee 免费仓库单文件一般限 100MB。
+->
+-> 好的一面：RAUC 更新包有官方签名，搬运官方包签名校验能过——卡住你的不是签名，是上面 1–4。
+-
+-**方案一：手动 `rauc install`（官方原版，保留签名 + A/B 回滚）**
+-
+-在任意有网的机器上下载官方 OTA 包，传到 HAOS 持久分区再本地安装：
+-
+-```bash
+-# 1) 在任意有网的机器上，从 GitHub 拉官方 OTA 包（gh-proxy 加速）
+-wget -c https://gh-proxy.org/https://github.com/home-assistant/operating-system/releases/download/12.5/haos_generic-x86-64-12.5.raucb
+-# 2) 传到 HAOS 持久分区（/mnt/data 可写）
+-scp haos_generic-x86-64-12.5.raucb root@<IP>:/mnt/data/
+-# 3) 宿主 shell 里本地安装（保留 RAUC 签名校验 + A/B 槽位 + 失败自动回滚）
+-ssh root@<IP> -p 22222
+-cd /mnt/data
+-rauc install haos_generic-x86-64-12.5.raucb
+-systemctl reboot     # 树莓派 5 必须用 systemctl reboot，普通 reboot 可能不切槽位
+-```
+-
+-- 板型名：VMware/PVE/实体机 x86-64 是 `generic-x86-64`，树莓派是 `rpi4-64` 等；
+-- 安装前先按第 7 章做一次备份；
+-- 版本号 `12.5` 仅为示例，以官方 Releases 实际版本为准。
+-
+-**方案二：切换 HAOS-CN（全自动国内 OTA）**
+-
+-[[05_HAOS-CN极速版|HAOS-CN]] 把版本检查 + OTA 下载都重定向到国内腾讯 BGP 节点，保留 RAUC 签名 + A/B 原子更新，官方版一键转过去：
+-
+-```bash
+-login
+-curl -fsSL https://ota.hasscn.top/upgrade.sh | bash
+-```
+-
+-代价是第 5 章的信任模型（非官方、校验和缺口、硬依赖中国 IP）。
+-
+-**补充命令（RAUC / 启动槽位）：**
+-
+-```bash
+-rauc status        # 查看当前启动槽位与状态
+-ha os info         # 查看 OS 信息
+-ha os boot-slot    # 切换启动槽位（回滚用）
+-```
+-
+-| 方案 | 效果 | 代价 |
+-|------|------|------|
+-| 官方 OTA（默认） | 国内慢/易失败 | 零改动 |
+-| 手动 `rauc install` | 升级速度自己掌控，官方签名保真 | 每次手动下载 + scp + 安装 |
+-| [[05_HAOS-CN极速版\|HAOS-CN]] | 全自动国内 OTA | 信任模型 + 无校验和 |
+-
+-## 4.5 其他国内化：Add-on 商店 + NTP 时间
+-
+-**Add-on 商店国内仓库与镜像映射**
+-
+-Add-on 商店默认仓库大多指向 github.com / ghcr.io，国内加载经常失败。双管齐下：加一个 Gitee 国内仓库作安装源，再用映射表替换拉取地址。
+-
+-> [!example] 添加仓库
+-> 设置 → 加载项商店 → 右上角三个点 → 仓库 → 粘贴添加：
+-> ```text
+-> https://gitee.com/desmond_GT/hassio-addons
+-> ```
+-
+-> [!note] 用 Gitee 仓库装的 addon 还需要换源吗？
+-> **不需要再为这些 addon 单独映射**——`desmond_GT/hassio-addons` 是「搬运优化版」，作者已把仓库内每个 addon 的 `image:` 字段改写为国内镜像（ghcr.io → `ghcr.nju.edu.cn`、docker.io / lscr.io → `docker.1panel.live`、github.com → `gh-proxy.org`），README 声明全程无需翻墙。**但它管不到系统本身**：Core 首次启动拉 ~700MB、OTA 升级、官方商店直接装的其它 addon，仍走官方 ghcr.io，仍需靠 4.3 的 `docker.json` 映射兜底。一句话：Gitee 仓库解决「商店打得开、addon 装得进」，docker.json 解决「镜像拉得动、系统更新得了」，两者是互补不是重复。第三方搬运仓库有信任成本，装前建议看一眼目标 addon 的 `Dockerfile` / `config.yaml`；国内镜像首装偶发失败，重试一次即可。
+-
+-| 原地址 | 国内镜像 | 用途 |
+-|--------|---------|------|
+-| ghcr.io | `ghcr.nju.edu.cn` | Add-on 容器镜像（核心加速项） |
+-| docker.io / lscr.io | `docker.1ms.run` | Docker Hub 与 LinuxServer 镜像 |
+-| github.com | `gh-proxy.org` | GitHub 仓库源码 / 更新 |
+-
+-机制：每个 Add-on 的 manifest 声明 `image` 字段，Supervisor 按映射改写镜像地址，和 4.3 的 `registries_mirror` 一套思路的两种实现。配置后**无需翻墙**，翻墙反而可能因代理链路失败；国内镜像首次安装偶发失败，**重试一次即可**。
+-
+-**NTP 时间同步国内化**
+-
+-时间不同步是隐蔽"稳定性杀手"：HTTPS 证书校验、自动化定时、更新检查都依赖准确时间。通过宿主 SSH 编辑：
+-
+-```ini
+-# /etc/systemd/timesyncd.conf
+-[Time]
+-NTP=ntp1.aliyun.com ntp2.aliyun.com ntp3.aliyun.com
+-FallbackNTP=ntp.tencent.com cn.pool.ntp.org
+-```
+-
+-```bash
+-systemctl restart systemd-timesyncd.service
+-timedatectl   # 看到 System clock synchronized: yes 即成功
+-```
+-
+-> [!tip] 首次启动前预置（强烈建议）
+-> 烧录后把同样配置放进 `hassio-boot` 分区的 `CONFIG/timesyncd.conf`（权限 644），首次启动 10 秒内完成时间同步，避免首次联网拉取 700MB 组件时证书校验失败。
+-
+-> [!warning] 时间异常判别法
+-> - 差**整 8 小时**：时区未设（Asia/Shanghai），不是 NTP 问题；
+-> - 差**几分钟且持续增大**：NTP 同步失败，回看 `timedatectl` 同步状态。
+-
+-## 4.6 宿主 shell 前置与替代路线
+-
+-前面 4.2–4.5 都要改**系统级文件**，通常前提是能进宿主 shell。如果你连 22222 都进不去（没配公钥、又不想动控制台），先看这节——**有 docker 权限时，4.3 的 `docker.json` 可以不用宿主 shell 直接改**（方案 A）。
+-
+-> [!warning] 容器识别速查：你不在宿主 shell
+-> 「Terminal & SSH」加载项跑在**容器**里，不是宿主系统，在里面改系统文件、跑 `systemctl` 都会失败：
+-> - 提示符形如 `[ad19d24a-ssh hassio]$`（`xxx-ssh hassio`）→ **容器**
+-> - 执行 `systemctl` 报 `command not found` → **容器**
+-> - 宿主 shell 里 `systemctl` 一定可用，提示符通常为 `root@homeassistant:~#`
+-
+-**方案 A（有 docker 权限时最快）：直接用 docker 改 `docker.json`，不进宿主 shell**
+-
+-比如addon插件：Advanced SSH & Web Terminal，关闭安全模式就可以使用了。
+-
+-适用：加载项有 docker 权限、只想配 ghcr 镜像加速、不想进宿主 shell。原理：`hassio_supervisor` 容器把宿主的 `/usr/share/hassio` 挂载为自己的 `/data`，所以**容器里的 `/data/docker.json` 就是宿主的 `/usr/share/hassio/docker.json`**。
+-
+-```bash
+-# 1) 确认能看到 supervisor 容器，且 /data 对应宿主 /usr/share/hassio
+-docker ps | grep hassio_supervisor
+-docker exec hassio_supervisor ls -la /data/
+-
+-# 2) 写入 /data/docker.json（= 宿主的 /usr/share/hassio/docker.json）
+-cat <<'EOF' | docker exec -i hassio_supervisor sh -c 'cat > /data/docker.json'
+-{
+-  "registries": {},
+-  "registries_mirror": { "ghcr.io": "ghcr.nju.edu.cn", "docker.io": "docker.nju.edu.cn" }
+-}
+-EOF
+-
+-# 3) 验证 + 重启 Supervisor 生效（等价宿主 systemctl restart hassio-supervisor）
+-docker exec hassio_supervisor cat /data/docker.json
+-ha supervisor restart
+-
+-# 4) 备份（HAOS 升级可能重置该文件）
+-docker exec hassio_supervisor sh -c 'cp /data/docker.json /data/docker.json.bak'
+-```
+-
+-> [!warning] 注意
+-> JSON 必须合法，否则 Supervisor 可能起不来 Docker，写完先 `cat` 确认。这只解决 4.3 的镜像加速；要改 4.5 的 NTP 等系统文件，仍需进宿主 shell（见方案 B/C/D）。
+-
+-下面的方案 B–E 是「进宿主 shell」的替代路线，按省事程度排序：
+-
+-**方案 B（推荐，零配置）：VM 控制台 `login`**
+-
+-适用：最快进宿主 shell 的方式，适合一次性把系统文件改完。核心理解：**VM 控制台 = 这台虚拟机的「屏幕窗口」**——就像给机器接了一台显示器，在窗口里操作与网络、SSH、浏览器都无关，是机器本体的调试入口。它和加载项终端（容器）是完全不同的两个东西。
+-
+-VMware Workstation / Player 步骤：
+-
+-1. 左侧库列表找到 HAOS 虚拟机，**双击打开它的窗口**（即显示虚拟机屏幕的大窗口；VMware 主界面本身不是控制台）。
+-2. 等启动日志滚完，停在 `Home Assistant OS login:`（或 `homeassistant login:`）提示符。
+-3. 输入 `login` 回车——这是 **HAOS 的开发者调试命令，不是用户名**，会免密码直接进 root shell，提示符变为 `root@homeassistant:~#`。
+-4. 验证进对了：`systemctl --version` 能输出版本号即宿主系统（加载项容器里会 `command not found`）；`hostname` 应显示 `homeassistant`。
+-5. 然后正常执行 4.3 / 4.5 的命令（如 `vi /usr/share/hassio/docker.json`、`systemctl restart hassio-supervisor`）。
+-
+-> [!tip] 操作技巧
+-> 在 VM 窗口内点击后，鼠标键盘会被虚拟机捕获；按 **Ctrl+Alt** 释放鼠标回 Windows。PVE 用户在虚拟机列表点该机 → 右上角「Console」（noVNC 网页控制台），同样输入 `login`。
+-
+-**方案 C：CONFIG U 盘解锁宿主 SSH 22222（官方方法，可远程）**
+-
+-适用：不依赖加载项、想长期从 Windows 远程管理宿主。准备一个 U 盘/分区，卷标命名 `CONFIG`（全大写），根目录放 `authorized_keys`（无扩展名、LF 换行、ASCII，内容为 SSH 公钥），插上重启自动导入（或 `ha os import`）。之后 `ssh root@<IP> -p 22222`。VM 场景就是把虚拟 U 盘挂给虚拟机。
+-
+-**方案 D：从加载项一行命令解锁宿主 SSH 22222（社区方法，需 Docker 权限）**
+-
+-适用：已有 docker 权限、想顺手把宿主 SSH 长期打开。原理：利用加载项容器的 Docker 权限，把自己的公钥写进 HAOS 的 CONFIG 分区。前置检查：
+-
+-```bash
+-which docker        # 有输出 = 加载项有 Docker 权限；没有则先开加载项配置里的 Docker 访问
+-lsblk               # 确认引导分区：VMware 通常 /dev/sda1，NVMe /dev/nvme0n1p1，树莓派 /dev/mmcblk0p1
+-```
+-
+-然后在加载项终端执行（把 `/dev/sda1` 换成你看到的引导分区）：
+-
+-```bash
+-(BOOT_PART=/dev/sda1; cat /data/.ssh/authorized_keys | sudo docker exec -i homeassistant bash -c "mkdir -p /mnt/temp && mount $BOOT_PART /mnt/temp && mkdir -p /mnt/temp/CONFIG && cat >| /mnt/temp/CONFIG/authorized_keys && umount /mnt/temp && rmdir /mnt/temp")
+-```
+-
+-> [!warning] 注意
+-> - 加载项若用密码登录（没有密钥文件），把 `cat /data/.ssh/authorized_keys` 换成 `echo '你的 SSH 公钥'`。
+-> - 执行完 `reboot`，重启后 `ssh root@<IP> -p 22222` 即可进宿主。
+-> - 这是社区方法，操作前用 `lsblk` 确认引导分区别选错；方法源自 HAOS 官方开发者文档的调试思路。
+-
+-**方案 E：直接换 [[05_HAOS-CN极速版|HAOS-CN]]（第 5 章，连宿主都不用进）**
+-
+-适用：不想碰任何系统文件、接受非官方信任模型。内置全套国内加速（ghcr 重定向 + 12 源故障转移 + 国内 OTA），在加载项里一行切换：
+-
+-```bash
+-login
+-curl -fsSL https://ota.hasscn.top/upgrade.sh | bash
+-```
+-
+-代价是信任模型（非官方 + 校验和缺口 + 硬依赖中国 IP），详见第 5 章。
+-
+-> [!tip] 一句话建议
+-> 只想配镜像加速：方案 A（docker 直接改）。一次性完整配置：方案 B（控制台 `login`）。长期远程管理：方案 C 或 D 解锁 22222。不想碰系统文件：方案 E 换 HAOS-CN。
+-
+-## 本章 Checklist
+-
+-- [ ] 会识别宿主 shell 与加载项容器（提示符 / `systemctl` 是否可用）
+-- [ ] 能说出三层换源各管什么：Docker（容器镜像）/ Supervisor（ghcr 组件）/ OTA（系统固件）
+-- [ ] 知道 `registry-mirrors`（4.2）只对 docker.io 生效，对 ghcr.io 无效
+-- [ ] 官方 HAOS 已在 `/usr/share/hassio/docker.json` 配置 `registries_mirror`（ghcr.io → ghcr.nju.edu.cn）
+-- [ ] 已 `systemctl restart hassio-supervisor` 并验证 Add-on 安装提速
+-- [ ] 已备份 `docker.json`，知道升级可能重置它
+-- [ ] 知道系统级 OTA 无法像镜像一样配国内源（URL 写死 + 根只读），需要时用本地 `rauc install` 或切 HAOS-CN
+-- [ ] 已在 Add-on 商店添加 Gitee 国内仓库（`https://gitee.com/desmond_GT/hassio-addons`）
+-- [ ] 已配置 `timesyncd.conf` 国内 NTP 源并 `timedatectl` 确认同步
+-- [ ] 首次启动前已在 `hassio-boot/CONFIG/timesyncd.conf` 预置时间源（权限 644）
+-- [ ] 知道 udev bind-mount 方案已随 2026.2.1 失效，不在新版本照抄
+-- [ ] 进不去宿主 shell 时，知道 4.6 的替代路线（docker 直接改 / 控制台 login / CONFIG U 盘 / 加载项解锁 / HAOS-CN）
+-
+-## 更新记录
+-
+-- **2026-08-07**：重写为「Docker / Supervisor / OTA 三层换源」结构。新增 4.1 三层对比；4.2 更新 2026 实测镜像源（毫秒/轩辕）；4.4 独立成节并补充 RAUC 命令；4.5 合并 Add-on 商店 + NTP；4.6 保留宿主 shell 替代路线。标题改为「HAOS 国内换源」。
+-
+----
+-
+-> 下一章预告：官方原版的手动换源到这里已全部配齐。如果你不想逐层折腾，下一章介绍 [[05_HAOS-CN极速版|HAOS-CN]] 极速版——内置全套国内加速的一键替代方案，并如实列出它的信任模型与风险边界。
+-
+----
+-
+-> ⬅️ 上一章：[[03_官方原版HAOS安装实战|第三章：官方原版 HAOS 安装实战（实体机 + 虚拟机全平台）]] ｜ 📖 [[部署 HAOS 详细教程|返回索引]] ｜ 下一章：[[05_HAOS-CN极速版|第五章：HAOS-CN 极速版——一键国内化替代方案]] ➡️
++系统安装镜像、Supervisor 拉取组件、Apps 镜像、HACS 下载与 GitHub 授权并不是同一条路径。先查错误中的源和域名，再查本机网络、DNS、时钟与存储；一个加速地址不可能解决所有层的问题。官方镜像是默认路线；HAOS-CN 是社区发行方案，应另查发布者、完整性、更新去向和回到官方的路径后再隔离评估。旧笔记中的代理清单、测速、替换系统文件和 Supervised 安装脚本只保留历史背景，不当作通用流程。
+--- /Users/zhqznc/Documents/项目/homeassistant/haos-deploy/05_HAOS-CN极速版.md
++++ merge_draft.md
+@@ -1,152 +1,27 @@
+ ---
+-title: "第五章：HAOS-CN 极速版——一键国内化替代方案"
++title: "迁移和国内网络：先保留一条能退回去的路"
+ tags:
+   - 智能家居/HomeAssistant
+-  - HAOS/部署教程
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: haos-deploy-tutorial
+-chapter: 5
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-# 第五章：HAOS-CN 极速版——一键国内化替代方案
++# 迁移和国内网络：先保留一条能退回去的路
+ 
+-> [!summary] 本章讲什么
+-> 前四章走的是「官方原版 + 手动配置国内源」路线：每一项源都可解释、可掌控，但都要自己动手。本章介绍替代路线 **HAOS-CN 极速版**（官方英文名「Home Assistant OS Turbo」）——一个面向国内网络环境改造再分发的社区开源版本。读完你会搞清楚三件事：它凭什么能「装完即用」（内置加速机制）、怎么下载和互转（OTA 脚本 + A/B 分区）、以及接受它要付出什么代价（风险清单）。选型边界：本章不重复 [[Home Assistant 三种部署方式对比与选型]] 里的 HAOS / Docker / Supervised 对比，只回答「要不要用这个替代发行版」。
++换安装方式不是把旧实例删掉重来。先准备**可以恢复的备份**，在新实例验证业务，再决定何时切换。备份、加密应急包和外部服务的数据不默认在同一个文件里。
+ 
+-## 5.1 项目概述与信任模型
++| 旧环境或目标 | 迁移前要确认 |
++| --- | --- |
++| 独立 Python Core → Container 或 HAOS | 记录实际配置目录、数据库和自定义组件；用目标版本验证恢复，不能只拷 `configuration.yaml` |
++| Supervised → HAOS 或 Container | 要保留托管 Apps 时优先评估 HAOS；要继续用原 Linux 宿主，可用 HAOS VM。改用 Container 时，先为仍需要的服务准备独立运行环境 |
++| 换硬件或架构，例如旧 32 位系统 | 先确认设备能运行目标系统；检查 USB、镜像架构及含原生依赖的组件，不能假设备份能补上目标硬件和软件支持 |
++| HAOS 裸机 ↔ VM，或 Docker 换宿主 | 单独记录 USB 分配、网络地址、挂载目录与外置数据库；新实例恢复后逐项复验 |
+ 
+-[[05_HAOS-CN极速版|HAOS-CN]] 是 GitHub 社区项目 `ha-china/HAOS-CN`，把官方 [[01_绪论|HAOS]] 重新构建成「更适合中国网络环境」的版本。先区分两组容易混淆的名字：
++1. **备份并试恢复：** 记下旧版本、实体、关键规则、外置依赖和备份范围。导出备份与配套密钥；外置数据库、broker 等按其要求另备。条件允许时先用隔离目标测试，不接管真实设备。
++2. **切换：** 正式接管前做最后一次备份。旧实例先停用或隔离，再在新实例按支持路线恢复。不要让两套自动化同时控制同一设备，也不要让两套实例共写一份数据库。
++3. **验收和退出：** 核对登录、实体回报、一条低影响自动化、USB/蓝牙及外部服务；没有通过就停新实例，按事先准备的回退方案处理，不销毁旧数据。版本和数据回退见运维篇。
+ 
+-| 项目          | 开源  | 说明                                                      |
+-| ----------- | --- | ------------------------------------------------------- |
+-| HAOS-CN 极速版 | 开源  | ha-china 社区维护，GitHub 仓库公开，官方英文名 Home Assistant OS Turbo |
+-| 冬瓜 HAOS     | 闭源  | 瀚思彼岸（Hassbian）社区的定制版，源码与构建脚本不公开                         |
++### 镜像慢时，先辨认出错的是哪一层
+ 
+-极速版的核心改动有两处：**官方加载项源替换为国内加速源**，以及**集成 HACS 极速版**——装上就有 HACS，不需要 GitHub 账号，也不需要科学上网。（官方原版用户想单独装 HACS + 国内源的，见 [[09_HACS安装与国内源|第九章]]。）
+-
+-更新走**自建 OTA**（`ota.hasscn.top`，由深圳酷宅 CoolKit 赞助，仅限中国 IP 访问）。构建节奏固定：每月 27 日构建新版本、28 日自动检查更新；项目声明不商业化、公司可免费使用。本文采集时主版本为 **18.2**，具体以官网为准。
+-
+-有意思的是，即便在「手动配置国内源」的社区方法论里，HAOS-CN 也被排在推荐序列首位（国内定制版 > Supervisor `registries_mirror` > udev bind-mount > 手拉镜像改名）。也就是说，第四章那套手动配置不是要你「拒绝极速版」，而是提供一条官方原版路线下可解释、可掌控的加速方案——两条路线是**互补**关系，不是互斥关系。
+-
+-> [!warning] 信任模型要自己掂量
+-> 虽然项目仓库公开，但**端点配置是构建时经私有脚本注入的，公开仓库里看不到完整生成过程**。最终刷进设备的镜像到底改了什么，只能信任项目方。这与官方原版（代码全量公开、镜像可复现）的信任模型有本质差别。
+-
+-## 5.2 下载、格式选择与校验缺口
+-
+-下载站提供与官方一致的格式矩阵：`img.xz`、`qcow2.xz`、`vdi.zip`、`vmdk.zip`、`ova`、`vhdx.zip`，覆盖 generic x86-64 / generic aarch64 / HA Green / HA Yellow / Sonoff iHost / OrangePi CM4 / Panther X2 / Raspberry Pi 3/4/5 / Hyper-V 等平台。
+-
+-下载时先分清两种包：
+-
+-| 类型 | 行为 | 适用 |
+-| ---- | ---- | ---- |
+-| 在线式 | 与官方一致，装完需联网拉依赖 | 网络可用、能等首次初始化 |
+-| 完整包（`-full`） | 装完即用、免初始化等待 | 网络差、想开箱即用 |
+-
+-> [!warning] 一个已知缺口
+-> x86-64 的 `qcow2` / `vdi` / `vmdk` **在线式列表缺失**，只有 `-full` 完整包；而完整包目前标记为**公测**，存在「装完进不了系统」的风险。下载前务必核对官网当前的格式列表。
+-
+-下载链路也有讲究：优先用 **gh-proxy.org 原始加速链接**；酷宅下载点禁止手机访问且有 WAF 限流。格式选对、平台对号入座后，底层刷写/导入动作与官方版完全一致，第二章的方法全部复用。
+-
+-> [!example] 通过 gh-proxy.org 加速下载
+-> ```bash
+-> # 示例，实际完整链接以官网 https://www.hasscn.top/download.html 为准
+-> wget -c https://gh-proxy.org/<完整下载路径>/haos_generic-x86-64-18.2.img.xz
+-> 
+-> # 校验：系统镜像未公布 SHA256，只能对照官方 checksum 手工核对
+-> # sha256sum haos_generic-x86-64-18.2.img.xz
+-> ```
+-
+-> [!warning] 校验和缺口
+-> 目前**只有刷机程序 `green_factory_CN` 公布了 SHA256**，各系统镜像没有列校验和。你无法像官方版那样先验哈希再刷写——这是完整包风险被放大的另一个原因。
+-
+-## 5.3 内置加速机制解析
+-
+-极速版把第四章手动做的那些事全部**内置**了，而且更彻底，共 **8 类网络重定向**：
+-
+-| 重定向对象 | 目标 | 说明 |
+-| ---- | ---- | ---- |
+-| 版本检查 | version.hasscn.top | 绕过 GitHub 慢速/被墙 |
+-| 连通性检查 | 腾讯 BGP | HTTP 204 |
+-| NTP 时间 | 阿里 / 腾讯国内源 | 时间同步国内化 |
+-| 容器镜像 `ghcr.io/home-assistant/*` | ota.hasscn.top | Registry API V2 + CDN |
+-| OTA 更新 | 腾讯 BGP | 保留 RAUC 签名 + A/B 原子更新 |
+-| 错误上报 | 腾讯 BGP | — |
+-| Docker 镜像 | 12 源故障转移 | 见下 |
+-
+-Docker 镜像层内置 **12 个国内源故障转移链**（优先级从高到低）：
+-
+-```text
+-docker.1panel.live → docker.1ms.run → dytt.online → docker-0.unsee.tech
+-→ lispy.org → docker.xiaogenban1993.com → 666860.xyz → hub.rat.dev
+-→ docker.m.daocloud.io → demo.52013120.xyz → proxy.vvvv.ee → registry.cyou
+-→ 全部失败回退 docker.io
+-```
+-
+-首个源挂掉约 5–10 秒自动切下一个，正好应对公益镜像「隔天失效」的通病。
+-
+-实现方式决定了它的双刃剑属性：**构建时硬编码（只读 EROFS）+ 运行时 rootfs-overlay（Docker/NTP 配置）**。好处是配置项不可被误改；坏处是**安装后不可修改、没有关闭开关**——你选了它，就得接受内置的全部重定向。数据目录独立放在 `data-root: /mnt/data/docker`（独立分区），A/B 更新切换系统槽位后镜像仍然保留。
+-
+-提速数据（来自项目方，建议实测验证）：镜像下载提速 5–10 倍，1Gbps 网络下 Core + Add-on 约 1–1.5 分钟；500MB Core 无镜像 30–120 秒 → 有镜像 5–30 秒；版本检查 20–50ms vs 国际 200–500ms。
+-
+-## 5.4 安装差异、官方互转与 A/B 分区
+-
+-**安装差异极小**：底层刷写/导入流程与官方版基本相同（`img.xz` 刷盘、`qcow2` 导入 PVE、`vmdk` 导入 VMware/群晖），唯一差异在首次启动——完整包免初始化等待，在线式仍需联网拉依赖。
+-
+-**官方版 → 极速版**是最常用的路径，一键 OTA、保留现有配置。前提是先做一次完整备份，且必须用系统终端（不是网页版 Terminal）：
+-
+-> [!example] 官方版一键转极速版
+-> ```bash
+-> login
+-> curl -fsSL https://ota.hasscn.top/upgrade.sh | bash
+-> ```
+-
+-脚本执行后自动重启。重启后分两步验证：
+-
+-> [!example] OTA 后验证
+-> ```bash
+-> # 1) 启动日志确认已切换：出现 "OTA service kindly sponsored by Coolkit" 即为极速版
+-> # 2) 先看诊断页全绿，再进 Web UI
+-> curl http://homeassistant.local:4357/    # 4357 = HassOS Observer 诊断状态
+-> ```
+-
+-**极速版 → 官方没有 OTA 脚本**：官方只推荐「备份 → 重装官方镜像 → 还原备份」。方向是单向便利——跳进去容易，跳回来要整机重装。
+-
+-如果 OTA 后系统异常，用 A/B 分区排查——极速版保留了官方 RAUC 的 **A/B 双槽位原子更新**，坏槽可回滚：
+-
+-> [!example] A/B 槽位排查
+-> ```bash
+-> ha os info          # 查看当前 boot: 槽位
+-> ha os boot-slot A   # 或 ha os boot-slot B，切换到另一槽
+-> ha host reboot      # 重启生效
+-> ```
+-
+-## 5.5 风险清单与使用边界
+-
+-把接受极速版要付的账一次算清（采集时间 2026-08-06，均以实际官方站为准）：
+-
+-> [!warning] 风险清单
+-> 1. **非官方发行版**：端点配置经私有构建脚本注入，公开仓库不可见完整生成过程，信任模型依赖项目方。
+-> 2. **校验和缺口**：系统镜像未列 SHA256，无法自行验证镜像完整性。
+-> 3. **版本标注不一致**：ihost、rpi5 两处已确认标注与镜像不符。
+-> 4. **完整包为公测**：存在「装完进不了系统」风险，生产环境慎用。
+-> 5. **硬依赖中国大陆网络**：酷宅 OTA 仅限中国 IP，海外节点可能无法更新。
+-> 6. **第三方源合规风险**：12 个 Docker 镜像源均非官方，有失效与合规不确定性；系统内只能同时存在一个加速方案。
+-
+-> [!tip] 使用边界建议
+-> 极速版适合**国内网络环境下的个人折腾、快速起服务**；生产环境先自行评估，务必保留官方镜像与 SHA256 作为备路——哪天公益源失效或信任模型出问题，还能备份重装回到官方原版。
+-
+-## 本章 Checklist
+-
+-- [ ] 我能区分 HAOS-CN（开源）与冬瓜 HAOS（闭源）的信任模型差异
+-- [ ] 我能分清在线式与 `-full` 完整包，并避开公测包进不了系统的坑
+-- [ ] 我知道极速版 8 类网络重定向与 12 源故障转移的实现方式（只读硬编码 + rootfs-overlay）
+-- [ ] 我能用 `curl -fsSL https://ota.hasscn.top/upgrade.sh | bash` 从官方版一键转极速版，并用 4357 状态页验证
+-- [ ] 我知道反向（极速→官方）必须备份重装，且能用 `ha os boot-slot` 排查 A/B 槽
+-- [ ] 我已确认接受：不可修改、无关闭开关、校验缺口、中国 IP 依赖、第三方源风险，并保留官方备路
+-
+----
+-
+-> ⬅️ 上一章：[[04_手动配置国内源|第四章：HAOS 国内换源（Docker / Supervisor / OTA 三层全解）]] ｜ 📖 [[部署 HAOS 详细教程|返回索引]] ｜ 下一章：[[06_双路线对比与选型建议|第六章：双路线对比与选型建议]] ➡️
++系统安装镜像、Supervisor 拉取组件、Apps 镜像、HACS 下载与 GitHub 授权并不是同一条路径。先查错误中的源和域名，再查本机网络、DNS、时钟与存储；一个加速地址不可能解决所有层的问题。官方镜像是默认路线；HAOS-CN 是社区发行方案，应另查发布者、完整性、更新去向和回到官方的路径后再隔离评估。旧笔记中的代理清单、测速、替换系统文件和 Supervised 安装脚本只保留历史背景，不当作通用流程。
+--- /Users/zhqznc/Documents/项目/homeassistant/haos-deploy/06_双路线对比与选型建议.md
++++ merge_draft.md
+@@ -1,67 +1,27 @@
+ ---
+-title: "第六章：双路线对比与选型建议"
++title: "迁移和国内网络：先保留一条能退回去的路"
+ tags:
+   - 智能家居/HomeAssistant
+-  - HAOS/部署教程
+-  - 学习笔记
+-created: 2026-08-06
+-updated: 2026-08-06
+-status: 已完成
+-source_project: haos-deploy-tutorial
+-chapter: 6
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-# 第六章：双路线对比与选型建议
++# 迁移和国内网络：先保留一条能退回去的路
+ 
+-> [!summary] 本章讲什么
+-> 把官方原版（手动国内源）与 [[05_HAOS-CN极速版|HAOS-CN]] 极速版放到同一张表里做最终决策。到这里你不缺更多细节，缺的是「我到底该选哪条」。本章给出一张精简对比表、三档场景化建议和迁移与备路策略，帮你五分钟锁定路线。选型（HAOS vs Docker vs Supervised）已在 [[Home Assistant 三种部署方式对比与选型]] 讲透，本章不再重复。
++换安装方式不是把旧实例删掉重来。先准备**可以恢复的备份**，在新实例验证业务，再决定何时切换。备份、加密应急包和外部服务的数据不默认在同一个文件里。
+ 
+-## 6.1 双路线精简对比表
++| 旧环境或目标 | 迁移前要确认 |
++| --- | --- |
++| 独立 Python Core → Container 或 HAOS | 记录实际配置目录、数据库和自定义组件；用目标版本验证恢复，不能只拷 `configuration.yaml` |
++| Supervised → HAOS 或 Container | 要保留托管 Apps 时优先评估 HAOS；要继续用原 Linux 宿主，可用 HAOS VM。改用 Container 时，先为仍需要的服务准备独立运行环境 |
++| 换硬件或架构，例如旧 32 位系统 | 先确认设备能运行目标系统；检查 USB、镜像架构及含原生依赖的组件，不能假设备份能补上目标硬件和软件支持 |
++| HAOS 裸机 ↔ VM，或 Docker 换宿主 | 单独记录 USB 分配、网络地址、挂载目录与外置数据库；新实例恢复后逐项复验 |
+ 
+-| 维度 | 官方原版 HAOS（手动国内源） | HAOS-CN 极速版 |
+-| ---- | ---- | ---- |
+-| 来源 | Home Assistant 官方 | 社区开源再发行（ha-china/HAOS-CN） |
+-| 国内源 | 需手动配置（Docker / Supervisor / Add-on / NTP / DNS） | 内置（12 Docker 源 + 8 类网络重定向） |
+-| 首次启动 | ghcr 拉取约 700MB，国内可能数小时 | 在线式数十分钟 / `-full` 完整包即装即用 |
+-| 可配置性 | 每项源可解释、可掌控 | 安装后不可改、无关闭开关 |
+-| 完整性校验 | 官方 SHA256 齐全 | 系统镜像无校验和 |
+-| 信任模型 | 官方背书、可复现 | 依赖项目方与第三方镜像站（WAF / 失效风险） |
+-| 更新机制 | 官方 OTA（慢） | 国内 OTA（快，A/B 原子更新可回滚） |
+-| 互转方向 | — | 官方→极速一键 OTA；反向需备份重装 |
+-| 生产适用性 | 推荐 | 需自行评估，保留官方备路 |
++1. **备份并试恢复：** 记下旧版本、实体、关键规则、外置依赖和备份范围。导出备份与配套密钥；外置数据库、broker 等按其要求另备。条件允许时先用隔离目标测试，不接管真实设备。
++2. **切换：** 正式接管前做最后一次备份。旧实例先停用或隔离，再在新实例按支持路线恢复。不要让两套自动化同时控制同一设备，也不要让两套实例共写一份数据库。
++3. **验收和退出：** 核对登录、实体回报、一条低影响自动化、USB/蓝牙及外部服务；没有通过就停新实例，按事先准备的回退方案处理，不销毁旧数据。版本和数据回退见运维篇。
+ 
+-## 6.2 场景化选型建议
++### 镜像慢时，先辨认出错的是哪一层
+ 
+-> [!tip] 生产求稳 → 官方原版 HAOS + 手动国内源
+-> 要的是「可解释、可掌控、可回退」：官方 SHA256 校验齐全、更新走官方链路、每一项源都能自己改。代价是首次部署动手多、国内首次启动慢。建议按第四章逐步配置，别走捷径。
+-
+-> [!tip] 国内折腾 → HAOS-CN 极速版
+-> 想「装完即用、少操心」：内置加速 + HACS 极速版 + 国内 OTA，个人折腾体验最好。前提是接受不可修改、无校验和、信任项目方这三条。家用服务器、开发测试强烈适合。
+-
+-> [!tip] 网络受限 → HAOS-CN `-full` 完整包
+-> 网络差到连 ghcr 那 700MB 都拉不动时，在线式再「官方一致」也没意义。完整包装完即用、免初始化等待。但它是公测版，先验证能进系统，再迁移正式数据。
+-
+-## 6.3 迁移路径与官方备路策略
+-
+-迁移是单向便利的：
+-
+-| 方向      | 方式                                            | 配置 / 数据  |          |
+-| ------- | --------------------------------------------- | -------- | -------- |
+-| 官方 → 极速 | `curl -fsSL https://ota.hasscn.top/upgrade.sh | bash`    | 保留，先备份再转 |
+-| 极速 → 官方 | 备份 → 重装官方镜像 → 还原                              | 完整备份即可迁移 |          |
+-
+-两条路线通用同一套稳定运行原则（SSD、备份、升级回滚），详见下一章。
+-
+-> [!warning] 永远保留官方备路
+-> 公益镜像源隔天失效是常态。无论走哪条路线，都建议：留一份官方镜像 + SHA256、把备份插件（Google Drive）跑起来。哪天公益源整片失效或信任模型出问题，备份重装回官方原版是最后的安全网。
+-
+-## 本章 Checklist
+-
+-- [ ] 我能用对比表说出两条路线在信任模型、校验、可配置性上的本质差异
+-- [ ] 我能按自己场景（生产求稳 / 国内折腾 / 网络受限）锁定选型
+-- [ ] 我知道迁移是「官方→极速一键、极速→官方重装」的单向便利
+-- [ ] 我已确认保留官方镜像 + 校验和作为备路
+-
+----
+-
+-> ⬅️ 上一章：[[05_HAOS-CN极速版|第五章：HAOS-CN 极速版——一键国内化替代方案]] ｜ 📖 [[部署 HAOS 详细教程|返回索引]] ｜ 下一章：[[07_稳定运行保障|第七章 稳定运行保障——存储、备份与升级]] ➡️
++系统安装镜像、Supervisor 拉取组件、Apps 镜像、HACS 下载与 GitHub 授权并不是同一条路径。先查错误中的源和域名，再查本机网络、DNS、时钟与存储；一个加速地址不可能解决所有层的问题。官方镜像是默认路线；HAOS-CN 是社区发行方案，应另查发布者、完整性、更新去向和回到官方的路径后再隔离评估。旧笔记中的代理清单、测速、替换系统文件和 Supervised 安装脚本只保留历史背景，不当作通用流程。
+--- /Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/05_HASupervised详解.md
++++ merge_draft.md
+@@ -1,166 +1,27 @@
+ ---
+-title: "第五章：HA Supervised 详解（含弃用现状）"
++title: "迁移和国内网络：先保留一条能退回去的路"
+ tags:
+   - 智能家居/HomeAssistant
+-  - 学习笔记
+-  - 部署方式
+-created: 2026-08-05
+-updated: 2026-08-05
+-status: 已完成
+-source_project: home-assistant-deployment-methods
+----
+-# 第五章：HA Supervised 详解（含弃用现状）
+-
+-前两章讲完了官方两条正式路径——HAOS（全托管）与 Container（轻量 Core）。这一章补上第三条：HA Supervised。它曾在完整 Linux 上同时提供 Supervisor 与 Add-on，理论上兼得「全功能」与「宿主控制权」，但官方支持已于 2025.12 终止。这一章回答：它到底是什么、安装器在做什么、为什么被弃用、社区怎么看，以及它是否还有保留价值。
+-
+-> [!warning] 先记住结论
+-> HA Supervised 已于 **2025.12 官方支持终止**，本文按「一条弃用中的旧路径」对待：不推荐新用户使用，仅在需要 Add-ons 又要宿主控制权时作过渡。读本章的目的是理解原理与迁移，而不是获得推荐。
+-
+-## 5.1 历史定位与 ADR-0014（已 revert）
+-
+-**定义**：Supervised = 在你自己管理的 Linux 上，用安装器部署 Supervisor + Core，从而获得「完整 HA 组件（除 HAOS 之外）」。它保留了宿主 OS 的控制权——apt、systemd、自定义服务都可以继续用——同时拥有 HAOS 才有的 Supervisor 与 Add-on 商店。正因如此，历史上官方定位是 **「only for advanced users」**，要求精通 Linux / Docker / 网络，维护难度列为 Expert。
+-
+-**ADR-0014 与 revert**：Supervised 的官方支持曾由一份架构决策记录（ADR）正式定义，编号 ADR-0014。但该 ADR 状态已标记 **reverted（已撤销）**，官方不再承认 Supervised 是受支持的安装方式。网上大量 Supervised 教程写于 ADR 有效期内，内容基于这份已撤销的正式支持——阅读这类教程前，先给它打个问号。
+-
+-官方定位的演进脉络：
+-
+-| 阶段 | 官方态度 |
+-|------|---------|
+-| ADR-0014 有效期 | 正式支持；「only for advanced users」 |
+-| ADR-0014 revert 后 | 不再列为正式安装方式 |
+-| 2025-05-22 起 | 公告弃用，进入倒计时 |
+-| 2025.12 起 | 官方支持终止 |
+-
+-> [!warning] 过时教程警告
+-> 2025 年后仍宣称 Supervised「官方支持」的教程，基本都基于已 revert 的 ADR-0014 或更早材料。先核实发布日期，再决定是否采信。
+-
+-## 5.2 官方支持约束（历史定义）
+-
+-Supervised 的「全功能」代价，是一长串对宿主系统的硬性要求。这些约束是官方支持的前提条件（即 ADR 有效期内，满足才算「受支持」）；如今虽然已弃用，理解它们仍是判断「自己装不装得起来」的关键。
+-
+-### 宿主 OS：仅 Debian 12，无衍生版
+-
+-官方唯一支持的宿主操作系统是 **Debian 12 Bookworm**，且**不接受任何衍生版**——Raspberry Pi OS、Ubuntu 等都会被安装器直接拦截。注意这是硬性检查，不是「强烈建议」：树莓派用户想跑 Supervised，必须先刷纯 Debian 12，而不是常见的 Raspberry Pi OS，否则安装器第一步就过不去。
+-
+-### 依赖清单
+-
+-| 依赖 | 最低版本 |
+-|------|---------|
+-| Docker CE | ≥ 20.10.17 |
+-| systemd | ≥ 239 |
+-| NetworkManager | ≥ 1.14.6 |
+-| udisks2 | ≥ 2.8 |
+-| AppArmor | 内核启用 |
+-| cgroup | v1 |
+-| 文件系统 | overlayfs2 |
+-| journald | systemd 自带 |
+-
+-这张表本质上是「Supervisor 在宿主上运行的运行时环境」：Docker 提供容器、systemd 管理服务、NetworkManager 处理网络（HA 的网络管理依赖它）、udisks2 负责磁盘与 USB 存储、AppArmor 做容器安全、cgroup v1 是 Supervisor 容器资源控制的必需版本、overlayfs2 是 Docker 存储驱动。
+-
+-### 宿主必须「专用于 HA」
+-
+-比依赖清单更苛刻的是一条隐含约束：**宿主必须专用于 HA，不得安装额外软件**。因为几乎任何对系统状态的改动，都可能让 Supervised 的自检从 Healthy 变成 Unsupported / Unhealthy。这带来一个反直觉的结论：Supervised 虽然跑在你的 Linux 上，但你想在它旁边装别的服务，恰恰是最容易触发 Unsupported 的行为之一。
+-
+-## 5.3 安装原理与脚本步骤
+-
+-官方曾维护安装脚本仓库 `supervised-installer`，负责把一套 Debian 12 系统变成 Supervised 宿主。安装分四步：
+-
+-```bash
+-# 1. 安装 network-manager + systemd-resolved
+-#    注意：这一步会切换网络服务，宿主的 IP 可能变化
+-apt install network-manager systemd-resolved
+-
+-# 2. 安装 curl、udisks2，并安装 Docker CE
+-apt install curl udisks2
+-curl -fsSL get.docker.com | sh
+-
+-# 3. 安装 OS-Agent（Supervisor 与宿主通信的守护进程）
+-#    从 GitHub releases 下载 os-agent_*_linux_*.deb
+-dpkg -i os-agent_*_linux_*.deb
+-
+-# 4. 下载并安装 homeassistant-supervised.deb（核心包）
+-#    装完即部署 Supervisor + Core，并注册为 systemd 服务
+-dpkg -i homeassistant-supervised.deb
+-```
+-
+-四步各司其职：
+-
+-| 步骤 | 装了什么 | 为什么需要 |
+-|------|---------|-----------|
+-| 1 | network-manager + systemd-resolved | Supervisor 接管网络配置，两者必须存在；切换服务时 IP 可能变化 |
+-| 2 | curl、udisks2、Docker CE | Docker 是 Supervisor 的容器运行时；udisks2 负责磁盘 / USB 管理 |
+-| 3 | OS-Agent | 宿主机与 Supervisor 之间通信的守护进程，负责上报系统状态 |
+-| 4 | homeassistant-supervised.deb | 主安装包，部署 Supervisor + Core 并注册为 systemd 服务 |
+-
+-两个补充细节：
+-
+-- **数据目录**：默认 `/var/lib/homeassistant`，可用环境变量 `DATA_SHARE` 自定义。
+-- **支持机型**：列表有限——generic-x86-64、qemux86-64、qemuarm-64、odroid-c2 / c4 / n2、khadas-vim3、raspberrypi3-64 / 4-64 / 5-64 等。注意树莓派条目只认 64 位，且必须跑纯 Debian。
+-
+-> [!warning] 弃用后的安装器
+-> `supervised-installer` 仓库顶部已标注「unsupported with HA OS 2025.12.0」——即该安装器对 2025.12 之后的 HA 版本不再提供支持。照抄上面命令之前，先确认你接受「无人维护」的现实。
+-
+-## 5.4 弃用时间线与现状
+-
+-官方对 Supervised（连同 Core、32 位系统）的弃用，有一条清晰的时间线：
+-
+-| 时间 | 事件 |
+-|------|------|
+-| 2025-05-22 | 官方公告弃用 Core、Supervised 安装方式及 32 位系统 |
+-| 2025.6 版本起 | 受影响系统更新后显示「支持将在六个月后结束」通知 |
+-| 2025.12 版本 | **官方支持终止**；supervised-installer 同步标注 unsupported |
+-
+-弃用之后，Supervised 仍可继续使用和更新，但官方不再接受问题报告、并移除了端用户文档。换句话说：用下去没人拦你，但出了 bug 官方不会管，连官方排障指南都没了。
+-
+-官方公告里用使用率数据解释了清理动因：
+-
+-| 安装方式 | 使用率 |
+-|---------|--------|
+-| Core | 约 2.5% |
+-| Supervised | 约 3.3% |
+-| i386 / armhf | < 0.5% |
+-| armv7 | 约 0.95%（其中过半实际支持 64 位） |
+-
+-Supervised 约 3.3% 的使用率，叠加宿主约束带来的高维护成本，让官方认为不值得持续投入维护资源。
+-
+-## 5.5 社区立场与 BYPASS_OS_CHECK 风险
+-
+-### 社区共识：「less supported (and liked)」
+-
+-早在弃用之前，社区对 Supervised 的评价就是 **「less supported (and liked)」**——处于受支持边缘地带，选它等于自负维护责任。弃用公告之后这个立场更明确：多数老用户的实际选择是「Proxmox 上跑 HAOS VM，杂项服务用独立 LXC/VM 跑，不塞进 HA」。社区并不是讨厌 Supervised 的功能，而是厌倦了它与宿主系统之间脆弱的耦合。
+-
+-### BYPASS_OS_CHECK：社区流传，官方不背书
+-
+-Supervised 的安装器会做宿主 OS 检查（非 Debian 12 / 衍生版直接拦截）。社区流传一种绕过方式：设置环境变量 **BYPASS_OS_CHECK**，跳过检查把包强装上去。关于它，必须把话说清楚：
+-
+-> [!warning] 不要臆造细节，也不要指望官方兜底
+-> BYPASS_OS_CHECK 的记载主要来自社区指南，**官方文档不背书、不保证、不负责**。目前能确认的事实只有两点：一是这个变量确实被社区多次提及；二是即使绕过成功，系统也几乎必然被判 Unsupported / Unhealthy，官方支持随之失效。至于它在某个具体版本怎么生效、会不会被新版本移除，**没有官方口径**——任何声称「详细教程」的帖子都应视为社区经验，需自行验证。
+-
+-换句话说：BYPASS_OS_CHECK 不是「解锁官方支持的钥匙」，恰恰相反，它是「主动放弃官方支持」的按钮。
+-
+-## 5.6 优点 / 缺点 / 适用场景
+-
+-| 维度 | 结论 |
+-|------|------|
+-| 优点 | 兼具 Add-on 商店与宿主 OS 控制权；Thread / Z-Wave 可用（由 Add-on 提供） |
+-| 缺点 | 安装繁琐；维护成本高（Expert）；易被判 Unsupported / Unhealthy；仅支持纯 Debian 12；已弃用（2025.12 终止） |
+-| 适用 | 基本不推荐新用户；仅在需要 Add-ons 又要宿主控制权时作过渡 |
+-
+-理论上，Supervised 是「功能完整性」与「灵活性」两条权衡轴上的理想折中：它有 HAOS 的 Supervisor / Add-on / Thread / Z-Wave，又有 Container 那样的宿主控制权。但它的成立前提——宿主必须专用于 HA、仅支持纯 Debian、任何改动都可能触发 Unsupported——让这个折中名存实亡：真把宿主「专用」了，与独占一台 HAOS 没有本质区别；真在共享宿主上跑，又必然触碰 Unsupported 红线。
+-
+-> [!tip] 一句话判断
+-> 需要 Add-on 生态，选 HAOS（第三章）；需要宿主控制权且愿意手动维护，选 Container（第四章）。Supervised 夹在中间两头都想要，却两头都难做好——而且已经失去官方支持。
+-
+-## 本章小结
+-
+-- Supervised = 在完整 Linux 上装 Supervisor + Core；曾由 ADR-0014 定义官方支持，现已 revert。
+-- 官方约束极严：仅纯 Debian 12、依赖清单长、宿主必须专用，否则易被判 Unsupported / Unhealthy。
+-- 安装器四步：network-manager + systemd-resolved → Docker CE / curl / udisks2 → OS-Agent → dpkg -i homeassistant-supervised.deb。
+-- 弃用时间线：2025-05-22 公告 → 2025.6 六个月倒计时通知 → 2025.12 官方支持终止；使用率仅约 3.3%。
+-- BYPASS_OS_CHECK 是社区流传、官方不背书的绕过手段，强装必然 Unsupported，不构成推荐理由。
+-
+-三种方式的机制都已拆完，下一章把它们收拢成一张选型决策树。
+-
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[Home Assistant 三种部署方式对比与选型|⬅ 返回索引]]　·　[[04_DockerContainer详解|上一篇]]　·　[[06_选型决策树与建议|下一篇]]
++# 迁移和国内网络：先保留一条能退回去的路
++
++换安装方式不是把旧实例删掉重来。先准备**可以恢复的备份**，在新实例验证业务，再决定何时切换。备份、加密应急包和外部服务的数据不默认在同一个文件里。
++
++| 旧环境或目标 | 迁移前要确认 |
++| --- | --- |
++| 独立 Python Core → Container 或 HAOS | 记录实际配置目录、数据库和自定义组件；用目标版本验证恢复，不能只拷 `configuration.yaml` |
++| Supervised → HAOS 或 Container | 要保留托管 Apps 时优先评估 HAOS；要继续用原 Linux 宿主，可用 HAOS VM。改用 Container 时，先为仍需要的服务准备独立运行环境 |
++| 换硬件或架构，例如旧 32 位系统 | 先确认设备能运行目标系统；检查 USB、镜像架构及含原生依赖的组件，不能假设备份能补上目标硬件和软件支持 |
++| HAOS 裸机 ↔ VM，或 Docker 换宿主 | 单独记录 USB 分配、网络地址、挂载目录与外置数据库；新实例恢复后逐项复验 |
++
++1. **备份并试恢复：** 记下旧版本、实体、关键规则、外置依赖和备份范围。导出备份与配套密钥；外置数据库、broker 等按其要求另备。条件允许时先用隔离目标测试，不接管真实设备。
++2. **切换：** 正式接管前做最后一次备份。旧实例先停用或隔离，再在新实例按支持路线恢复。不要让两套自动化同时控制同一设备，也不要让两套实例共写一份数据库。
++3. **验收和退出：** 核对登录、实体回报、一条低影响自动化、USB/蓝牙及外部服务；没有通过就停新实例，按事先准备的回退方案处理，不销毁旧数据。版本和数据回退见运维篇。
++
++### 镜像慢时，先辨认出错的是哪一层
++
++系统安装镜像、Supervisor 拉取组件、Apps 镜像、HACS 下载与 GitHub 授权并不是同一条路径。先查错误中的源和域名，再查本机网络、DNS、时钟与存储；一个加速地址不可能解决所有层的问题。官方镜像是默认路线；HAOS-CN 是社区发行方案，应另查发布者、完整性、更新去向和回到官方的路径后再隔离评估。旧笔记中的代理清单、测速、替换系统文件和 Supervised 安装脚本只保留历史背景，不当作通用流程。
+--- /Users/zhqznc/Documents/项目/homeassistant/三种部署方式对比与选型/07_迁移路径与操作.md
++++ merge_draft.md
+@@ -1,117 +1,27 @@
+ ---
+-title: "第七章：迁移路径与操作"
++title: "迁移和国内网络：先保留一条能退回去的路"
+ tags:
+   - 智能家居/HomeAssistant
+-  - 学习笔记
+-  - 部署方式
+-created: 2026-08-05
+-updated: 2026-08-05
+-status: 已完成
+-source_project: home-assistant-deployment-methods
+----
+-# 第七章：迁移路径与操作
+-
+-第六章帮你做出了部署方式选型，但如果你已经跑着一套 Home Assistant，换方式不是「删掉重装」，而是一次有讲究的迁移。官方给出的原则出奇地简单——备份、下载、在新系统初始化时恢复。这一章把这条官方原则落到每条迁移路径上，讲清 Core→Container、Supervised→HAOS、32 位→64 位分别怎么走，以及跨架构迁移的可行性边界和迁移前后的注意事项。
+-
+-## 7.1 官方迁移原则
+-
+-官方对「换系统」这件事的定义非常轻量：
+-
+-> "Switching systems is as easy as making a backup, downloading it, and restoring it during the initialization of your new system."
+-> —— Home Assistant 官方文档
+-
+-翻译成操作就是三步：
+-
+-1. **备份（making a backup）**：在旧系统上做一份完整快照备份。HAOS 用 Supervisor 的托管快照，Container 则需手动备份 /config。
+-2. **下载（downloading it）**：把备份文件下载到本地或上传云端，供新系统使用。
+-3. **初始化时恢复（restoring it during the initialization）**：装好新系统后，在首次初始化向导里选择「从备份恢复」，而不是登录后再手动导入。
+-
+-关键在第三步：**恢复动作发生在初始化阶段**。新系统第一次引导时，向导会让你选择「全新初始化」还是「从备份恢复」，选后者并上传备份文件即可，后续配置、集成、Add-on 会一并还原。
+-
+-> [!note] 迁移的本质
+-> 迁移 ≠ 复制文件。官方把换系统简化为「备份 → 下载 → 初始化时恢复」三件事，意味着你的全部状态（配置、数据库、集成、Add-on）都被封装在备份里，新系统只需在初始化时解包一次。
+-
+-## 7.2 各路径迁移详解
+-
+-官方根据迁移起点不同给出了三条推荐路径：
+-
+-| 迁移起点 | 官方推荐去向 | 适合的场景 |
+-|---------|------------|-----------|
+-| Core（Container） | Container（独占设备则 HAOS） | 已有 Docker 主机继续容器化；想零维护则转 HAOS |
+-| Supervised | HAOS（可在 Proxmox 等 VM 里跑，或用 Container） | 需要宿主控制权 → VM 里跑 HAOS；能接受无 Add-on → Container |
+-| 32 位设备 | 装 64 位系统后恢复备份 | 想保留旧硬件 |
+-
+-### Core 用户：首选 Container，独占设备则 HAOS
+-
+-Core 用户本就在自己管理的 Linux 上跑，官方首选目标是换用官方 Container 方式——本质是「同一套 Core，换成官方 compose 模板」。迁移时把原 /config 目录接回新容器即可，配置与数据基本原样可用。
+-
+-如果你愿意为 HA 独占一台设备、想要零维护体验，则直接上 HAOS：新系统初始化时恢复备份即可。
+-
+-### Supervised 用户：推荐 HAOS，需要宿主控制权则 VM 里跑
+-
+-Supervised 已弃用（2025.12 终止官方支持），官方推荐迁移到 HAOS。当年选 Supervised 多半是为了「既要有 Add-on 又要宿主控制权」，这两个诉求在 HAOS VM 上都能保留：
+-
+-- **想要宿主控制权** → 在 Proxmox 等虚拟化平台上跑 HAOS VM（见 3.5 节），宿主控制权收敛到虚拟化层，HA 内部仍是全托管的 HAOS；
+-- **能接受无 Add-on** → 改用 Container，但会失去 Add-on 商店与 Thread / Z-Wave 开箱支持。
+-
+-### 32 位设备：重装 64 位系统，恢复备份保留硬件
+-
+-32 位系统与 Core、Supervised 一同于 2025.12 被终止支持。若硬件本身是 64 位 CPU、只是系统装成了 32 位，官方路径是：**重装 64 位系统 → 在初始化时恢复备份**，硬件无需更换。
+-
+-## 7.3 跨架构迁移可行性
+-
+-官方明确：**备份可以在任意安装方式之间、甚至跨架构恢复**。换句话说，x86 的 HAOS 备份恢复到 ARM 的树莓派上，或 Container 的备份恢复到 HAOS 上，都是受支持的路径。
+-
+-原因在于 HA 的备份是自包含归档，恢复时新系统会按当前架构重新解析并拉取对应架构的 Add-on 容器镜像。少数依赖原生二进制的自编译组件可能需要在新架构下重新构建，但常规配置、数据库与集成不受影响。
+-
+-另外，**Home Assistant Cloud 订阅用户支持异地凭密码恢复**：备份可上传到 HA Cloud，在新设备初始化时凭账号密码直接拉取，无需手动搬运文件——这对异地重建、换设备时格外省事。
+-
+-> [!tip] 跨架构恢复的边界
+-> 官方保证的是「配置、数据库、集成」可跨架构恢复；个别 Add-on 或自定义组件若依赖特定架构的原生二进制，首次启动可能要重新拉取或重建。迁移后在设置里确认各 Add-on 均正常启动即可。
+-
+-## 7.4 迁移注意事项
+-
+-### 备份完整性：不止 configuration.yaml
+-
+-HAOS 的托管快照面向的是完整状态，会把配置、数据库、Add-on 及其配置、设备集成一并封装，而不仅是单个配置文件。迁移前请确认：
+-
+-- 快照备份**完整成功**，包含 Add-on 与设备集成，而不是只导出了 configuration.yaml；
+-- Container 用户无托管快照，务必连同 /config 下的数据库、custom_components 一起备份；
+-- 有条件时先做一次「备份可恢复性」验证，避免迁移中途才发现备份损坏。
+-
+-### 迁移后验证硬件直通
+-
+-恢复只是第一步，硬件接入需要在新环境重新确认：
+-
+-| 硬件 | 验证要点 |
+-|------|---------|
+-| USB / Zigbee / Z-Wave | 适配器是否被识别。HAOS VM 需配置 USB 直通（Proxmox 上 `qm set <VMID> -usb0 host=10c4:ea60`）；Container 需在 `devices` 中映射 `/dev/ttyUSB0`。对应集成应显示设备在线 |
+-| 蓝牙 | Container 依赖 `/run/dbus` 挂载、HAOS 由 Supervisor 托管。验证蓝牙集成能发现并控制设备 |
+-| 网络 / mDNS | 新系统接入同一网段后，设备自动发现是否恢复（依赖 host 网络 / 同网段广播） |
+-
+-```bash
+-# 以 Proxmox 上的 HAOS VM 为例，确认 USB 直通已配置
+-qm set <VMID> -usb0 host=10c4:ea60   # 先停 VM，用 lsusb 查 vendor:product
+-qm stop <VMID> && qm start <VMID>
+-```
+-
+-### 并行期数据一致性
+-
+-新旧系统并行的窗口期内，要防止两个实例写同一份数据：
+-
+-- **同一时间只让一个实例接管**。HA 的数据库与设备状态由单一实例维护，迁移完成后旧系统应尽快停用，避免两套系统同时连接同一设备，导致自动化重复触发或状态互踩。
+-- **正式切换前做最后一次备份**。从首次备份到正式切换之间新增的配置，用切换前的最终备份兜底，避免丢失最后一段改动。
+-
+-## 本章小结
+-
+-- 官方迁移原则：备份 → 下载 → 初始化时恢复，恢复动作发生在新系统首次初始化向导。
+-- Core 用户首选 Container，独占设备则 HAOS；Supervised 用户推荐 HAOS，需要宿主控制权就在 VM 里跑。
+-- 32 位设备：重装 64 位系统后恢复备份即可保留硬件。
+-- 备份可在任意安装方式之间、甚至跨架构恢复；HA Cloud 订阅用户可凭密码异地恢复。
+-- 迁移前验证备份完整性（含 Add-on 与设备集成），迁移后验证 USB / Zigbee / 蓝牙直通，并行期保持单实例接管。
+-
+-最后是实操附录，把全文的可复制命令集中成一份部署参考。
+-
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[Home Assistant 三种部署方式对比与选型|⬅ 返回索引]]　·　[[06_选型决策树与建议|上一篇]]　·　[[08_部署实操附录|下一篇]]
++# 迁移和国内网络：先保留一条能退回去的路
++
++换安装方式不是把旧实例删掉重来。先准备**可以恢复的备份**，在新实例验证业务，再决定何时切换。备份、加密应急包和外部服务的数据不默认在同一个文件里。
++
++| 旧环境或目标 | 迁移前要确认 |
++| --- | --- |
++| 独立 Python Core → Container 或 HAOS | 记录实际配置目录、数据库和自定义组件；用目标版本验证恢复，不能只拷 `configuration.yaml` |
++| Supervised → HAOS 或 Container | 要保留托管 Apps 时优先评估 HAOS；要继续用原 Linux 宿主，可用 HAOS VM。改用 Container 时，先为仍需要的服务准备独立运行环境 |
++| 换硬件或架构，例如旧 32 位系统 | 先确认设备能运行目标系统；检查 USB、镜像架构及含原生依赖的组件，不能假设备份能补上目标硬件和软件支持 |
++| HAOS 裸机 ↔ VM，或 Docker 换宿主 | 单独记录 USB 分配、网络地址、挂载目录与外置数据库；新实例恢复后逐项复验 |
++
++1. **备份并试恢复：** 记下旧版本、实体、关键规则、外置依赖和备份范围。导出备份与配套密钥；外置数据库、broker 等按其要求另备。条件允许时先用隔离目标测试，不接管真实设备。
++2. **切换：** 正式接管前做最后一次备份。旧实例先停用或隔离，再在新实例按支持路线恢复。不要让两套自动化同时控制同一设备，也不要让两套实例共写一份数据库。
++3. **验收和退出：** 核对登录、实体回报、一条低影响自动化、USB/蓝牙及外部服务；没有通过就停新实例，按事先准备的回退方案处理，不销毁旧数据。版本和数据回退见运维篇。
++
++### 镜像慢时，先辨认出错的是哪一层
++
++系统安装镜像、Supervisor 拉取组件、Apps 镜像、HACS 下载与 GitHub 授权并不是同一条路径。先查错误中的源和域名，再查本机网络、DNS、时钟与存储；一个加速地址不可能解决所有层的问题。官方镜像是默认路线；HAOS-CN 是社区发行方案，应另查发布者、完整性、更新去向和回到官方的路径后再隔离评估。旧笔记中的代理清单、测速、替换系统文件和 Supervised 安装脚本只保留历史背景，不当作通用流程。

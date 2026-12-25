@@ -1,0 +1,10 @@
+{
+  "review": "64abbc8e158799070c30dcca11a97a1521838be842a75b8f6a0f6b4c7828e755",
+  "reason": "把配置、应用数据、备份密钥与回退点逐项对照；移除旧文固定升级步调与无损降级假设。",
+  "warnings": [
+    "版本或参数差异待核实：10 分钟、90%、v2、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

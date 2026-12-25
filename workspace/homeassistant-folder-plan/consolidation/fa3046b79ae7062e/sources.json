@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/04_诊断命令组.md",
+      "action": "merge",
+      "unique": "保留先观测诊断任务和健康状态，去掉重置队列的默认建议；去向：按症状找故障边界。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/07_常见坑与排障.md",
+      "action": "merge",
+      "unique": "保留 command not found 和任务冲突的定位，不用强制重启做首选；去向：按症状找故障边界。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/08_故障排查手册与长期运维.md",
+      "action": "merge",
+      "unique": "保留 IP、端口、时间网络数据库定位；截图和数据库修复仅留原件；去向：按症状找故障边界。"
+    }
+  ],
+  "conflicts": "按网络、管理层、Core、数据分流排障；合并案例和原截图；不在唯一副本修数据库或公开诊断端口。 前序逐稿核对：故障码和端口因环境而异；原截图留原位，数据恢复不在唯一副本测试。。本轮不重新验证版本，不申请正式归档，原文留在原处。",
+  "risks": [
+    "版本或参数差异待核实：2 分钟、90%、v4、v6",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "review": "be27a63fbd3a2573d13de298376ebc62e8e66eff84bf61e0e736b1d5973a451a",
+  "reason": "HACS 按平台区分安装、持久化和授权；历史镜像配置及更新报告不进入正文。",
+  "warnings": [
+    "版本或参数差异待核实：15 分钟、1ms、5 分钟",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

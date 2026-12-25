@@ -1,0 +1,11 @@
+{
+  "review": "c946bb0622163cf697e1c6a6714c0ccd1cebe29cd7c34583b830688005c13304",
+  "reason": "按网络、管理层、Core、数据分流排障；合并案例和原截图；不在唯一副本修数据库或公开诊断端口。",
+  "warnings": [
+    "版本或参数差异待核实：2 分钟、90%、v4、v6",
+    "含否定或限制条件，核对是否存在冲突",
+    "链接或附件未核实：homeassistant/haos-deploy/assets/08_故障排查手册与长期运维/file-20260807000941023.png"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

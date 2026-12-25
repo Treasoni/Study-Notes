@@ -1,0 +1,32 @@
+[
+  {
+    "target": "homeassistant/Home Assistant 三种部署方式对比与选型.md",
+    "draft": "01 部署选型与首次安装.md",
+    "source_sha256": "3bfc50cf1a04d875eba08bc91f72e398b8d41e96adf467f8ae505c31e27cd933",
+    "draft_sha256": "e87fe976cfb69cf3b51ddad03727e9788a386335412751d9627e9f135d51d0e6"
+  },
+  {
+    "target": "homeassistant/ha-command/Home Assistant ha 命令使用.md",
+    "draft": "02 日常运维与排障速查.md",
+    "source_sha256": "a4c562cc1cc6ca169dfd4b1146aa1289df39c889ffb678f2c24e7ed79338a7fa",
+    "draft_sha256": "ac1e44190894a099f4a6e7527b5438607834351027c3fe07f26f1dfdd9c84630"
+  },
+  {
+    "target": "homeassistant/ha-integration/HA集成开发指南.md",
+    "draft": "03 自定义集成开发.md",
+    "source_sha256": "da46c7d876f3f58da31a596be7fee636aaac2eaf2f853b363ee4469e8a631593",
+    "draft_sha256": "4cd0377dbf7a5ac9b568821a48e1f45af8552c3717be8114288f7f8ef18e169c"
+  },
+  {
+    "target": "homeassistant/ai-smart-home-system/基于 Home Assistant 的跨品牌 AI 智能家居一键部署系统.md",
+    "draft": "04 跨品牌自动化与 AI 实践.md",
+    "source_sha256": "0a45a6efc678f65202fafce034f5176545e459458faa1b52e997b504ebeb6360",
+    "draft_sha256": "6499b86819e9b91a197551fb9358d2e670564f84e9930ab99ae9d52340c25b9d"
+  },
+  {
+    "target": "homeassistant/Home Assistant MOC.md",
+    "draft": "Home Assistant MOC.md",
+    "source_sha256": "851074395b3d3c6d40215d8c10dd9b0854ec99245e20c6beb0db8f0edaa885ce",
+    "draft_sha256": "a69575a28e3845e43580599d470cd2eab9d8b9d8a599f68af3c5a232b0e02073"
+  }
+]

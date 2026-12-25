@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-integration/05_Entity平台与Sensor实体.md",
+      "action": "merge",
+      "unique": "保留平台转发、实体稳定 ID、设备归组和从缓存读；去向：共享刷新、测试与分发。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-integration/06_DataUpdateCoordinator数据轮询.md",
+      "action": "merge",
+      "unique": "保留 coordinator 首刷、失败异常、runtime_data 和多实体共享；去向：共享刷新、测试与分发。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-integration/07_测试与调试.md",
+      "action": "merge",
+      "unique": "保留验证清单、模拟设备与测试实例；旧 fixture 代码留原文；去向：共享刷新、测试与分发。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-integration/08_HACS分发.md",
+      "action": "merge",
+      "unique": "保留 HACS 发布结构和双检查；不承诺收录；去向：共享刷新、测试与分发。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-integration/09_常见坑与最佳实践.md",
+      "action": "merge",
+      "unique": "保留阻塞 I/O、日志隐私和卸载清理；去向：共享刷新、测试与分发。"
+    }
+  ],
+  "conflicts": "保留共享刷新、实体稳定性、pytest 和分发；改动以测试实例验证，不假设已通过版本实测或收录。 前序逐稿核对：API 和校验要求可随版本演进，错误语义按目标环境验证。。本轮不重新验证版本，不申请正式归档，原文留在原处。",
+  "risks": [
+    "版本或参数差异待核实：10 秒、100%、30 秒、60 秒、v0.1.0",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

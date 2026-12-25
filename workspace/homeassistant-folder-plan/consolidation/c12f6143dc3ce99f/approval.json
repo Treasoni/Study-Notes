@@ -1,0 +1,11 @@
+{
+  "review": "8b20d20cbb6fefbbb061bc26e56df689171afc3632c5cba7933de365623d23b7",
+  "reason": "复核 HAOS 与 Container 状态、日志、配置校验、重启的不同影响层级；Apps 名称与命令按实例确定。",
+  "warnings": [
+    "版本或参数差异待核实：1%、4%、5%、6%、7%、8%、80%、85%、86%、89%、9%、90%",
+    "含否定或限制条件，核对是否存在冲突",
+    "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

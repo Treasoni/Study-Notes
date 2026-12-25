@@ -1,0 +1,16 @@
+{
+  "groups": [
+    {
+      "id": "c12f6143dc3ce99f",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：1%、4%、5%、6%、7%、8%、80%、85%、86%、89%、9%、90%",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：homeassistant/haos-deploy/部署 HAOS 详细教程"
+      ]
+    }
+  ],
+  "next": "c12f6143dc3ce99f"
+}
+

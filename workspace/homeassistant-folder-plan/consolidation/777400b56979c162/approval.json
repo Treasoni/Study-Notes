@@ -1,0 +1,11 @@
+{
+  "review": "b4b48b8ed569a2b893a0d2b6ced03a888a7d18f9f67aa68579b9db29f452d1fc",
+  "reason": "把备份、目标能力、切换与验收连起来；在历史社区镜像与正式安装之间保留信任边界，不复用旧源与脚本。",
+  "warnings": [
+    "版本或参数差异待核实：0.5%、0.95%、1.5 分钟、10 秒、120 秒、1ms、2.5%、3.3%、30 秒、500ms、50ms、V2",
+    "含否定或限制条件，核对是否存在冲突",
+    "链接或附件未核实：05_HAOS-CN极速版\\"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

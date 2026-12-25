@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/Home Assistant MOC.md",
+      "action": "keep",
+      "unique": "保留原 MOC 与客户项目、Inbox；四篇主笔记承担导航，原专题索引仍在库中未移动。"
+    }
+  ],
+  "conflicts": "原位 MOC 的客户链接与 Inbox 保留。HAOS、Docker 安装细节已进主篇，不再并列挂两个专题索引。 前序逐稿核对：旧三路口径保留作历史，官方支持以 2025.12 发布说明为准；MOC 外部项目未纳入。。本轮不重新验证版本，不申请正式归档，原文留在原处。",
+  "risks": []
+}

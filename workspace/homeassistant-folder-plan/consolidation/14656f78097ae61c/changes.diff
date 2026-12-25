@@ -1,0 +1,1125 @@
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-integration/05_Entity平台与Sensor实体.md
++++ merge_draft.md
+@@ -1,216 +1,21 @@
+ ---
+-title: "第 5 章：Entity 平台与 Sensor 实体"
++title: "共享刷新、测试与分发"
+ tags:
+-  - HomeAssistant
+-  - 集成开发
+-  - 学习笔记
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: 完成
+-source_project: home-assistant-integration
++  - 智能家居/HomeAssistant
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[04_ConfigFlow配置流程|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[06_DataUpdateCoordinator数据轮询|下一章 ➡️]]
++# 共享刷新、测试与分发
+ 
+-# 第 5 章：Entity 平台与 Sensor 实体
++用 **DataUpdateCoordinator** 像值班员一样集中读数据。比如一次请求返回温度和湿度，让两个实体从同一份缓存取值；不让每个属性各请求一次，也不把断网读数伪造为 0°C。
+ 
+-第 4 章我们走通了 config flow：用户填完表单、校验通过，HA 签发了一张「门禁卡」——一个 config entry。但这时候打开 HA 界面，依然看不到任何数据。本章要解决的就是「从配置到展示」这一段：定义一个 sensor 平台，把 config entry 转成 HA 认识的实体，让数据真正摆上货架。读完你会明白实体是怎么被装载、注册、驱动起来的，也会看到一个「薄实体」应该长什么样。
++### 动手实践（新手可跳过）
+ 
+-## 5.1 平台装载机制：async_forward_entry_setups
++1. 设置配置条目时创建客户端与协调器，等待首次刷新成功，再将协调器放进 `entry.runtime_data` 并转发加载平台。轮询间隔根据设备限制和用途设定，不复制旧例数字；异步代码不直接做阻塞 I/O。
++2. 传感器用稳定的 `unique_id`，同设备实体用 `device_info` 关联；数值、单位与可用性分别处理。网络暂断与凭据失效走不同分支。卸载后确认周期刷新与监听不再触发。
++3. 用模拟服务和 pytest 覆盖五个现象：正确表单、错误/重复表单、首刷失败重试、刷新后实体更新、卸载无残留。观察失败分支，用小样例验证重连；不让单元测试触碰家庭设备或真实账户。
++4. 分发前检查目录结构、manifest、版本与 `hacs.json`，跑 hassfest 和 HACS 校验，再在干净测试实例检查安装、升级和卸载。通过校验不等于自动收录。
+ 
+-HA 集成按「平台」拆分文件：传感器放 `sensor.py`，二进制传感器放 `binary_sensor.py`，开关放 `switch.py`……这正是第 3 章目录结构里「按平台拆分」的落地——一个文件就是一个平台，HA 通过平台文件组织不同的实体类型[官方平台索引文档](https://developers.home-assistant.io/docs/creating_component_index/)。config flow 只是「办好了门禁卡」，真正让实体出场的是 `async_forward_entry_setups`。
+-
+-在 `__init__.py` 里，`async_setup_entry` 的最后一步把平台装载进来：
+-
+-```python
+-# __init__.py —— 承接第 4 章的 async_setup_entry
+-async def async_setup_entry(hass, entry):
+-    """config flow 校验通过后，HA 调用这里正式建立条目。"""
+-    # 告诉 HA：请把这个 config entry 交给 sensor 平台处理。
+-    # HA 会去 custom_components/<domain>/sensor.py 找同名入口函数。
+-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+-    return True
+-```
+-
+-`async_forward_entry_setups` 做的事：为列表里的每个平台，调用对应文件里的 `async_setup_entry(hass, entry, async_add_entities)`。一次可以传多个平台，比如 `["sensor", "binary_sensor", "switch"]`。所以每个平台文件的职责非常单一——只实现这一个入口函数，把实体「注册」给 HA：
+-
+-```python
+-# sensor.py —— sensor 平台的唯一入口
+-async def async_setup_entry(hass, entry, async_add_entities):
+-    """拿到 config entry，决定要注册哪些实体。"""
+-    coordinator = entry.runtime_data.coordinator  # 数据源，第 6 章接入
+-    async_add_entities(
+-        ExampleSensor(coordinator, description) for description in SENSOR_TYPES
+-    )
+-```
+-
+-`async_add_entities` 是 HA 塞给你的「注册回调」：你往里丢一批实体实例，HA 就把它们纳入实体状态机，开始驱动。一个平台入口可以多次调用它，也可以一次传一个列表（比如第 6 章动态发现设备时，用差集增量添加）。
+-
+-> [!tip] 大白话
+-> 把 config flow 想成「办了门禁卡」，`async_forward_entry_setups` 就是把这张卡送到对应柜台的过程：HA 是前台，`sensor.py` 是传感器柜台。前台拿着卡喊一声「传感器柜台有人来了」，柜台里的 `async_setup_entry` 就出来接人。所以你这头只负责写「柜台怎么接待」，装载的吆喝交给 HA。
+-
+-## 5.2 Entity 状态机基础：实体怎么「活」起来
+-
+-实体不是静态数据，它由一套状态机驱动[官方 Entity 文档](https://developers.home-assistant.io/docs/core/entity/)。上手阶段先记三个开关：
+-
+-- **`available`**：实体当前是否可用。为 False 时 UI 置灰、自动化自动跳过。默认 True。
+-- **`should_poll`**：是否由 HA 周期性调用 `update()`/`async_update()` 拉取新值。默认 True（轮询模型）；设为 False 走推送模型，用 `async_write_ha_state()` / `async_schedule_update_ha_state()` 主动通知状态变化。轮询适合「不知道数据何时变」的外部 API；推送适合能主动回调的本地设备。
+-- **`_attr_` 前缀类属性**：给实体提供「默认实现」的声明式写法。
+-
+-实体还有两个生命周期钩子值得知道：`async_added_to_hass()` 在实体加入 HA 时调用，常用于订阅外部事件；`async_will_remove_from_hass()` 在实体被移除时调用，用于退订。订阅与退订必须成对，否则会泄漏监听器——Plex 集成的 dispatcher 模式就是典型例子，第 6 章推送模型还会再碰到。
+-
+-`_attr_` 是 HA 实体里最常用的套路：凡是名字以 `_attr_` 开头的类属性，HA 会自动把它当作同名属性的默认值。例如 `_attr_native_unit_of_measurement = "µg/m³"` 就等于实现了 `native_unit_of_measurement` 属性返回该值：
+-
+-```python
+-class ExampleSensor(SensorEntity):
+-    _attr_has_entity_name = True            # 声明式：固定标签直接写在类上
+-    _attr_native_unit_of_measurement = "µg/m³"
+-    _attr_device_class = "pm25"
+-```
+-
+-**关键纪律：属性 getter 禁止 I/O。** 无论用 `_attr_` 还是 `@property`，实体属性的读取都只能发生在事件循环的「内存读取」里，绝不能在这里发 HTTP 请求、查数据库、做阻塞计算。正确做法是：数据在 `update()`/`async_update()` 方法里统一拉取并缓存到 `self`，getter 只负责把缓存摆上货架。
+-
+-```python
+-class PlainSensor(SensorEntity):
+-    _attr_has_entity_name = True
+-
+-    def __init__(self):
+-        self._cached_value = None
+-
+-    async def async_update(self):
+-        """should_poll=True 时，HA 周期性调用这里：唯一允许 I/O 的地方。"""
+-        self._cached_value = await self._fetch()  # 发请求、拿数据、缓存
+-
+-    @property
+-    def native_value(self):
+-        return self._cached_value                 # getter 只读缓存
+-```
+-
+-update 负责「取」，getter 负责「摆」，各司其职。HA 的状态驱动循环是：`async_update()` 拉新数据 → 写状态 → 界面读取属性。任何属性 getter 一旦越过这条线去做 I/O，就可能阻塞整个事件循环。
+-
+-> [!warning] 易错点
+-> 属性 getter 里做 I/O（发请求、读文件、阻塞计算）是自定义集成最常见的问题之一：HA 的事件循环是单线程的，getter 一次阻塞，整个 HA 都会卡顿。这也是素材里反复强调的异步纪律。
+-
+-> [!tip] 大白话
+-> `_attr_` 类属性就像「商品的固定标签」——「产地：杭州」「规格：500ml」印在包装上，顾客拿起就看，不用每次跑去仓库问。getter 只读内存就是「看标签」，代价近乎为零；如果在 getter 里发网络请求，等于每次有人看标签都要跑一趟仓库，既慢又容易把事件循环堵死。
+-
+-## 5.3 身份三件套：has_entity_name / unique_id / device_info
+-
+-一个新实体要「合法上岗」，有三样身份信息几乎必配：
+-
+-| 配置 | 作用 | 注意 |
+-|------|------|------|
+-| `has_entity_name = True` | 实体名自动组合为「设备名 + 实体名」 | HA 官方强制新集成开启 |
+-| `unique_id` | 实体的唯一身份证号，关联 entity registry | 平台内唯一，禁止用 IP / 设备名 |
+-| `device_info` | 把实体挂到某台「设备」下，自动注册 device registry | 提供 `identifiers` 即可 |
+-
+-- **`has_entity_name=True`**：官方强制项。开启后 friendly_name 由设备名与实体名拼接，避免「PM2.5 / PM2.5 / PM2.5」这种到处重名的混乱。
+-- **`unique_id`**：实体在 entity registry 里的主键。有了它，HA 才能在重启后记住用户对它的改名、隐藏、归属区域；没有它，每次重启实体都像「新来的」。它要求平台内唯一、一旦确定不可用户配置。
+-- **`device_info`**：把多个实体归到同一台「设备」下（比如一台净化器有 PM2.5 和温度两个传感器）。只要提供 `identifiers`，HA 会自动在 device registry 里建好设备记录，UI 里这些实体就出现在同一张设备卡下：
+-
+-```python
+-self._attr_device_info = DeviceInfo(
+-    identifiers={(DOMAIN, coordinator.address)},
+-    manufacturer="Example",
+-    name="示例设备",
+-)
+-```
+-
+-注意两个注册表的分工：**entity registry 管实体**（改名、隐藏、归属区域），**device registry 管设备**（一台设备聚合多个实体）。`unique_id` 决定实体进 entity registry，`device_info` 决定设备进 device registry。也正因为 unique_id 承担了「记住用户设置」的重任，它必须稳定且唯一：官方要求禁止用 IP、设备名这类可能变化的值，而要用 MAC、序列号或我们这里的「设备地址 + key」这类长期不变的组合。
+-
+-多个平台（`sensor`、`binary_sensor`）的实体只要提供同一组 `identifiers`，就会归入同一台设备，UI 上共享一张设备卡——这是 device registry 最常见的价值。
+-
+-> [!tip] 大白话
+-> Entity 就是「柜台展示员」，sensor 实体负责把数据摆上货架给用户看。`unique_id` 是展示员的工号，凭工号 HA 才能认出「还是上次那个人」，不然每次重启都是新面孔；`device_info` 是「所属部门」，把同属一台设备的展示员编进同一组；`has_entity_name` 决定工牌上怎么写名字。展示员自己不做数据搬运——数据由后仓（coordinator）送来，他只负责上架。
+-
+-## 5.4 声明式实体写法：SensorEntityDescription + value_fn
+-
+-一个集成往往有多个 sensor。与其为每个传感器复制一份类，不如把「差异」提取成描述。HA 提供 `SensorEntityDescription` 作为基类，社区常用 `@dataclass(frozen=True)` 子类化它、再追加一个 `value_fn` 字段（参考 [mops_pm25](https://github.com/haruue/mops_pm25) 的实现）：
+-
+-```python
+-# sensor.py
+-from dataclasses import dataclass
+-
+-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
+-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+-
+-
+-@dataclass(frozen=True)
+-class ExampleSensorDescription(SensorEntityDescription):
+-    """在官方描述类上「加料」：多一个 value_fn 告诉实体怎么取值。"""
+-
+-    value_fn: object | None = None
+-
+-
+-SENSOR_TYPES = (
+-    ExampleSensorDescription(
+-        key="pm2_5",
+-        name="PM2.5",
+-        native_unit_of_measurement="µg/m³",
+-        device_class="pm25",
+-        value_fn=lambda c: c.data.get("pm2_5"),
+-    ),
+-    ExampleSensorDescription(
+-        key="temperature",
+-        name="温度",
+-        native_unit_of_measurement="°C",
+-        device_class="temperature",
+-        value_fn=lambda c: c.data.get("temperature"),
+-    ),
+-)
+-
+-
+-class ExampleSensor(CoordinatorEntity, SensorEntity):
+-    """实体很薄：数据从 coordinator 拿，只负责上架。"""
+-
+-    _attr_has_entity_name = True
+-
+-    def __init__(self, coordinator, description):
+-        super().__init__(coordinator)
+-        self.entity_description = description
+-        # 唯一 ID：设备地址 + 描述 key，保证平台内唯一
+-        self._attr_unique_id = f"{coordinator.address}-{description.key}"
+-
+-    @property
+-    def native_value(self):
+-        return self.entity_description.value_fn(self.coordinator)
+-```
+-
+-这段代码每一行的意图：
+-
+-- `@dataclass(frozen=True)`：描述类不可变，安全、可哈希，符合声明式风格。
+-- `value_fn`：描述里声明「这个 key 怎么从 coordinator 的数据里取值」，实体类不再写 if/else 分支。它不一定是 lambda：当取值逻辑变复杂（单位换算、字段缺失时的兜底值），可以抽成命名函数，在描述里引用函数名即可。
+-- `entity_description` 一旦赋值，HA 会自动用描述里的 `name` / `native_unit_of_measurement` / `device_class` 填充实体属性，实体类本身不用再声明 `_attr_` 去覆盖。
+-- `native_value` 委托 `value_fn(self.coordinator)`：getter 只做内存读取，满足 5.2 的纪律。
+-- `_attr_unique_id = f"{coordinator.address}-{description.key}"`：用「设备地址 + 传感器 key」拼出稳定唯一 ID，天然满足「平台内唯一、可追溯到设备」的要求。
+-
+-`SENSOR_TYPES` 是模块级常量，放在 `sensor.py` 顶部即可；描述多了也可以挪到 `const.py`。注册时用生成器表达式把每个描述实例化为实体——这正是官方维护者蓝本里的常见写法：先声明描述列表，再用一行生成器交给 `async_add_entities`，见 5.1 的入口骨架。描述列表与实体类的解耦，让「新增一个传感器」彻底变成纯配置操作。
+-
+-以后想加一个传感器，只需在 `SENSOR_TYPES` 里加一行描述，实体类一行都不用改。这就是声明式写法的收益：**差异数据化，逻辑收敛在描述里。**
+-
+-## 5.5 衔接：CoordinatorEntity 基类
+-
+-上面的实体类继承的不是 `SensorEntity` 而是 `CoordinatorEntity`——这是一个值得提前认识的基类，它是第 6 章 DataUpdateCoordinator 的「插座」[官方数据获取文档](https://developers.home-assistant.io/docs/integration_fetching_data/)：
+-
+-- 它自动接管 `should_poll`：把实体的刷新请求转成 `coordinator.async_request_refresh()`。
+-- 它自动实现 `async_update()`：实体该更新时，去问 coordinator 要最新数据。
+-- 它自动挂钩 `available`：coordinator 上次更新成功（`last_update_success`）时实体才可用，失败自动置灰。
+-
+-换句话说，`CoordinatorEntity` 把 5.2 节讲的三个开关全部接管了：`should_poll`、`async_update`、`available` 都不再需要你手写，实体类只要关心「从 coordinator 的数据里取出并格式化这一个值」。一旦实体继承它，轮询、更新、可用性三件事都交给 coordinator 统一管理，实体只剩「摆数据」这一件事。这正是下一章的内容：coordinator 如何定时去 API 拉数据、多实体如何共享同一次轮询、异常如何归类成重试或 reauth。
+-
+-## 本章小结
+-
+-- 平台装载：`async_forward_entry_setups(entry, ["sensor"])` 把 sensor 平台接进来；平台文件只需实现 `async_setup_entry(hass, entry, async_add_entities)`，用 `async_add_entities` 注册实体。
+-- 实体状态机三开关：`available`、`should_poll`（默认 True）、`_attr_` 类属性；**属性 getter 只读内存，I/O 必须放 update 方法**。
+-- 身份三件套：`has_entity_name=True`（强制）、`unique_id`（平台内唯一、关联 entity registry）、`device_info`（自动注册 device registry）。
+-- 声明式写法：`@dataclass(frozen=True)` 子类化 `SensorEntityDescription` + `value_fn`，实体差异全部收敛进描述。
+-- 实体继承 `CoordinatorEntity` 后，轮询 / 更新 / 可用性都交给 coordinator，为第 6 章铺路。
+-
+-下一章，我们要解决最后一个问题：这些实体展示的数据从哪来？DataUpdateCoordinator 将作为「仓库统一收货员」，定时去外部 API 拉数据，让所有实体共享同一份到货数据。
+-
+----
+-
+----
+-
+-> [[04_ConfigFlow配置流程|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[06_DataUpdateCoordinator数据轮询|下一章 ➡️]]
+-
++[数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-integration/06_DataUpdateCoordinator数据轮询.md
++++ merge_draft.md
+@@ -1,339 +1,21 @@
+ ---
+-title: "第 6 章：DataUpdateCoordinator 数据轮询"
++title: "共享刷新、测试与分发"
+ tags:
+-  - HomeAssistant
+-  - 集成开发
+-  - 学习笔记
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: 完成
+-source_project: home-assistant-integration
++  - 智能家居/HomeAssistant
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[05_Entity平台与Sensor实体|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[07_测试与调试|下一章 ➡️]]
++# 共享刷新、测试与分发
+ 
+-# 第 6 章：DataUpdateCoordinator 数据轮询
++用 **DataUpdateCoordinator** 像值班员一样集中读数据。比如一次请求返回温度和湿度，让两个实体从同一份缓存取值；不让每个属性各请求一次，也不把断网读数伪造为 0°C。
+ 
+-第 5 章我们把 sensor 实体比作「柜台展示员」，让它们把数据摆上货架。但一个关键问题悬而未决：**货架上的货从哪来？** 实体属性 getter 是禁止做网络请求的，如果让每个实体各拉各的数据，既重复又混乱。这一章解决数据来源问题：用一个 `DataUpdateCoordinator` 统一轮询外部 API，把结果缓存在内存里，所有实体共享同一份。这是 HA 集成架构中最关键的一环，也是本笔记的两大重点之一——它决定你的集成是「每家柜台各跑一趟进货」还是「一个仓库统一收货」。
++### 动手实践（新手可跳过）
+ 
+-## 6.1 问题：实体不能自己发请求
++1. 设置配置条目时创建客户端与协调器，等待首次刷新成功，再将协调器放进 `entry.runtime_data` 并转发加载平台。轮询间隔根据设备限制和用途设定，不复制旧例数字；异步代码不直接做阻塞 I/O。
++2. 传感器用稳定的 `unique_id`，同设备实体用 `device_info` 关联；数值、单位与可用性分别处理。网络暂断与凭据失效走不同分支。卸载后确认周期刷新与监听不再触发。
++3. 用模拟服务和 pytest 覆盖五个现象：正确表单、错误/重复表单、首刷失败重试、刷新后实体更新、卸载无残留。观察失败分支，用小样例验证重连；不让单元测试触碰家庭设备或真实账户。
++4. 分发前检查目录结构、manifest、版本与 `hacs.json`，跑 hassfest 和 HACS 校验，再在干净测试实例检查安装、升级和卸载。通过校验不等于自动收录。
+ 
+-回顾第 5 章，实体读取数据的正确姿势是 `_attr_` 类属性或属性 getter 返回内存里的值，例如 `self.coordinator.data`。官方异步纪律明确规定：**属性 getter 只能读内存，不能做 I/O**。原因很现实——HA 的事件循环是单线程的，getter 里一旦出现网络请求，就会阻塞整个 HA 的响应，其他所有集成都会被拖住（[官方 asyncio_working_with_async 文档](https://developers.home-assistant.io/docs/dev_101_async/)）。
+-
+-那数据该由谁来拉？最笨的办法是每个实体在 `update()` 里各发一次请求。假设你有 5 个实体，`update_interval` 设为 30 秒，那么每 30 秒就会对同一个 API 发出 5 次完全相同的请求——浪费带宽，也容易被对方限流。更糟的是，错误处理会散落在每个实体里，你无法统一应对「认证失效」「限流」这类全局性故障。
+-
+-`DataUpdateCoordinator` 正是为解决这个问题而生的：它是 HA 内置的「数据轮询协调器」，负责按固定间隔拉取一次数据、缓存到 `coordinator.data`，再通知所有订阅的实体来读缓存（[官方 fetching_data 文档](https://developers.home-assistant.io/docs/integration_fetching_data/)）。第 5 章提到的 `CoordinatorEntity` 基类，就是实体端接入 coordinator 的标准方式。
+-
+-> [!tip] 大白话
+-> 把 Coordinator 想成**仓库统一收货员**：外部 API 是供应商，实体是各个柜台。没有收货员时，每个柜台都得自己跑到门口接货，来一车货就重复接 N 遍；有了收货员，一车货到后他搬进仓库、分给所有柜台，每个柜台只需去仓库看一眼自己那份。所以，多个实体共享一份数据，网络请求只发一次，错误也由收货员统一处理。
+-
+-理解 coordinator 的关键，是看懂一个完整轮询周期里发生的事：
+-
+-1. 到达 `update_interval`（比如 30 秒），coordinator 调用 `_async_update_data`。
+-2. **成功**：返回值写入 `self.data`，`last_update_success` 置为 `True`，然后通知所有订阅的实体「数据更新了，来读缓存」。`CoordinatorEntity` 收到通知后自动刷新状态。
+-3. **失败**：`last_update_success` 置为 `False`，`CoordinatorEntity` 会把实体的 `available` 翻成 `False`——这正是第 5 章提到的「`CoordinatorEntity` 自带 Mark unavailable 逻辑」，实体端不需要写任何代码，故障时界面自动变不可用。
+-
+-`last_update_success` 这个标志，就是实体「是否可用」的数据来源。所以只要 `_async_update_data` 写好，实体侧几乎不用关心轮询的成败细节。
+-
+-## 6.2 coordinator.py 骨架
+-
+-按第 3 章的文件组织约定，coordinator 单独放一个 `coordinator.py`。核心是继承 `DataUpdateCoordinator`，重写 `_async_update_data`——它会在每个轮询周期被调用，返回值会存进 `coordinator.data`，供所有实体读取。
+-
+-```python
+-# coordinator.py
+-"""数据轮询协调器：统一拉取外部 API 数据，缓存后分发给各实体。"""
+-
+-from __future__ import annotations
+-
+-import asyncio
+-from datetime import timedelta
+-import logging
+-
+-from homeassistant.config_entries import ConfigEntry
+-from homeassistant.core import HomeAssistant
+-from homeassistant.exceptions import ConfigEntryAuthFailed
+-from homeassistant.helpers.update_coordinator import (
+-    DataUpdateCoordinator,
+-    UpdateFailed,
+-)
+-
+-from my_cloud_api import MyApiClient          # 独立 PyPI 库（见 6.6）
+-from my_cloud_api.errors import (             # 库自带的自定义异常
+-    ApiAuthError,
+-    ApiRateLimitError,
+-)
+-from .const import DOMAIN
+-
+-_LOGGER = logging.getLogger(__name__)
+-
+-
+-class MyCoordinator(DataUpdateCoordinator[dict]):
+-    """统一轮询外部 API，把数据缓存到 coordinator.data。"""
+-
+-    def __init__(
+-        self, hass: HomeAssistant, entry: ConfigEntry, api: MyApiClient
+-    ) -> None:
+-        super().__init__(
+-            hass,
+-            _LOGGER,
+-            name=DOMAIN,
+-            update_interval=timedelta(seconds=30),  # 每 30 秒轮询一次
+-        )
+-        self.api = api
+-
+-    async def _async_setup(self) -> None:
+-        """一次性初始化，首次刷新期间自动调用（HA 2024.8+）。"""
+-        # 只做一次的事放这里：拿设备信息、建立连接、探测能力等
+-        await self.api.async_fetch_device_info()
+-
+-    async def _async_update_data(self) -> dict:
+-        """每次轮询调用：拉数据并返回，存进 coordinator.data。"""
+-        try:
+-            # 网络请求必须包在超时里，防止 API 卡死整个轮询
+-            async with asyncio.timeout(10):
+-                raw = await self.api.async_fetch_sensor_data()
+-        except ApiAuthError as err:
+-            # 认证失效：触发 reauth，而不是普通重试
+-            raise ConfigEntryAuthFailed("API 认证失败，需要重新授权") from err
+-        except ApiRateLimitError as err:
+-            # 限流：告诉 HA 60 秒后再试
+-            raise UpdateFailed("请求过于频繁") from err
+-        # 注意：asyncio.TimeoutError 和 aiohttp.ClientError
+-        # 已被 coordinator 内部处理，这里无需捕获
+-        return raw
+-```
+-
+-要点逐一说明：
+-
+-- **`asyncio.timeout(10)`**：把网络请求包裹在 10 秒超时里，是官方文档的标准做法。API 卡住时，轮询不会无限期阻塞。
+-- **返回值即数据**：`_async_update_data` 的返回值会成为 `self.data`，实体只读它，绝不自己发请求。
+-- **不要在 `_async_update_data` 里直接做业务**：它只负责「把原始数据拿回来」，加工、建模交给独立库。
+-
+-运行后你会在 `home-assistant.log` 里看到 coordinator 自己的轮询记录（Debug 级别）：
+-
+-```text
+-Updating my_cloud data                  # 开始轮询
+-Finished fetching my_cloud data in 0.340 seconds   # 成功，耗时 0.34 秒
+-```
+-
+-如果 API 一直失败，日志会显示 `Unable to fetch my_cloud data: ...`，同时实体在界面上变为不可用。这套日志是 coordinator 自动打的，不用你自己写——这也是为什么构造时要把 `_LOGGER` 传进去。
+-
+-## 6.3 异常语义：把错误翻译成 HA 听得懂的语言
+-
+-coordinator 的价值不只在于「少发请求」，更在于**统一错误语义**。HA 对不同的异常有不同的反应，你必须把 API 库抛出的错误翻译成 HA 认识的那几种（异常映射参考官方维护者蓝本 [ludeeus/integration_blueprint](https://github.com/ludeeus/integration_blueprint)）：
+-
+-| 情况 | 抛出的异常 | HA 会怎样 |
+-|------|-----------|-----------|
+-| 认证失败（token 失效等） | `ConfigEntryAuthFailed` | 触发 reauth 重授权流程，不自动重试 |
+-| 一般业务错误 | `UpdateFailed` | 实体标记为不可用，下个周期再试 |
+-| 限流（429 等） | `UpdateFailed(retry_after=60)` | 等待 60 秒后再重试 |
+-| 超时 / 网络层错误 | 不捕获 | `asyncio.TimeoutError` / `aiohttp.ClientError` 由 coordinator 内部处理 |
+-
+-两个易错点要特别记牢：
+-
+-- **`ConfigEntryAuthFailed` 和 `ConfigEntryNotReady` 别用反**。第 4 章讲过：`NotReady` 是「暂时起不来，指数退避自动重试」，`AuthFailed` 是「登录已失效，需要用户重新授权」。认证失败时如果抛了 `NotReady`，HA 会一直空转重试，用户却得不到重新登录的提示——这是新手最常见的坑之一（素材 三.常见坑 #5）。
+-- **超时和网络错误不用你管**。`asyncio.TimeoutError`、`aiohttp.ClientError` 由 coordinator 内部处理并转为实体不可用，你不需要（也不应该）在 `_async_update_data` 里捕获它们。你只需要处理**业务语义**层面的错误。
+-
+-为什么「限流」值得单独设一个 `retry_after=60`？因为限流通常是**可预期的**：API 明确告诉你「60 秒内别再来了」。如果你不加 `retry_after`，coordinator 会按原 `update_interval`（比如 30 秒）继续撞上去，每次都吃一个 429，白白浪费。带上 `retry_after`，coordinator 会尊重这个冷却期，到点再试。
+-
+-一个完整的认证失败场景是这样流转的：集成运行中，云端把 token 吊销了 → 下一次轮询 `async_fetch_sensor_data` 抛 `ApiAuthError` → 你把它翻译成 `ConfigEntryAuthFailed` → HA 触发 reauth，用户在 UI 上重新授权 → 授权成功后配置条目重载、coordinator 重建、一切恢复正常。如果没有这一步翻译，用户只会在日志里看到「数据获取失败」，不知道是该重新登录——这就是统一异常语义的价值。
+-
+-## 6.4 接线：一个 coordinator + 多个实体
+-
+-coordinator 写好后，要在 `__init__.py` 的 `async_setup_entry` 里把它建起来，并接入各实体平台（官方 [fetching_data](https://developers.home-assistant.io/docs/integration_fetching_data/) 的接线方式）：
+-
+-```python
+-# __init__.py（async_setup_entry 片段）
+-from homeassistant.config_entries import ConfigEntry
+-from homeassistant.core import HomeAssistant
+-from homeassistant.helpers import aiohttp_client
+-
+-from my_cloud_api import MyApiClient
+-from .const import DOMAIN
+-from .coordinator import MyCoordinator
+-
+-
+-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+-    # 1. 用 entry 配置建好 API client（独立库）
+-    api = MyApiClient(
+-        host=entry.data["host"],
+-        token=entry.data["token"],
+-        session=aiohttp_client.async_get_clientsession(hass),  # 复用 HA 的会话
+-    )
+-
+-    # 2. 只建一个 coordinator，所有实体共享
+-    coordinator = MyCoordinator(hass, entry, api)
+-
+-    # 3. 首次刷新：失败会抛 ConfigEntryNotReady，HA 自动重试
+-    await coordinator.async_config_entry_first_refresh()
+-
+-    # 4. 存到 entry.runtime_data（见 6.5）
+-    entry.runtime_data = coordinator
+-
+-    # 5. 把 sensor 平台接进来
+-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+-    return True
+-```
+-
+-这里的顺序是刻意安排的：**先 `first_refresh`，再 `async_forward_entry_setups`**。如果首次拉取失败（比如 API 还没就绪），`async_config_entry_first_refresh()` 会抛 `ConfigEntryNotReady`，`async_setup_entry` 中止，HA 按指数退避自动重试——不会先加载一堆读不到数据的实体。
+-
+-实体端用 `CoordinatorEntity` 订阅，并用 `context=idx` 区分自己是哪一路数据：
+-
+-```python
+-# sensor.py（片段）
+-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+-
+-from .coordinator import MyCoordinator
+-
+-
+-class MySensor(CoordinatorEntity[MyCoordinator]):
+-    """订阅 coordinator 的实体：只读 coordinator.data，不自己发请求。"""
+-
+-    def __init__(self, coordinator: MyCoordinator, idx: str) -> None:
+-        super().__init__(coordinator, context=idx)  # context 标识这一路数据
+-        self.idx = idx
+-
+-    @property
+-    def native_value(self) -> float | None:
+-        data = self.coordinator.data
+-        if data is None or self.idx not in data:
+-            return None
+-        return data[self.idx]["value"]
+-
+-
+-async def async_setup_entry(hass, entry, async_add_entities) -> None:
+-    coordinator: MyCoordinator = entry.runtime_data
+-    # 按数据里的每个条目生成一个实体
+-    async_add_entities(
+-        MySensor(coordinator, idx) for idx in coordinator.data
+-    )
+-```
+-
+-两个行为细节值得留意（素材 一.5）：
+-
+-- **`update_interval` 只在有订阅者时才轮询**。HA 会跟踪 coordinator 的订阅者数量，实体全部被移除、无人订阅后，轮询自动停止，不再产生无谓的网络请求。
+-- **`_async_setup` 做一次性初始化**（HA 2024.8+ 新增）。像「获取设备信息」这类只需做一次的事放在 `_async_setup` 里，它会在 `async_config_entry_first_refresh()` 期间被自动调用，并和 `_async_update_data` 共享同一套错误处理——初始化时认证失败同样触发 reauth，初始化失败同样走 `ConfigEntryNotReady` 重试。
+-
+-`context=idx` 是这套共享机制的关键细节。多个实体订阅同一个 coordinator，HA 需要知道「这次数据更新该通知谁」。给每个实体传一个不同的 `context`（比如数据里的传感器 id），coordinator 就能按上下文区分订阅者；而不传 `context` 的实体则订阅「全部数据」。你可以在 `coordinator.async_contexts()` 里看到当前所有活跃订阅者——这也正是「只在有订阅者时才轮询」的实现基础。轮询到的数据回到 `coordinator.data` 后，每个实体读自己 `idx` 对应那一份，互不干扰。
+-
+-> [!tip] 大白话
+-> 把 `update_interval` 想成收货员的工作节奏：收货员只在**有人来看货时才去收货**。实体订阅 coordinator，相当于登记「我每天会来取货」；如果所有实体都被移走、没有订阅者了，收货员就不再空跑，省下每次往返的运费。`_async_setup` 则像开业前的仓库盘点——只做一次，之后正常收货。
+-
+-## 6.5 entry.runtime_data：coordinator 该放哪
+-
+-旧式写法是把 coordinator 塞进全局字典 `hass.data[DOMAIN]`：
+-
+-```python
+-# 旧写法：字符串键 + 全局字典，类型全靠自觉
+-hass.data[DOMAIN] = coordinator
+-# 另一处取用
+-coordinator = hass.data[DOMAIN]
+-```
+-
+-新版官方蓝本推荐改用 **`entry.runtime_data`**（素材 二.ludeeus/integration_blueprint）：
+-
+-```python
+-# 新写法：跟着 config entry 走，类型可标注
+-entry.runtime_data = coordinator
+-# 平台里取用
+-coordinator: MyCoordinator = entry.runtime_data
+-```
+-
+-后者更好的原因：一是**类型安全**，可以标注 `MyCoordinator`，IDE 和静态检查都能帮你兜底；二是**不污染全局字典**，不用担心字符串键拼错、多设备实例互相覆盖；三是语义清晰，coordinator 本来就是「这个配置条目私有的运行数据」，放在 entry 上名正言顺。
+-
+-多实例场景下这个优势更明显。假如一个集成支持配置两个网关，旧写法 `hass.data[DOMAIN]` 只能存一份，你得再套一层 `{entry_id: coordinator}` 字典才能区分；而 `entry.runtime_data` 天然跟着 entry 走，每个配置条目一份，平台代码里直接 `entry.runtime_data` 取到的就是「当前这个条目」的 coordinator，不会拿错。第 5 章提到的动态设备发现，也是靠 `set(coordinator.data)` 差集配合 `async_add_entities` 增量加实体，这些都建立在「coordinator 随 entry 存」的基础上。
+-
+-## 6.6 架构铁律：集成要薄，协议放独立 PyPI 库
+-
+-官方对自定义集成有一条**硬性架构规则**：集成代码内**禁止包含任何协议特定代码**，设备/云 API 的交互必须封装成独立 PyPI 库，集成通过 `manifest.json` 的 `requirements` 依赖它（官方 api_lib_index 文档，见[开发文档索引](https://developers.home-assistant.io/docs/creating_component_index/)）。这条规则直接决定了 6.2 里 `MyApiClient` 为什么从 `my_cloud_api` 导入，而不是写在集成里。
+-
+-独立库建议拆成**两层**：
+-
+-```python
+-# 独立 PyPI 库 my_cloud_api/api.py —— 第 1 层：认证 + HTTP 请求
+-"""只管「怎么把请求发出去、拿回原始数据」，不关心业务含义。"""
+-
+-import aiohttp
+-
+-
+-class MyApiClient:
+-    def __init__(self, host: str, token: str, session: aiohttp.ClientSession) -> None:
+-        self._host = host
+-        self._token = token
+-        self._session = session
+-
+-    async def async_fetch_sensor_data(self) -> dict:
+-        """拉原始 JSON 并返回，不做业务加工。"""
+-        url = f"{self._host}/api/sensors"
+-        headers = {"Authorization": f"Bearer {self._token}"}
+-        async with self._session.get(url, headers=headers) as resp:
+-            resp.raise_for_status()  # 网络/HTTP 错误从这里冒出
+-            return await resp.json()
+-```
+-
+-```python
+-# 独立 PyPI 库 my_cloud_api/models.py —— 第 2 层：数据模型
+-"""把原始 JSON 变成带类型的对象，供集成直接消费。"""
+-
+-from dataclasses import dataclass
+-
+-
+-@dataclass(frozen=True)
+-class SensorData:
+-    sensor_id: str
+-    value: float
+-    unit: str
+-
+-    @classmethod
+-    def from_dict(cls, raw: dict) -> "SensorData":
+-        return cls(
+-            sensor_id=raw["id"],
+-            value=float(raw["value"]),
+-            unit=raw["unit"],
+-        )
+-```
+-
+-两层各司其职：**请求层**管认证、重试、超时、翻页，**模型层**管字段校验和类型转换。集成只拿到干净的 `SensorData` 对象，完全不碰 HTTP 细节。本地联调时，在开发环境装依赖并让 HA 跳过本地包即可（素材 一.5）：`pip3 install -e ../my_cloud_api` + 启动时加 `hass --skip-pip-packages my_cloud_api`。
+-
+-为什么这条规则被官方定为「铁律」，而不是「建议」？至少有三个现实理由：一是**可复用**，同一个协议库可以被多个集成、甚至非 HA 项目共用，不用每次重写一遍认证握手；二是**可版本化**，库独立发版，API 变更时只需升级 `requirements` 里的版本号，集成代码一行不改；三是**安全与审核**，HACS 和官方审查时，协议代码越少、越集中在独立库里，越容易做安全审计——把认证逻辑藏在集成里，既难审也难修。
+-
+-> [!tip] 大白话
+-> 把集成想成餐厅前台、协议库想成后厨：前台（实体）只负责把菜端给客人，做菜（协议细节、认证、翻页）全在后厨。厨房升级换菜谱（库版本更新），前台不用改；前台也绝不自己起灶开火——否则 HACS 审核官看到你的集成里藏着一个厨房，直接打回。
+-
+-## 6.7 推送模型：不轮询，等数据上门
+-
+-轮询适合「API 只支持主动拉取」的场景。但有些 API 是推送式的（webhook、websocket、MQTT），这时仍用固定间隔轮询就浪费了。有两种轻量做法（素材 一.5、二.plex，点到为止）：
+-
+-**做法一：保留 coordinator，手动喂数据。** 用 `coordinator.async_set_updated_data(data)` 代替轮询——实体仍然从 `coordinator.data` 读缓存，但数据不再是定时拉来的，而是外部事件到达时推给你的。
+-
+-**做法二：dispatcher 纯事件驱动（Plex 模式）。** 更轻量，直接用 `async_dispatcher_send` / `async_dispatcher_connect`：
+-
+-```python
+-# 实体订阅（async_added_to_hass 里）
+-self.async_on_remove(
+-    async_dispatcher_connect(self.hass, self._dispatcher, self._handle_update)
+-)
+-# 数据到达时通知（数据源那边）
+-async_dispatcher_send(hass, dispatcher)
+-```
+-
+-推送模型有一个铁律：**订阅和退订必须成对**。在 `async_added_to_hass` 里订阅，把 unsubscribe 句柄交给 `async_on_remove`（或保存在 `async_will_remove_from_hass` 里退订），否则实体被移除后回调还挂在事件总线上，会造成内存泄漏。纯事件驱动的实体还要设 `should_poll=False`。
+-
+-怎么选？一句话：**API 只能拉就轮询，API 会推就用推送**。云平台大多只提供 REST 拉取接口，轮询是默认解；MQTT、websocket、本地 UDP 这类主动上报的协议，才值得上推送模型。对「上手」阶段，先扎实掌握轮询，推送留个印象即可——大多数自定义集成用 coordinator 轮询就够用了。
+-
+-## 本章小结
+-
+-- Coordinator 是「仓库统一收货员」：一个实例统一轮询外部 API，`coordinator.data` 缓存一份数据，所有 `CoordinatorEntity` 共享读取，网络请求只发一次。
+-- `_async_update_data` 里用 `asyncio.timeout(10)` 包裹网络请求；认证失败抛 `ConfigEntryAuthFailed`（触发 reauth），一般错误和限流抛 `UpdateFailed`（限流可带 `retry_after=60`），超时和 `aiohttp.ClientError` 交给 coordinator 内部处理。
+-- 多实体共享一次轮询：`async_setup_entry` 只建一个 coordinator，实体用 `context=idx` 订阅；`update_interval` 只在存在订阅者时才轮询。
+-- `async_config_entry_first_refresh()` 失败抛 `ConfigEntryNotReady` 自动重试；一次性初始化放 `_async_setup`（HA 2024.8+）；coordinator 存进 `entry.runtime_data`，优于 `hass.data[DOMAIN]`。
+-- 架构铁律：集成内不放协议代码，API 交互封装成独立 PyPI 库（认证/HTTP 层 + 数据模型层）；推送场景用 `async_set_updated_data` 或 dispatcher，订阅退订必须成对。
+-
+-coordinator 跑起来了，数据能稳定流进实体了。但集成越写越复杂，你怎么确认它真的没写错？第 7 章进入「测试与调试」——用 pytest 给集成写「入职考试」，用 debugpy 给 HA 装上「随身体检仪」，把隐藏在事件循环深处的 bug 揪出来。
+-
+----
+-
+----
+-
+-> [[05_Entity平台与Sensor实体|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[07_测试与调试|下一章 ➡️]]
+-
++[数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-integration/07_测试与调试.md
++++ merge_draft.md
+@@ -1,234 +1,21 @@
+ ---
+-title: "第 7 章：测试与调试"
++title: "共享刷新、测试与分发"
+ tags:
+-  - HomeAssistant
+-  - 集成开发
+-  - 学习笔记
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: 完成
+-source_project: home-assistant-integration
++  - 智能家居/HomeAssistant
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[06_DataUpdateCoordinator数据轮询|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[08_HACS分发|下一章 ➡️]]
++# 共享刷新、测试与分发
+ 
+-# 第 7 章：测试与调试
++用 **DataUpdateCoordinator** 像值班员一样集中读数据。比如一次请求返回温度和湿度，让两个实体从同一份缓存取值；不让每个属性各请求一次，也不把断网读数伪造为 0°C。
+ 
+-上一章我们给集成装上了 DataUpdateCoordinator 这个「仓库统一收货员」，实体能共享一份轮询数据并对外暴露 sensor。功能看起来能跑，但你心里其实没底：这个集成真的对吗？万一某天数据读错、状态没更新，怎么及时发现？写代码时人可以靠眼睛看，但集成一旦跑起来，状态、服务、注册表之间的联动关系是肉眼盯不过来的；手动在 UI 里点一遍，也只能验证当前这一条路径，下次改动还得重来。这一章补上两块「质量保险」：用 pytest 给集成写自动化测试（入职考试），用 debugpy 和日志做运行时体检（随身体检仪）。前者帮你确认「它是对的」，后者帮你在出问题时看见「它为什么错」。
++### 动手实践（新手可跳过）
+ 
+-## 7.1 用 pytest 给集成上「入职考试」
++1. 设置配置条目时创建客户端与协调器，等待首次刷新成功，再将协调器放进 `entry.runtime_data` 并转发加载平台。轮询间隔根据设备限制和用途设定，不复制旧例数字；异步代码不直接做阻塞 I/O。
++2. 传感器用稳定的 `unique_id`，同设备实体用 `device_info` 关联；数值、单位与可用性分别处理。网络暂断与凭据失效走不同分支。卸载后确认周期刷新与监听不再触发。
++3. 用模拟服务和 pytest 覆盖五个现象：正确表单、错误/重复表单、首刷失败重试、刷新后实体更新、卸载无残留。观察失败分支，用小样例验证重连；不让单元测试触碰家庭设备或真实账户。
++4. 分发前检查目录结构、manifest、版本与 `hacs.json`，跑 hassfest 和 HACS 校验，再在干净测试实例检查安装、升级和卸载。通过校验不等于自动收录。
+ 
+-> [!tip] 大白话
+-> 把测试想成 HA 的「入职考试」——考官不看你平时怎么偷偷努力（内部变量、私有方法），只看你的对外表现：状态机（`hass.states`）里的状态对不对、服务（`hass.services`）能不能被调用、注册表（registry）里有没有登记你这个人。所以测试断言永远走这些核心接口，不碰内部细节。
+-
+-写测试依赖一个关键插件：`pytest-homeassistant-custom-component`。它从 home-assistant/core 自动抽取测试插件与 fixtures，让自定义集成能用与 HA 核心完全相同的姿势写测试，而不用自己手搭一堆假环境。它每天按 HA 最新版（含 beta）更新，所以你始终在跟 core 保持同一套测试姿势，不会因为版本漂移而测了个寂寞。
+-
+-用法分两步：先在测试目录放一个 `conftest.py` 声明插件，之后所有测试文件就能直接使用 `hass` fixture。这个 `hass` fixture 会在每个测试里给你一个干净的、内存中的 Home Assistant 实例，测试之间互不污染，跑完即弃。
+-
+-```python
+-# tests/conftest.py
+-import pytest
+-
+-# 把 HA 核心的 pytest 插件和 fixtures 全部加载进来
+-pytest_plugins = ["pytest_homeassistant_custom_component"]
+-
+-
+-@pytest.fixture(autouse=True)
+-def auto_enable_custom_integrations(enable_custom_integrations):
+-    """每个测试都自动放行 custom_components 下的自定义集成。
+-
+-    从 HA 2021.6.0b0 起，加载自定义集成必须显式启用，
+-    否则测试里会报「找不到集成」。
+-    """
+-    yield
+-```
+-
+-这个 `enable_custom_integrations` 是关键钥匙，有三个配套要点：
+-
+-- **HA ≥ 2021.6.0b0 必需**：没有它，custom_components 里的集成在测试中根本加载不出来。
+-- **`recorder_mock` 要先初始化**：如果测试要 mock recorder（历史记录），`recorder_mock` 必须安排在 `enable_custom_integrations` 之前就绪，顺序反了会互相打架。
+-- **`asyncio_mode = auto`**：你的测试函数都是 `async` 的，需要在 `pyproject.toml` 里配置，让 pytest 自动把协程测试函数跑起来，不必给每个函数手写装饰器。
+-
+-```toml
+-[tool.pytest.ini_options]
+-asyncio_mode = "auto"
+-```
+-
+-另外，模拟「用户在 UI 里配好的一个集成」用 `MockConfigEntry`，它要从插件包导入：`from pytest_homeassistant_custom_component.common import MockConfigEntry`。
+-
+-## 7.2 写一条 sensor 平台测试用例
+-
+-有了 `conftest.py`，写一条真正的测试就非常短。下面这条验证「配置条目加载后，sensor 平台注册出了可用实体」：
+-
+-```python
+-# tests/test_sensor.py
+-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+-from homeassistant.core import HomeAssistant
+-from homeassistant.helpers import device_registry as dr
+-from pytest_homeassistant_custom_component.common import MockConfigEntry
+-
+-from custom_components.hello_world.const import DOMAIN
+-
+-
+-async def test_sensor_platform(
+-    hass: HomeAssistant,
+-    enable_custom_integrations,
+-) -> None:
+-    """配置条目加载后，sensor 平台应注册出可用实体。"""
+-    # 用 MockConfigEntry 模拟用户在 UI 里完成的一次配置
+-    entry = MockConfigEntry(domain=DOMAIN, data={"host": "127.0.0.1"})
+-    entry.add_to_hass(hass)
+-
+-    # 触发 async_setup_entry，等价于用户「添加集成」
+-    await hass.config_entries.async_setup(entry.entry_id)
+-    await hass.async_block_till_done()
+-
+-    # 断言走核心接口 1：状态机 hass.states
+-    sensor_states = [
+-        s for s in hass.states.async_all() if s.entity_id.startswith("sensor.")
+-    ]
+-    assert sensor_states, "状态机里没有 sensor 实体"
+-    for state in sensor_states:
+-        assert state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+-
+-    # 断言走核心接口 2：设备注册表 device registry
+-    dev_reg = dr.async_get(hass)
+-    devices = dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
+-    assert devices, "配置条目没有注册设备"
+-```
+-
+-具体到上面这段：`MockConfigEntry` 造出一张「假的配置单」塞进内存版 HA，`async_setup` 触发你第 4 章写的加载逻辑；随后的 `async_block_till_done()` 会等所有挂起的异步任务跑完——包括 coordinator 的第一次刷新——然后我们才去状态机里查结果。如果断言失败，pytest 会把实际的状态值直接打出来，顺着输出就能定位是「没注册上」还是「注册上了但状态不对」。
+-
+-注意测试里从头到尾**没有 import 集成内部类，也没有断言内部私有状态**——这正是官方测试指南的硬性要求（见[官方开发文档索引](https://developers.home-assistant.io/docs/creating_component_index/)）。这样做的收益很直接：以后你重构内部实现（比如换一个 API 库、改 coordinator 内部结构），只要对外行为不变，测试依然通过，不会因为「内部搬了家」而整天修测试。
+-
+-## 7.3 跑测试：pytest 命令与快照
+-
+-跑测试的命令与 HA 核心仓库一致：
+-
+-```bash
+-# 全量跑
+-pytest tests
+-
+-# 只跑某个集成，并看覆盖率
+-pytest ./tests/components/<组件>/ --cov=homeassistant.components.<组件> --cov-report term-missing -vv
+-```
+-
+-两个实用参数：
+-
+-- `--cov=... --cov-report term-missing`：输出覆盖率，标出哪些行没被测试覆盖，方便补齐。
+-- `--snapshot-update`：快照测试专用。第一次运行生成快照文件（Syrupy 的 `.ambr`），之后把实际结果与快照比对，适合断言「一大坨结构化输出没变」。上手阶段能跑通 `pytest tests` 即可，快照点到为止。
+-
+-对「上手」这个深度来说，覆盖率数字不必追到 100%——重点是给最核心的两条路径各留一条测试：配置加载（config entry 能建起来）、数据更新（状态能变）。有了这两条打底，后续每次改动跑一遍，基本盘就不会坏。
+-
+-## 7.4 debugpy：随身体检仪
+-
+-> [!tip] 大白话
+-> debugpy 是「随身体检仪」——平时不带，出问题时插上，能随时看到体内每个器官的实时状态（变量值、调用栈），但做检查时会让你整个人先定住不动。HA 是单事件循环，断点一命中，**整个 HA 都会暂停**，等你看完再放行。
+-
+-在 `configuration.yaml` 里加一个 `debugpy:` 键即可启用，默认监听 `0.0.0.0:5678`：
+-
+-```yaml
+-# configuration.yaml
+-debugpy:
+-  start: true     # HA 启动时就注入调试器
+-  wait: false     # false：不等调试器连接直接跑；true：等 VS Code 连上才继续
+-                  # （wait: true 用于调试 async_setup 这类启动序列）
+-  # 默认 host 0.0.0.0、port 5678，可按需覆盖
+-```
+-
+-- `start: true`：HA 启动时注入调试器；
+-- `wait: true`：等待调试器连接后才继续执行，用来抓住启动阶段就跑完的代码。
+-
+-> [!warning] 安全提醒
+-> 可达调试端口的人可以执行任意代码。调试完务必关掉 `debugpy`，生产环境不要常开。
+-
+-VS Code 端用 attach 方式连接，`launch.json` 大致如下：
+-
+-```json
+-{
+-  "version": "0.2.0",
+-  "configurations": [
+-    {
+-      "name": "Attach to HA",
+-      "type": "debugpy",
+-      "request": "attach",
+-      "connect": { "host": "127.0.0.1", "port": 5678 },
+-      "justMyCode": false,
+-      "pathMappings": [
+-        {
+-          "localRoot": "${workspaceFolder}/custom_components/hello_world",
+-          "remoteRoot": "/config/custom_components/hello_world"
+-        }
+-      ]
+-    }
+-  ]
+-}
+-```
+-
+-### 断点不命中的「三件套」
+-
+-社区里最常见的问题是「我明明打了断点，为什么不命中」（core issue #110623）。原因基本逃不出下面三件，逐项核对即可：
+-
+-| 排查项 | 正确姿势 | 原因 |
+-|--------|----------|------|
+-| 启动方式 | `python3 -Xfrozen_modules=off -m homeassistant`，而不是 `hass` 命令 | `hass` 可执行脚本会冻结标准库模块，调试器进不去 |
+-| justMyCode | `"justMyCode": false` | VS Code 默认只调试自己的代码，关掉才能进入 HA core 和依赖库 |
+-| pathMappings | 本地 `custom_components/<domain>` 映射到运行环境真实路径（容器里是 `/config/custom_components/<domain>`） | 路径对不上，断点位置无法匹配 |
+-
+-另外记住一个「特性」：asyncio 架构下断点命中时整个 HA 会暂停——界面看起来像卡死，其实是在等你检查。这是单事件循环的必然结果，不是 bug。
+-
+-配置好之后，调试节奏大致是：HA 带着 debugpy 跑起来 → VS Code 按 F5 attach → 在 `_async_update_data` 或某个实体属性处打上断点 → 触发一次轮询，断点命中时整个 HA 暂停，你在「变量」和「调用堆栈」面板里就能看到这次拿到的原始数据长什么样、是谁一路调进来的。看清后放行，HA 接着往下跑。这种「现场查看」比看日志更直观，尤其适合定位数据解析出错这类问题。
+-
+-## 7.5 调试日志：从 warning 到 debug
+-
+-HA 默认日志级别是 **warning**，意味着你的 `_LOGGER.debug(...)` 平时根本不输出。想打开自定义集成的调试日志，在 `configuration.yaml` 里配 `logger`：
+-
+-```yaml
+-logger:
+-  default: warning
+-  logs:
+-    custom_components.hello_world: debug   # 本集成所有模块
+-    aiogithubapi: debug                     # requirements 依赖库要单独加一行
+-```
+-
+-注意：requirements 里的依赖库（比如 API 客户端）要**单独加一行**——因为每个依赖库都用自己独立的 logger 名字输出，`custom_components.<domain>` 这个 logger 管不到它们；少配一行，库内部出错时你就只能看到「请求失败」这种笼统信息，定位不到真正原因。
+-
+-这里有一个经典坑：UI 里的「Enable debug logging」按钮（Settings → System → Logs）对自定义组件**默认无效**（core issue #84489），因为 HA 不知道这个组件涉及哪些 logger。修法是在 `manifest.json` 里加一个 `loggers` 键，把依赖库的 logger 名列出来：
+-
+-```json
+-{
+-  "domain": "hello_world",
+-  "name": "Hello World",
+-  "version": "0.0.1",
+-  "codeowners": ["@your-github-id"],
+-  "iot_class": "local_polling",
+-  "loggers": ["aiogithubapi"]
+-}
+-```
+-
+-`loggers` 列出的是 requirements 依赖库的 logger 名（也可以把 `custom_components.hello_world` 自己加进去）。补上这个键之后，UI 按钮才能真正把对应 logger 切到 debug。
+-
+-## 7.6 排障三板斧
+-
+-集成跑不起来时，按这个顺序排查：
+-
+-1. **校验配置**：`hass --script check_config`，会直接指出配置或 manifest 哪行有问题。这一步能在启动前就把「manifest 缺字段」「domain 与目录名不一致」这类问题暴露出来，省得反复重启半天才发现是配置写错。Docker 环境用 `docker exec home-assistant python -m homeassistant --script check_config --config /config`。
+-2. **看日志**：日志写在配置目录下的 `home-assistant.log`（每次启动重置）；不想翻文件，就打开 UI 的 Settings → System → Logs。
+-3. **确认级别**：默认是 warning，连 `_LOGGER.info` 都不显示。别在默认级别下到处找 debug 输出——先按 7.5 把 logger 打开。
+-
+-## 本章小结
+-
+-- 测试用 `pytest-homeassistant-custom-component`：`conftest.py` 声明 `pytest_plugins` 后直接拿 `hass` fixture；`MockConfigEntry` 从 `pytest_homeassistant_custom_component.common` 导入。
+-- `enable_custom_integrations` 是加载自定义集成的钥匙；`recorder_mock` 要先于它初始化；`asyncio_mode = auto` 让 async 测试自动跑。
+-- 断言只走核心接口（`hass.states` / `hass.services` / 设备与实体 registry），不碰内部细节——集成重构不破坏测试。
+-- 调试三件套：`python3 -Xfrozen_modules=off` 启动、`justMyCode: false`、`pathMappings` 对应 `custom_components`；断点命中时整个 HA 暂停。
+-- 调试日志：`logger` 配 `custom_components.<domain>: debug`，依赖库单独加行；UI 调试按钮需 manifest 加 `loggers` 键；排障先 `hass --script check_config` 再看 `home-assistant.log`。
+-
+-集成在自己 HA 里跑通了，也经得起测试和调试了——下一步就是把它交给别人用。第 8 章「HACS 分发」会带你把集成送进应用商店，让其他用户能搜到并一键安装。
+-
+----
+-
+----
+-
+-> [[06_DataUpdateCoordinator数据轮询|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[08_HACS分发|下一章 ➡️]]
+-
++[数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-integration/08_HACS分发.md
++++ merge_draft.md
+@@ -1,167 +1,21 @@
+ ---
+-title: "第 8 章：HACS 分发"
++title: "共享刷新、测试与分发"
+ tags:
+-  - HomeAssistant
+-  - 集成开发
+-  - 学习笔记
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: 完成
+-source_project: home-assistant-integration
++  - 智能家居/HomeAssistant
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[07_测试与调试|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[09_常见坑与最佳实践|下一章 ➡️]]
++# 共享刷新、测试与分发
+ 
+-# 第 8 章：HACS 分发
++用 **DataUpdateCoordinator** 像值班员一样集中读数据。比如一次请求返回温度和湿度，让两个实体从同一份缓存取值；不让每个属性各请求一次，也不把断网读数伪造为 0°C。
+ 
+-第 7 章我们让集成通过了测试与调试，质量达标。但这只是「自己能用」；想让其他用户也能一键安装，还差最后一步——通过 HACS（Home Assistant Community Store）把集成分发出去。
++### 动手实践（新手可跳过）
+ 
+-> [!tip] 大白话
+-> HACS 就是「集成界的应用商店」。你在 GitHub 上把集成「上架」（通过 hassfest + hacs/action 校验），其他用户就能在 HACS 里搜索到它、点一下安装，就像手机上装 App 一样。本章就是走完「上架」这条路。
++1. 设置配置条目时创建客户端与协调器，等待首次刷新成功，再将协调器放进 `entry.runtime_data` 并转发加载平台。轮询间隔根据设备限制和用途设定，不复制旧例数字；异步代码不直接做阻塞 I/O。
++2. 传感器用稳定的 `unique_id`，同设备实体用 `device_info` 关联；数值、单位与可用性分别处理。网络暂断与凭据失效走不同分支。卸载后确认周期刷新与监听不再触发。
++3. 用模拟服务和 pytest 覆盖五个现象：正确表单、错误/重复表单、首刷失败重试、刷新后实体更新、卸载无残留。观察失败分支，用小样例验证重连；不让单元测试触碰家庭设备或真实账户。
++4. 分发前检查目录结构、manifest、版本与 `hacs.json`，跑 hassfest 和 HACS 校验，再在干净测试实例检查安装、升级和卸载。通过校验不等于自动收录。
+ 
+-## 8.1 仓库根目录的 hacs.json
+-
+-HACS 靠仓库根目录的 `hacs.json` 识别这个仓库装的是什么、代码放在哪。最简版本只需要一个必填字段：
+-
+-```json
+-{
+-  "name": "My Awesome Integration"
+-}
+-```
+-
+-`name` 是必填的显示名。其余都是可选：
+-
+-| 字段 | 作用 |
+-|------|------|
+-| `content_in_root` | 代码是否直接放仓库根目录，而不是 `custom_components/` 子目录 |
+-| `zip_release` | 是否从 Release 的 zip 包安装（需配套 `filename` 指定包内路径） |
+-| `homeassistant` | 要求的最低 HA 版本 |
+-| `hacs` | 要求的最低 HACS 版本 |
+-| `persistent_directory` | 需要持久化保留的目录（更新下载时不被清掉） |
+-
+-> [!note] 目录规则
+-> 默认 HACS 要求集成代码放在 `custom_components/<domain>/` 下，只有 `content_in_root: true` 才能直接放根目录。我们第 3 章一直遵守该结构，默认配置就够用。
+-
+-## 8.2 manifest.json 至少要有 6 个必填字段
+-
+-HACS 校验时，`manifest.json` 至少要包含这 6 个字段：
+-
+-| 字段 | 说明 |
+-|------|------|
+-| `domain` | 唯一工号，与目录名一致（第 3 章定下，不可改） |
+-| `documentation` | 集成文档链接 |
+-| `issue_tracker` | 问题反馈入口链接 |
+-| `codeowners` | GitHub 维护者，格式 `@用户名` |
+-| `name` | 显示名 |
+-| `version` | 版本号 |
+-
+-> [!warning] version 必须有
+-> 内置集成可以省略 `version`，但自定义集成在 HACS 里 `version` 是硬性必填——它既是合规校验项，也是第 8.5 节版本比对的依据。
+-
+-## 8.3 双 Action 校验：上架前的质检
+-
+-上架前先让两个 GitHub Action 自动检查，避免用户装到坏包。
+-
+-### hassfest：HA 官方合规校验
+-
+-`.github/workflows/hassfest.yaml`：
+-
+-```yaml
+-name: Validate with hassfest
+-
+-on:
+-  push:
+-  pull_request:
+-  schedule:
+-    - cron: "0 0 * * *"
+-
+-jobs:
+-  validate:
+-    runs-on: "ubuntu-latest"
+-    steps:
+-      - uses: "actions/checkout@v4"
+-      - uses: "home-assistant/actions/hassfest@master"
+-```
+-
+-它跟踪 HA 的 beta 通道，能在兼容性出问题前提前提醒你。
+-
+-### hacs/action：HACS 自己的校验
+-
+-`.github/workflows/hacs.yaml`：
+-
+-```yaml
+-name: HACS Action
+-
+-on:
+-  push:
+-  pull_request:
+-  schedule:
+-    - cron: "0 0 * * *"
+-
+-jobs:
+-  hacs:
+-    runs-on: "ubuntu-latest"
+-    steps:
+-      - uses: "actions/checkout@v4"
+-      - uses: "hacs/action@main"
+-        with:
+-          category: "integration"
+-```
+-
+-`category` 必填，我们是集成所以填 `integration`。两个 Action 都配好后，每次 push/PR 都会自动跑一遍，等于上架前的免费质检。
+-
+-> [!tip] 大白话
+-> hassfest 是「平台方审核」，hacs/action 是「应用商店审核」。两个都过了，用户端才敢给你一键安装。
+-
+-## 8.4 打版本：Release tag 才是版本号
+-
+-HACS 以 **GitHub Release 的 tag** 作为版本来源，而不是 commit。
+-
+-> [!warning] 只 push tag 不建 Release 无效
+-> 只打 tag 却不在 GitHub 上「Create release」是没有用的，HACS 拉不到版本。发布流程必须是：打 tag → 建 Release。
+-> 如果仓库还没有任何 tag，HACS 会退回用 commit 的前 7 位哈希当版本号（能看到版本，但不规范）。
+-
+-> [!tip] 大白话
+-> Release tag 是货架上的「版本编号」。只打 tag 不建 Release，等于货架上没摆货，HACS 这个售货员拿不到东西，用户自然也无从更新。
+-
+-建议的发布流程：
+-
+-1. 修改 `manifest.json` 的 `version`（如 `0.1.0`）
+-2. `git tag v0.1.0` 并 `git push --tags`
+-3. 在 GitHub 仓库页为这个 tag 创建 Release
+-
+-> [!note] 每仓库一个集成
+-> HACS 规定一个仓库只能放一个集成；有 Release 时用户端会展示最近 5 个版本。
+-
+-## 8.5 HACS 怎么发现更新
+-
+-用户安装后，HACS 的更新机制是这样的：
+-
+-- HACS 通过 **GitHub API** 拉取你的 release 数据，约每天检查一次
+-- 用户已装版本存在 `manifest.json` 的 `version` 字段（HACS 记录在 `.storage/hacs.repositories`）
+-- 拿「当前已装版本」与「最新 release tag」比对，有新的就提示更新
+-- 用户下载新版本后，**必须重启 HA 才生效**
+-
+-> [!warning] 未认证会被限流
+-> HACS 的 GitHub API 请求若未认证会被限流，导致版本陈旧。这也是「HACS 不更新」最常见的原因之一，第 9 章还会遇到。
+-
+-## 最后一步：加入 brands
+-
+-还有一个前置小条件：你的集成需要先加入 `home-assistant/brands` 仓库，HACS 才会收录展示。这一步通过向该仓库提交 PR 完成，具体按它的说明来即可。
+-
+-## 本章小结
+-
+-- `hacs.json` 是 HACS 的「上架登记表」：`name` 必填，`content_in_root`/`zip_release`/`homeassistant`/`hacs`/`persistent_directory` 按需可选。
+-- `manifest.json` 至少要有 6 个字段：`domain`/`documentation`/`issue_tracker`/`codeowners`/`name`/`version`。
+-- hassfest（`home-assistant/actions/hassfest@master`）+ hacs/action（`category: integration`）双 Action 是分发前自动质检。
+-- 版本取 Release tag：只 push tag 不建 Release 无效；无 tag 时退回 commit 前 7 位。
+-- HACS 通过 GitHub API 拉 release、约每天比对版本，未认证会限流；更新后需重启 HA 才生效。
+-
+-至此，从环境搭建到测试调试再到 HACS 分发的完整链路就走通了。但上架只是开始——第 9 章我们把这些过程中最容易踩的坑集中起来，逐条给你「症状 → 原因 → 修法」。
+-
+----
+-
+----
+-
+-> [[07_测试与调试|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]] | [[09_常见坑与最佳实践|下一章 ➡️]]
+-
++[数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)
+--- /Users/zhqznc/Documents/项目/homeassistant/ha-integration/09_常见坑与最佳实践.md
++++ merge_draft.md
+@@ -1,89 +1,21 @@
+ ---
+-title: "第 9 章：常见坑与最佳实践"
++title: "共享刷新、测试与分发"
+ tags:
+-  - HomeAssistant
+-  - 集成开发
+-  - 学习笔记
+-created: 2026-08-08
+-updated: 2026-08-08
+-status: 完成
+-source_project: home-assistant-integration
++  - 智能家居/HomeAssistant
++created: 2026-12-25
++updated: 2026-12-25
++type: study-note
+ ---
+ 
+-> [[08_HACS分发|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]]
++# 共享刷新、测试与分发
+ 
+-# 第 9 章：常见坑与最佳实践
++用 **DataUpdateCoordinator** 像值班员一样集中读数据。比如一次请求返回温度和湿度，让两个实体从同一份缓存取值；不让每个属性各请求一次，也不把断网读数伪造为 0°C。
+ 
+-上一章结束时，你的集成已经在 HACS 上架，可以被别人搜索安装。但从「能跑」到「一直能跑、别人也跑得顺」，中间隔着两样东西：排掉别人踩过的坑，养成官方推荐的写法。本章不写新功能，而是把整条路上最容易翻车的 10 个坑和 7 条长期受益的实践，整理成一份可以直接对照的「排错手册」。遇到问题先翻这里，比从零看日志快得多。
++### 动手实践（新手可跳过）
+ 
+-> [!tip] 大白话
+-> 把集成开发想成装修一套房子：第 1 章到第 8 章是「按图纸施工」，本章是「竣工前的验房」。验房单上每一行都是一位前辈替你踩过的坑，你照着逐项打勾，就能在入住前把水电、防水一次查清，而不是住进去以后再砸墙。所以本章更像是「排错清单 + 体检报告」，而不是新的知识点。
++1. 设置配置条目时创建客户端与协调器，等待首次刷新成功，再将协调器放进 `entry.runtime_data` 并转发加载平台。轮询间隔根据设备限制和用途设定，不复制旧例数字；异步代码不直接做阻塞 I/O。
++2. 传感器用稳定的 `unique_id`，同设备实体用 `device_info` 关联；数值、单位与可用性分别处理。网络暂断与凭据失效走不同分支。卸载后确认周期刷新与监听不再触发。
++3. 用模拟服务和 pytest 覆盖五个现象：正确表单、错误/重复表单、首刷失败重试、刷新后实体更新、卸载无残留。观察失败分支，用小样例验证重连；不让单元测试触碰家庭设备或真实账户。
++4. 分发前检查目录结构、manifest、版本与 `hacs.json`，跑 hassfest 和 HACS 校验，再在干净测试实例检查安装、升级和卸载。通过校验不等于自动收录。
+ 
+-## 常见坑：10 个高发事故
+-
+-以下 10 条综合自官方文档、core 仓库的 issue 和社区真实排错案例。排查顺序建议：先看「症状」对号入座，再读「原因」确认，最后按「修法」动手。
+-
+-| # | 症状 | 原因 | 修法 |
+-|---|------|------|------|
+-| 1 | HA 启动校验失败，集成在「设置 → 设备与服务」里不出现 | manifest 缺 `version`，而它是自定义集成必填项 | 补 `"version": "0.0.1"`，用 CalVer 或 SemVer，保证 AwesomeVersion 兼容 |
+-| 2 | 目录存在但集成加载失败，日志提示找不到该 domain | 目录名即 domain，大小写/下划线不一致 | `custom_components/<domain>` 的目录名与 manifest 的 `domain` 完全一致，小写下划线 |
+-| 3 | 自己机器上正常、别人装上报错；或依赖安装失败导致集成直接加载失败 | `requirements` 不固定版本，环境漂移 | 一律 `包名==版本号` 固定（官方示例均如此）；安装失败先看日志里的包名再排查 |
+-| 4 | 界面卡顿、日志出现「Blocking call」警告、传感器更新超时 | 属性 getter 里做了 I/O，或同步库阻塞了事件循环 | getter 只读内存，数据在 update 协程里拉取；同步库用 `asyncio.to_thread` 或换异步库 |
+-| 5 | 该自动重试的却反复弹 reauth；或该重新登录的却一直在空转 | `ConfigEntryNotReady` 与 `ConfigEntryAuthFailed` 语义用反 | 暂时连不上 → `ConfigEntryNotReady`（指数退避自动重试）；凭证失效 → `ConfigEntryAuthFailed`（触发 reauth） |
+-| 6 | 点了 UI 的「Enable debug logging」，自己的集成还是没日志 | 该按钮对自定义组件默认无效 | manifest 加 `"loggers": ["依赖库名"]`，并把 `custom_components.<domain>` 配到 debug |
+-| 7 | F5 启动后断点灰色、始终不命中 | HA 以冻结字节码启动、VS Code 默认跳过库代码、路径映射不对 | 用 `python3 -Xfrozen_modules=off -m homeassistant` 启动；`justMyCode: false`；`pathMappings` 指到 `custom_components/<domain>` |
+-| 8 | 配置表单里可选项留空，保存时抛 `vol.Invalid` | 可选 selector 没设 `default`，留空值过不了 voluptuous 校验 | 可选字段不设 `default`，或按条件动态组装 schema |
+-| 9 | 按旧教程在 devcontainer 里装 Mosquitto，发现镜像里没有 | 现行 core dev 镜像未预装 Mosquitto | 自行 `apt install mosquitto` 或另起 MQTT 容器，别照抄旧文档 |
+-| 10 | 明明发布了新版本，HACS 里一直显示旧版 | 只 push 了 tag 没建 Release；或未认证 GitHub API 被限流 | 必须创建 GitHub Release（版本取 release tag）；HACS 配 token 认证；下载后重启 HA 才生效 |
+-
+-### 值得展开的四个坑
+-
+-第 5、6、7、10 条最容易反复踩，单独说明。
+-
+-**坑 5：两个异常别用反。** 这是整个笔记里语义最容易被混淆的一对。[ConfigEntry 异常语义](https://developers.home-assistant.io/docs/integration_fetching_data/) 里写得很明确：`ConfigEntryNotReady` 抛出后条目进入 `SETUP_RETRY`，HA 按 `min(2**tries*5, 最大等待)` 指数退避自动重试；`ConfigEntryAuthFailed` 则触发 reauth，让用户重新登录。用反的后果很典型：把认证失败当 `NotReady`，集成会永远重试却永远连不上；把暂时故障当 `AuthFailed`，用户会被反复叫起来输密码。
+-
+-**坑 6：调试日志按钮为什么失灵。** UI 上的「Enable debug logging」只覆盖 core 组件。自定义组件默认级别是 warning，要在 [manifest](https://developers.home-assistant.io/docs/creating_integration_manifest/) 里加 `loggers` 键，把 requirements 依赖库的 logger 名列出来，这个按钮才会对你有用。
+-
+-**坑 7：断点不命中是三个条件同时满足。** core issue #110623 归纳过：一是 HA 必须用 `-Xfrozen_modules=off` 启动，否则断点打在冻结的字节码上不会停；二是 VS Code 要设 `justMyCode: false`，否则 `site-packages` 里的集成代码被当成库跳过；三是 `pathMappings` 要把本地 `custom_components/<domain>` 映射到容器里对应的 `/config` 路径。
+-
+-**坑 10：HACS 版本不更新的两个元凶。** 一是 [HACS 发布规则](https://hacs.xyz/docs/publish/start/)：版本号取自最新的 release tag，只 push tag 不创建 Release 是无效的；二是 HACS 靠 GitHub API 拉 release 数据，未认证会限流导致版本陈旧。另外装完新版本必须重启 HA 才生效。
+-
+-> [!tip] 大白话
+-> 把两个异常想成电器说明书上的两类提示：`ConfigEntryNotReady` 是「正在开机，请稍候」，系统自己会重试；`ConfigEntryAuthFailed` 是「密码不对，请重新输入」，必须人来管。所以——用错异常，要么让 HA 无限空转，要么反复把用户从沙发上叫起来输密码。
+-
+-## 最佳实践：7 条长期体检指标
+-
+-排错解决「现在」，最佳实践保证「以后」。这 7 条大多来自官方硬性架构规则和官方维护者蓝本（`ludeeus/integration_blueprint`），照做能省掉未来大量的维护成本。
+-
+-| # | 实践 | 为什么 | 适用场景 |
+-|---|------|--------|----------|
+-| 1 | 集成代码尽量薄，协议逻辑放独立 PyPI 库 | 官方硬性规则：集成内禁止包含协议特定代码，API 交互必须抽库 | 任何对接第三方 API 的集成 |
+-| 2 | 用 `entry.runtime_data` 存 client/coordinator | 优于 `hass.data[DOMAIN]`，随 entry 生命周期自动清理，不手动管 | HA 2024.8+，新建集成直接用 |
+-| 3 | 多实体共享一个 coordinator，`context=idx` 区分 | 一次轮询喂给所有实体，减少请求数；订阅/退订成对防泄漏 | 一台设备暴露多个 sensor |
+-| 4 | `_attr_` 类属性 + `SensorEntityDescription`（可加 `value_fn`） | 声明式定义实体，大量消除重复代码；`has_entity_name=True` 为强制项 | 字段相似的 sensor 平台 |
+-| 5 | reauth/reconfigure 用官方 helper | `_get_reauth_entry()` / `data_updates=` 更安全，避免 schema 演进丢数据 | 需要重新认证或改配置的集成 |
+-| 6 | 测试断言走核心接口 | 断言 `hass.states` / `hass.services` / registries，不碰内部细节，重构不破坏测试 | 所有集成测试 |
+-| 7 | 分发双 action：hassfest + hacs/action | hassfest 校验合规、hacs/action 校验 HACS 可用；manifest 6 必填字段齐备 | 上架 HACS 前必须配 |
+-
+-> [!tip] 大白话
+-> 把最佳实践想成体检报告上的长期指标：血压、血糖、心率不会让你立刻修出一个 bug，但年年查、项项达标，集成就不会在某个深夜突然暴雷。所以——常见坑清单治「已发生的病」，最佳实践防「还没生的病」，两者合起来才是完整的保健方案。
+-
+-## 小结：从零到可分发，我们走完了
+-
+-本章小结：
+-
+-- 10 个坑集中在五片雷区：manifest 字段、异步纪律、异常语义、调试配置、分发机制。
+-- 排错先对「症状」入座，再确认「原因」，最后按「修法」动手，不要跳过第二步直接改。
+-- 7 条最佳实践里，独立 PyPI 库、`entry.runtime_data`、核心接口断言是官方硬性规则，新建集成时就该用上。
+-- 调试三件套（`loggers` 键、`-Xfrozen_modules=off`、`justMyCode: false`）一次配好，之后 Debug 不再玄学。
+-- HACS 不更新先查两件事：有没有建 Release、GitHub API 有没有认证。
+-
+-到这里，整本笔记走完了一条完整的路径：第 1 章认识集成，第 2 章搭好环境，第 3 章写出合法骨架，第 4 章做出配置流程，第 5 章暴露实体，第 6 章接入数据，第 7 章能测能调，第 8 章上架分发，第 9 章会排错。现在你拥有的不只是能跑的代码，而是一整套「从零到可分发」的方法论——下一个集成，只是换一张图纸，把这条路再走一遍。
+-
+-> [!tip] 大白话
+-> 最后把整本笔记想成一次「从毛坯房到交付钥匙」的装修之旅：第 1 章画图纸，第 2 章进工地，第 3 到 6 章砌墙走线，第 7 章验收，第 8 章挂牌出租，第 9 章是入住后的保修卡。所以——别把这份排错清单背下来，把它贴在工位上，遇到问题对号入座，就够了。
+-
+----
+-
+-> [[08_HACS分发|⬅️ 上一章]] | [[HA集成开发指南|📑 目录]]
+-
++[数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)

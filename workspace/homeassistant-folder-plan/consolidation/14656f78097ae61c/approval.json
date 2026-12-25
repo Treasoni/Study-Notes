@@ -1,0 +1,10 @@
+{
+  "review": "b286499a65ee1dd70248c2b9f202de24e225a87ae4e86115743ff5ae0eefc00d",
+  "reason": "保留共享刷新、实体稳定性、pytest 和分发；改动以测试实例验证，不假设已通过版本实测或收录。",
+  "warnings": [
+    "版本或参数差异待核实：10 秒、100%、30 秒、60 秒、v0.1.0",
+    "含否定或限制条件，核对是否存在冲突"
+  ],
+  "review_mode": "auto",
+  "run_id": "import-homeassistant-folder-plan"
+}

@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/docker-ha/07_更新回滚与备份_运维三件套.md",
+      "action": "merge",
+      "unique": "配置校验、先备份、结构迁移风险、兼容镜像恢复保留；去向：升级前先准备恢复，别把换回旧镜像当回滚。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/05_备份与恢复.md",
+      "action": "merge",
+      "unique": "保留备份范围、加密密钥、恢复覆盖和离机副本；去向：升级前先准备恢复，别把换回旧镜像当回滚。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ha-command/06_升级与运维流程.md",
+      "action": "merge",
+      "unique": "保留分步升级和版本核验，固定升级顺序改成阅读前置条件；去向：升级前先准备恢复，别把换回旧镜像当回滚。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/haos-deploy/07_稳定运行保障.md",
+      "action": "merge",
+      "unique": "保留离机备份、存储介质与恢复关键点；云备份插件不设为前置；去向：升级前先准备恢复，别把换回旧镜像当回滚。"
+    }
+  ],
+  "conflicts": "把配置、应用数据、备份密钥与回退点逐项对照；移除旧文固定升级步调与无损降级假设。 前序逐稿核对：不沿用固定升级顺序。备份与兼容数据同时准备，未进行实际恢复。。本轮不重新验证版本，不申请正式归档，原文留在原处。",
+  "risks": [
+    "版本或参数差异待核实：10 分钟、90%、v2、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

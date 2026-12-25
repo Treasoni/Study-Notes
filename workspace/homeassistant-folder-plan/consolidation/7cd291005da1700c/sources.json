@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/06_AI智能体FastAPI与DeepSeek.md",
+      "action": "merge",
+      "unique": "保留实体映射、工具白名单、限幅及真实状态复核；模型版本和延迟留原文；去向：AI 只提议动作，执行权限留在服务端。"
+    },
+    {
+      "path": "/Users/zhqznc/Documents/项目/homeassistant/ai-smart-home-system/08_产品化复制与时效性风险.md",
+      "action": "merge",
+      "unique": "客户差异分离、镜像版本维护、成本与时效性风险留在项目指南；去向：AI 只提议动作，执行权限留在服务端。"
+    }
+  ],
+  "conflicts": "把厂商示例收敛成服务端控制、白名单、参数检查、状态回读与失败回退；未验证外部型号、模型或成本。 前序逐稿核对：模型与响应耗时没有复测，保留控制边界与真实状态复核，不固定厂商。。Hermes 跨目录引用需要能定位到 FastAPI + DeepSeek 对照案例，单独保留案例节，不携带旧供应方参数。本轮不重新验证版本，不申请正式归档，原文留在原处。",
+  "risks": [
+    "版本或参数差异待核实：5 分钟、V3、V4、v0.4.8、v4",
+    "含否定或限制条件，核对是否存在冲突"
+  ]
+}

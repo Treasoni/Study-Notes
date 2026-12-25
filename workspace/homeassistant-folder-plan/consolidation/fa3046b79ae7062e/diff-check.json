@@ -1,0 +1,16 @@
+{
+  "groups": [
+    {
+      "id": "fa3046b79ae7062e",
+      "approved": false,
+      "errors": [],
+      "warnings": [
+        "版本或参数差异待核实：2 分钟、90%、v4、v6",
+        "含否定或限制条件，核对是否存在冲突",
+        "链接或附件未核实：homeassistant/haos-deploy/assets/08_故障排查手册与长期运维/file-20260807000941023.png"
+      ]
+    }
+  ],
+  "next": "fa3046b79ae7062e"
+}
+
