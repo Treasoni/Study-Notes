@@ -4,7 +4,7 @@
 - **模式**：整理笔记（单篇原位），**范围**：4.1、4.2 两节。
 - **原文副本**：`workspace/domain-dns-zone-clarify/original.md`（SHA-256 `697f9ee47f27e5b7824b8ac0d20055bfdb5007a429d24364bcc13c56bfa56d8b`）
 - **草稿**：`workspace/domain-dns-zone-clarify/updated_note.md`
-- **当前状态**：仅预览，等待授权。
+- **当前状态**：用户已确认，2026-12-25 已覆盖写回原路径；成稿与草稿一致，原文备份在 `workspace/domain-dns-zone-clarify/.study-backups/697f9ee47f27e5b7824b8ac0d20055bfdb5007a429d24364bcc13c56bfa56d8b.md`（哈希与 original.md 一致）。
 
 ## 针对困惑的改动
 
