@@ -4,7 +4,7 @@
 - **模式**：整理笔记（单篇原位），**范围**：仅 2.3 节。
 - **原文副本**：`workspace/domain-registration-role-clarify/original.md`（SHA-256 `e78f284ccf89435d87f37b4ed36c4c7859a112d2148aee174c5b089c51e71e56`）
 - **草稿**：`workspace/domain-registration-role-clarify/updated_note.md`
-- **当前状态**：仅预览，等待授权。
+- **当前状态**：用户已确认，2026-12-25 已覆盖写回原路径；成稿与草稿一致，原文备份在 `workspace/domain-registration-role-clarify/.study-backups/e78f284ccf89435d87f37b4ed36c4c7859a112d2148aee174c5b089c51e71e56.md`（哈希与 original.md 一致）。
 
 ## 改动内容
 
