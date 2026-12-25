@@ -12,7 +12,7 @@ source_project: domain-name-learning
 ---
 
 > [!abstract] 本章导航
-> [[04_dns-hosting-security|← 第4章 解析托管与域名安全]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[06_no-public-ip|第6章 无公网 IP 接入 →]]
+> [[DNS 托管、委派与域名安全|← 第4章 解析托管与域名安全]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[06_no-public-ip|第6章 无公网 IP 接入 →]]
 
 # 第5章 把域名接上 HTTPS——Caddy 与 Nginx+certbot 反向代理实战
 
@@ -156,4 +156,4 @@ sudo certbot renew --deploy-hook "nginx -s reload"
 [^c5-3]: certbot.eff.org 指令页（官方）：https://certbot.eff.org/instructions
 ---
 
-[[04_dns-hosting-security|← 第4章 解析托管与域名安全]]  ·  [[域名完全上手|返回目录]]  ·  [[06_no-public-ip|第6章 无公网 IP 接入 →]]
+[[DNS 托管、委派与域名安全|← 第4章 解析托管与域名安全]]  ·  [[域名完全上手|返回目录]]  ·  [[06_no-public-ip|第6章 无公网 IP 接入 →]]

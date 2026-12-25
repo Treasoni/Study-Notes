@@ -11,17 +11,17 @@ created_from: ".ai/workflows/legacy-note-import-flow/state-template.md"
 topic: "域名完全上手：结构重组"
 project_slug: "domain-name-learning-restructure"
 created_at: "2026-12-24"
-last_updated: "2026-12-24"
-current_phase: P4
-current_status: in_progress
+last_updated: "2026-12-25"
+current_phase: done
+current_status: complete
 mode: consolidate
-confirmed_phases: "P0,P1,P2,P3"
+confirmed_phases: "P0,P1,P2,P3,P4,P5"
 skippable_phases: "P4"
 mode_dependent_skips: ""
 allowed_modes: "normalize,consolidate,migrate"
 mode_change_phase: "P0"
 blocked_reason: ""
-confirmed_snapshot: "5ab1f6053c19e0c3881141e5424a53b990e6f37e42de35e351de9682983c6367"
+confirmed_snapshot: "eb29b86c2b7a9ecef8df50c7629a3bbe56c2f52d262c6970af6ffcac5a6d506f"
 approved_inventory: "f08fdb0e5d0f18a0968020c4745740d7e4d9249dbc12f299fd74e03d3172b715"
 approved_plan: "15e593f01214a7d8f4046cef8fee0831ee37746895a8195487bfef03dd116eea"
 ---
@@ -33,7 +33,7 @@ approved_plan: "15e593f01214a7d8f4046cef8fee0831ee37746895a8195487bfef03dd116eea
 > 运行标识：import-domain-name-learning-restructure
 > 项目标识：domain-name-learning-restructure
 > 创建时间：2026-12-24
-> 当前阶段：阶段 4
+> 当前阶段：完成
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -97,7 +97,7 @@ approved_plan: "15e593f01214a7d8f4046cef8fee0831ee37746895a8195487bfef03dd116eea
 - [ ] 已按用户确认的策略局部更新
 - [ ] 更新报告已保存：`./updates/update_report.md`
 
-> [P4] 🔲 进行中
+> [P4] ✅ 已完成
 
 ---
 
@@ -109,7 +109,7 @@ approved_plan: "15e593f01214a7d8f4046cef8fee0831ee37746895a8195487bfef03dd116eea
 
 - [ ] 已按确认的交付计划核验每份外发笔记和附件，迁移模式核对独立副本
 
-> [P5] ⬜ 未开始
+> [P5] ✅ 已完成
 
 ---
 
@@ -117,6 +117,8 @@ approved_plan: "15e593f01214a7d8f4046cef8fee0831ee37746895a8195487bfef03dd116eea
 
 | 阶段 | 确认内容 | 时间 |
 |------|----------|------|
+| P5 | 用户确认 P5 工作区验收与写回预览：共 11 篇 0 错误；授权覆盖 5 篇、改名 3 篇、新增 3 篇与库外备份、改链 | 2026-12-25 21:35 |
+| P4 | 用户确认 P4：只做重组与去重，无新增内容改动，过时项按原文保留，复核见 updates/update_report.md | 2026-12-25 21:35 |
 | P3 | 用户回复整套通过，确认五组共 11 篇稿件、差异与范围，当前仅工作区 | 2026-12-24 21:06 |
 | P2 | 用户明确回复按蓝图做，认可五组及仅工作区交付 | 2026-12-24 21:02 |
 | P1 | 用户回复继续，确认已展示的 8 篇只读清单和整理范围 | 2026-12-24 21:00 |

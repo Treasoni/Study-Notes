@@ -12,7 +12,7 @@ source_project: domain-name-learning
 ---
 
 > [!abstract] 本章导航
-> [[02_domain-registration|← 第2章 域名选购与注册]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[04_dns-hosting-security|第4章 解析托管与域名安全 →]]
+> [[02_domain-registration|← 第2章 域名选购与注册]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[DNS 托管、委派与域名安全|第4章 解析托管与域名安全 →]]
 
 # 第3章 实名与 ICP 备案——大陆上线的硬门槛
 
@@ -127,4 +127,4 @@ source_project: domain-name-learning
 [^c3-6]: ICP 备案·域名核验要求（阿里云）：后缀须工信部批复（.org 等未批复不可用）；注册商须为批复机构；主域到期须 > 45 天；实名四要素与备案主体一致；阿里云国际站域名须转入内地注册商并实名；代备案不支持 IP 备案。https://help.aliyun.com/zh/icp-filing/basic-icp-service/user-guide/prepare-and-check-the-domain-name
 ---
 
-[[02_domain-registration|← 第2章 域名选购与注册]]  ·  [[域名完全上手|返回目录]]  ·  [[04_dns-hosting-security|第4章 解析托管与域名安全 →]]
+[[02_domain-registration|← 第2章 域名选购与注册]]  ·  [[域名完全上手|返回目录]]  ·  [[DNS 托管、委派与域名安全|第4章 解析托管与域名安全 →]]

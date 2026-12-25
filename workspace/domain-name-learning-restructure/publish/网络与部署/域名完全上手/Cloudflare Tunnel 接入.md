@@ -21,7 +21,7 @@ source_project: domain-name-learning-restructure
 关键点：
 
 - **不需要公网 IP，也不需要任何入站端口**——`cloudflared` 只会主动往外连[^c6-1]；
-- **本章本地管理的公开主机名示例要求域名已接入 Cloudflare DNS**——「公网主机名 → 隧道」的映射挂在 CF 的 DNS / Zero Trust 上，[[网络与部署/域名完全上手/DNS 托管、委派与域名安全|DNS 托管、委派与域名安全]]讲的「把 NS 切到 Cloudflare」在这里就是前置步骤[^c6-1]；
+- **本章本地管理的公开主机名示例要求域名已接入 Cloudflare DNS**——「公网主机名 → 隧道」的映射挂在 CF 的 DNS / Zero Trust 上，[[DNS 托管、委派与域名安全|DNS 托管、委派与域名安全]]讲的「把 NS 切到 Cloudflare」在这里就是前置步骤[^c6-1]；
 - 因为公网流量必经 CF 边缘，公网请求经过 Cloudflare 边缘；具体 CDN、WAF、防护与身份访问策略按实际配置及套餐核对[^c6-1]；
 - 支持映射的不止 HTTP，TCP / SSH 也在能力范围内，本章示例用 HTTP 讲通主线[^c6-1]。
 
@@ -74,13 +74,13 @@ cloudflared tunnel run my-home
 
 > [!tip] 大白话：为什么本例要先接入 Cloudflare DNS
 > 「公网主机名 → 隧道」这张对应表存在 Cloudflare 的 DNS 里，就像访客名单存在网点前台。如果域名解析不在 CF，CF 就不知道 `app.example.com` 该交给哪条隧道。
-> 所以这条路的前提是[[网络与部署/域名完全上手/DNS 托管、委派与域名安全|DNS 托管、委派与域名安全]]那个动作：把域名的 NS 切到 Cloudflare。
+> 所以这条路的前提是[[DNS 托管、委派与域名安全|DNS 托管、委派与域名安全]]那个动作：把域名的 NS 切到 Cloudflare。
 
 ## 验收与撤回
 
 在外部检查公开主机名是否指向预期应用；私有资源还要验证未授权访问被拒。停用时撤回公开路由并从外部复查。
 
-返回 [[网络与部署/域名完全上手/06_no-public-ip|无公网 IP 接入选型]]，或继续 [[网络与部署/域名完全上手/域名上线检查清单|域名上线检查清单]]。
+返回 [[网络与部署/域名完全上手/06_no-public-ip|无公网 IP 接入选型]]，或继续 [[域名上线检查清单|域名上线检查清单]]。
 
 [^c6-1]: Cloudflare Tunnel 官方文档（C2）：https://developers.cloudflare.com/tunnel/
 [^c6-8]: Cloudflare：创建本地管理的隧道 · https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/

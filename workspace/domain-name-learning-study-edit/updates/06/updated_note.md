@@ -12,7 +12,7 @@ source_project: domain-name-learning
 ---
 
 > [!abstract] 本章导航
-> [[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[网络与部署/域名完全上手/07_compliance-checklist|第7章 合规速查与串联 →]]
+> [[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|📖 返回目录]]  ·  [[../../../../网络与部署/域名完全上手/域名上线检查清单|第7章 合规速查与串联 →]]
 
 # 第6章 没有公网 IP 也能用域名——Cloudflare Tunnel / frp+Caddy / Tailscale Funnel
 
@@ -250,7 +250,7 @@ Funnel 的硬边界（务必记牢）：
 
 **只选一条适合当前访问范围的路线**：私有访问先看私有网络方案；自有域名公开、托管入口可选 Tunnel；自管 VPS 可用 frp + Caddy；公开演示且接受 `ts.net` 时才考虑 Funnel。做完应能验证“预期的人进得来，不该访问的人进不来，入口可以撤回”。
 
-下一步到 [[网络与部署/域名完全上手/07_compliance-checklist|第 7 章]] 把域名、证书、应用和权限逐项验收。
+下一步到 [[../../../../网络与部署/域名完全上手/域名上线检查清单|第 7 章]] 把域名、证书、应用和权限逐项验收。
 
 [^c6-1]: Cloudflare Tunnel 官方文档（C2）：https://developers.cloudflare.com/tunnel/
 [^c6-2]: Tailscale Funnel 官方文档（C3）：https://tailscale.com/docs/features/tailscale-funnel
@@ -262,7 +262,7 @@ Funnel 的硬边界（务必记牢）：
 
 ---
 
-[[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[网络与部署/域名完全上手/07_compliance-checklist|第7章 合规速查与串联 →]]
+[[网络与部署/域名完全上手/05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[网络与部署/域名完全上手/域名完全上手|返回目录]]  ·  [[../../../../网络与部署/域名完全上手/域名上线检查清单|第7章 合规速查与串联 →]]
 
 ## 更新记录
 

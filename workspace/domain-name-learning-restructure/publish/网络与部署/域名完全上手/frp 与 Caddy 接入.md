@@ -125,7 +125,7 @@ app.edge.example.com {
 
 先在 VPS 本机验证虚拟主机端口，再从外部验证 Caddy HTTPS。确认明文后端端口没有公开；停用时撤回 Caddy 站点及不再需要的代理配置，并复查端口与访问结果。
 
-返回 [[网络与部署/域名完全上手/06_no-public-ip|无公网 IP 接入选型]]，或继续 [[网络与部署/域名完全上手/域名上线检查清单|域名上线检查清单]]。
+返回 [[网络与部署/域名完全上手/06_no-public-ip|无公网 IP 接入选型]]，或继续 [[域名上线检查清单|域名上线检查清单]]。
 
 [^c6-3]: frp 官方示例·自定义域名访问内网 Web（C4）：https://gofrp.org/zh-cn/docs/examples/vhost-http/
 [^c6-4]: 边缘设备上云：Frp+CF+Caddy 工程博客（C9）：https://blog.soulter.top/posts/edge-server-tunnel.html

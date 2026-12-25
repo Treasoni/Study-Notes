@@ -12,7 +12,7 @@ source_project: domain-name-learning
 ---
 
 > [!abstract] 本章导航
-> [[05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[07_compliance-checklist|第7章 合规速查与串联 →]]
+> [[05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[域名上线检查清单|第7章 合规速查与串联 →]]
 
 # 第6章 没有公网 IP 也能用域名——Cloudflare Tunnel / frp+Caddy / Tailscale Funnel
 
@@ -286,4 +286,4 @@ Funnel 的硬边界（务必记牢）：
 [^c6-7]: LINUX DO 社区经验帖（C12）：https://linux.do/t/topic/471983/6 （「被墙的是域名还是服务器 IP」，经验参考，非官方承诺）
 ---
 
-[[05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[域名完全上手|返回目录]]  ·  [[07_compliance-checklist|第7章 合规速查与串联 →]]
+[[05_https-reverse-proxy|← 第5章 HTTPS 反代实战]]  ·  [[域名完全上手|返回目录]]  ·  [[域名上线检查清单|第7章 合规速查与串联 →]]

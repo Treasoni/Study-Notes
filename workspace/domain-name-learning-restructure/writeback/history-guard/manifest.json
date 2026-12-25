@@ -1,0 +1,30 @@
+{
+ "workspace/domain-name-learning-restructure/consolidation/groups.md": {
+  "sha256": "4efb573c601c4b03a9bf4008dc241f9b53eed93fa1c447d57b7aff21e1e87047",
+  "bytes": 8043
+ },
+ "workspace/domain-name-learning-study-edit/updates/02/diff.md": {
+  "sha256": "7dc251deae2612c362506d94b2374666d3972522adbdc2a4a4af014f57421bf5",
+  "bytes": 9178
+ },
+ "workspace/domain-name-learning-study-edit/updates/03/diff.md": {
+  "sha256": "71422e7dde8f6832364f3ada25eee0b7d9f1c619d54bdee08bc446d686062ddf",
+  "bytes": 19941
+ },
+ "workspace/domain-name-learning-study-edit/updates/05/diff.md": {
+  "sha256": "9f48a6fba3bea9572089f2a57f07cd93cb3cbddb0aabce5dee918112a1b3d93e",
+  "bytes": 16980
+ },
+ "workspace/domain-name-learning-study-edit/updates/06/diff.md": {
+  "sha256": "41e083787047cec2629908c2471a99a2274458c843072a5948d7ae7394de8806",
+  "bytes": 22658
+ },
+ "workspace/domain-name-learning-study-edit/updates/index/diff.md": {
+  "sha256": "edd8d46105eb6d163b2423fc0f82905a3c87b932587f914770abf29f0d8b0c41",
+  "bytes": 8434
+ },
+ "workspace/domain-name-learning/output/README.md": {
+  "sha256": "886cd0a6113c2f51776f2015115616d5c695048c7f72856eac6b55539d30d5d1",
+  "bytes": 3635
+ }
+}

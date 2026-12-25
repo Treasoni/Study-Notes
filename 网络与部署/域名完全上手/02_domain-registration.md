@@ -12,7 +12,7 @@ source_project: domain-name-learning
 ---
 
 > [!abstract] 本章导航
-> [[01_dns-principles|← 第1章 域名与 DNS 原理]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[03_icp-filing|第3章 实名与 ICP 备案 →]]
+> [[DNS 查询与排障|← 第1章 域名与 DNS 原理]]  ·  [[域名完全上手|📖 返回目录]]  ·  [[03_icp-filing|第3章 实名与 ICP 备案 →]]
 
 # 第2章 域名选购与注册——后缀怎么选、钱花在哪
 
@@ -89,4 +89,4 @@ source_project: domain-name-learning
 [^c2-5]: 阿里云官方文档（抓取 2026-09-04）：《DNS 基本概念》，https://help.aliyun.com/zh/dns/basic-concepts-dns2-0
 ---
 
-[[01_dns-principles|← 第1章 域名与 DNS 原理]]  ·  [[域名完全上手|返回目录]]  ·  [[03_icp-filing|第3章 实名与 ICP 备案 →]]
+[[DNS 查询与排障|← 第1章 域名与 DNS 原理]]  ·  [[域名完全上手|返回目录]]  ·  [[03_icp-filing|第3章 实名与 ICP 备案 →]]

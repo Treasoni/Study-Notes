@@ -52,7 +52,7 @@ Funnel 的硬边界（务必记牢）：
 
 核对 CLI 状态和外部访问；结束演示时退出前台或按官方方式关闭对应后台入口，再复查外部不可用。
 
-返回 [[网络与部署/域名完全上手/06_no-public-ip|无公网 IP 接入选型]]，或继续 [[网络与部署/域名完全上手/域名上线检查清单|域名上线检查清单]]。
+返回 [[网络与部署/域名完全上手/06_no-public-ip|无公网 IP 接入选型]]，或继续 [[域名上线检查清单|域名上线检查清单]]。
 
 [^c6-2]: Tailscale Funnel 官方文档（C3）：https://tailscale.com/docs/features/tailscale-funnel
 [^c6-5]: Caddy Automatic HTTPS 官方文档（C1）：https://caddyserver.com/docs/automatic-https

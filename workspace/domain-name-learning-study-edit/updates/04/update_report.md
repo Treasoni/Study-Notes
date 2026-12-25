@@ -1,6 +1,6 @@
 # 整理报告：04_dns-hosting-security.md
 
-- 原文：[[网络与部署/域名完全上手/04_dns-hosting-security.md]]
+- 原文：[[../../../../网络与部署/域名完全上手/DNS 托管、委派与域名安全]]
 - 原文 SHA-256：`27acb8e94c4ccb119104d2b49f7a251364a1f75806d9e7f490ffded9932a01fd`
 - 已完成：拆开改记录、整域换 NS 与子域委派，补验证顺序及 DNSSEC 迁移边界
 - 保留：原章节锚点、DNS 迁移、注册商转移、安全层级及 Cloudflare 案例
