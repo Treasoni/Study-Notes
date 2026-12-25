@@ -12,19 +12,19 @@ topic: "基于 Home Assistant 的商业化智能家居产品可行性评估（�
 project_slug: "home-assistant-commercial-home"
 created_at: "2026-12-25"
 last_updated: "2026-12-25"
-current_phase: P1
+current_phase: P2
 current_status: in_progress
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0"
+auto_reviewed_phases: "P0,P1"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "91c4e7484a12dd0fe84a634be9569775261ff127727344223c32108cde2c5341"
+reviewed_snapshot: "f7567a20b16198b3b320406c09a5f3b354ee7e12e94bb3fb0d77a5d7f4389ffc"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +34,7 @@ reviewed_snapshot: "91c4e7484a12dd0fe84a634be9569775261ff127727344223c32108cde2c
 > 运行标识：home-assistant-commercial-home
 > 项目标识：home-assistant-commercial-home
 > 创建时间：2026-12-25
-> 当前阶段：阶段 1
+> 当前阶段：阶段 2
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -62,7 +62,7 @@ reviewed_snapshot: "91c4e7484a12dd0fe84a634be9569775261ff127727344223c32108cde2c
 - [ ] 学习方向已选定并说明理由
 - [ ] 探测结果已保存：`./01_explore_result.md`
 
-> [P1] 🔲 进行中
+> [P1] ✅ 已完成
 
 ---
 
@@ -74,7 +74,7 @@ reviewed_snapshot: "91c4e7484a12dd0fe84a634be9569775261ff127727344223c32108cde2c
 - [ ] 素材质量已确认（官方文档数、教程数、深度文章数）
 - [ ] 深度素材已保存：`./02_deep_research.md`
 
-> [P2] ⬜ 未开始
+> [P2] 🔲 进行中
 
 ---
 
@@ -138,6 +138,7 @@ reviewed_snapshot: "91c4e7484a12dd0fe84a634be9569775261ff127727344223c32108cde2c
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P1 | 候选来源覆盖三条线，已去重；自动模式选定三线并行并记录理由与缺口 | 2026-12-25 22:22 |
 | P0 | 已核对核心问题、已有基础、重点深度、排除内容、期望篇幅与可验证验收要求；首次查重为 CREATE 新建并记录理由 | 2026-12-25 22:20 |
 
 ## 用户确认记录
