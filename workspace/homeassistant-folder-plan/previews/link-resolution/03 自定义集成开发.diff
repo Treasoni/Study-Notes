@@ -1,0 +1,56 @@
+--- homeassistant/ha-integration/HA集成开发指南.md
++++ homeassistant/ha-integration/HA集成开发指南.md（失效链接处理预览）
+@@ -18,29 +18,34 @@
+ 
+ ## 从一个传感器开始：骨架和配置表单
+ 
+-把集成当成翻译员：一边听懂设备 API，一边把它的温度交给 HA。**domain** 是翻译员的固定名字；**配置条目（config entry）** 是用户添加的一台设备或一个账号；**实体（entity）** 是 HA 里能看到的一个功能或读数。
++把集成想成设备与 HA 的翻译员。**domain** 是集成的固定标识，**配置条目（config entry）**记录一个设备或账号的接入方式，**实体**则是界面里可见的一项功能或读数。先在独立测试实例接一个模拟温度传感器，不碰真实设备。
+ 
+-| 放在测试实例的 `custom_components/my_monitor/` | 责任 |
++| `custom_components/my_monitor/` | 先做什么 |
+ | --- | --- |
+-| `manifest.json` | domain 与目录名一致；描述名称、版本、依赖及连接类型；启用 `config_flow` |
+-| `config_flow.py` | 展示表单、测试连接、给设备稳定 ID，避免重复添加 |
+-| `__init__.py` | 每条配置建立运行对象，转发到对应平台；卸载时清理连接和监听 |
+-| `coordinator.py`、`sensor.py` | 共享刷新结果；把结果变成显示在 HA 的传感器 |
++| `manifest.json` | 让目录名与 domain 一致，记录版本和依赖；从界面添加的练习启用 `config_flow` |
++| `config_flow.py` | 收地址、试连接、取设备稳定 ID、查重复；失败留在表单并显示可理解的错误 |
++| `strings.json` / 翻译文件 | 把字段提示、错误键和表单显示文案与逻辑分开 |
++| `__init__.py` | 按配置条目创建运行对象，加载对应平台；卸载释放监听和连接 |
++| `coordinator.py` / `sensor.py` | 用一次共享刷新取得数据，再把读数暴露成可见实体 |
+ 
+-先在独立实验实例里用一个固定温度或模拟 API 验证流程，再接真机。Core 仓库开发可按官方教程准备 Dev Container，和线上 HA 运行环境不要混用。
++### 走通一次配置流
+ 
+-表单顺序：填地址 → 测试连接 → 得到设备稳定 ID → 拒绝重复 → 生成配置条目。连接失败给出可理解的表单错误。区分 `entry.data` 的连接信息与 `entry.options` 的可选行为；掉线先重试，凭据失效应引导重新认证。用官方教程的本地化方案验证表单文案，不把 Core 仓库的构建流程当成自定义目录的安装流程。[官方入门教程](https://contributors.home-assistant.io/core/integrations/create/) · [Config Flow](https://contributors.home-assistant.io/core/integrations/config-flow/) · [Manifest](https://contributors.home-assistant.io/core/integrations/manifest/)
++表单先显示，提交后才试连接。取到稳定 ID 后检查是否已经添加，成功才创建配置条目。用两个失败例子验收：输错地址时提示连接失败，不创建条目；重复添加同一设备时不建重复实体。把连接所需字段与可改偏好分别考虑，前者属于 `entry.data`，后者用 `entry.options`。更换地址和凭据重新授权不要混成同一个流程。
++
++设备暂时离线时让设置可重试（`ConfigEntryNotReady`）；凭据失效时走重新认证（`ConfigEntryAuthFailed`），不靠重复请求解决。选用 HA Core 的 Dev Container 做框架级开发时，与安装到测试实例的自定义目录区分，不在生产实例反复试错。
++
++[开发入门](https://contributors.home-assistant.io/core/integrations/create/) · [配置流](https://contributors.home-assistant.io/core/integrations/config-flow/) · [Manifest](https://contributors.home-assistant.io/core/integrations/manifest/)
+ 
+ ## 共享刷新、测试与分发
+ 
+-多个实体读同一台设备时，用 **DataUpdateCoordinator** 像值班员一样集中取数，而不是每个实体各请求一次。一次读回温湿度，实体属性只是从缓存取值；网络错误不伪造为 0。
++用 **DataUpdateCoordinator** 像值班员一样集中读数据。比如一次请求返回温度和湿度，让两个实体从同一份缓存取值；不让每个属性各请求一次，也不把断网读数伪造为 0°C。
+ 
+ ### 动手实践（新手可跳过）
+ 
+-1. `async_setup_entry` 建好客户端和协调器，先 `await coordinator.async_config_entry_first_refresh()`，把协调器放入 `entry.runtime_data`，再等待 `async_forward_entry_setups` 加载平台。循环中不直接调用阻塞 I/O。
+-2. 传感器读取共享数据，使用稳定的 `unique_id` 与 `device_info` 关联设备；失败时区分网络暂时不可达与授权失效。卸载时检查平台、监听和连接是否被清理。
+-3. 用 pytest 在测试环境验证「表单成功和失败」「重复设备」「首刷失败重试」「刷新后实体状态」「卸载后无残留」。禁止对真实家居或真实账户运行单元测试。日志及错误样本去除令牌、地址和设备标识。
+-4. 最后做社区分发：仓库内用正确的目录结构与 `hacs.json`，检查 manifest 和版本，做 hassfest 与 HACS 校验，打一个明确版本，并在干净实例实测安装、升级和卸载。通过校验不代表自动获得收录。
++1. 设置配置条目时创建客户端与协调器，等待首次刷新成功，再将协调器放进 `entry.runtime_data` 并转发加载平台。轮询间隔根据设备限制和用途设定，不复制旧例数字；异步代码不直接做阻塞 I/O。
++2. 传感器用稳定的 `unique_id`，同设备实体用 `device_info` 关联；数值、单位与可用性分别处理。网络暂断与凭据失效走不同分支。卸载后确认周期刷新与监听不再触发。
++3. 用模拟服务和 pytest 覆盖五个现象：正确表单、错误/重复表单、首刷失败重试、刷新后实体更新、卸载无残留。观察失败分支，用小样例验证重连；不让单元测试触碰家庭设备或真实账户。
++4. 分发前检查目录结构、manifest、版本与 `hacs.json`，跑 hassfest 和 HACS 校验，再在干净测试实例检查安装、升级和卸载。通过校验不等于自动收录。
+ 
+ [数据获取](https://contributors.home-assistant.io/core/integrations/fetching-data/) · [配置条目生命周期](https://contributors.home-assistant.io/core/integrations/config-entries/) · [HACS 发布要求](https://www.hacs.xyz/docs/publish/integration/)
+ 
+@@ -50,4 +55,4 @@
+ 
+ ## 深入查原文
+ 
+-[开发教程起点](01_%E8%AE%A4%E8%AF%86HomeAssistant%E8%87%AA%E5%AE%9A%E4%B9%89%E9%9B%86%E6%88%90.md) · [配置流代码](04_ConfigFlow%E9%85%8D%E7%BD%AE%E6%B5%81%E7%A8%8B.md) · [协调器示例](06_DataUpdateCoordinator%E6%95%B0%E6%8D%AE%E8%BD%AE%E8%AF%A2.md)
++先准备测试实例：[[homeassistant/Home Assistant 三种部署方式对比与选型|部署选型与首次安装]]。

@@ -6,7 +6,9 @@ const w=path.join(vault,'workspace/homeassistant-folder-plan')
 const {linkPlan}=await import(pathToFileURL(path.join(vault,'src/knowledge/links.mjs')).href)
 const rd=p=>JSON.parse(fs.readFileSync(p,'utf8'))
 const group=rd(path.join(w,'consolidation/groups.json')).groups
-const out=path.join(w,'previews/final')
+const variant=process.argv[2]??'final'
+if (!['final','link-resolution'].includes(variant)) throw Error('未知预览版本')
+const out=path.join(w,'previews',variant)
 const rows=rd(path.join(out,'targets.json'))
 const [dep,ops,dev,ai,moc]=rows.map(x=>x.target)
 const mainDrafts=new Map(rows.map(x=>[x.target,fs.readFileSync(path.join(out,x.draft),'utf8')]))
