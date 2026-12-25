@@ -2,15 +2,19 @@
 title: GitHub项目 MOC
 tags: [moc, 索引]
 created: 2026-08-12
-updated: 2026-09-05
+updated: 2026-12-25
 ---
 
 # GitHub项目 MOC
 
 > [!info] 说明
-> 本索引整理「GitHub 项目实战学习」相关笔记：Agent/Skills 框架、工具使用指南、项目实战与 API 中转站，按主题分组方便快速查找。
+> 本索引整理「GitHub 项目实战学习」相关笔记：GitHub 平台与自动化、Agent/Skills 框架、工具使用指南、项目实战与 API 中转站，按主题分组方便快速查找。
 
 ---
+
+## GitHub 平台与自动化
+
+- [[GitHub Actions 入门]] - GitHub 自带的 CI/CD 自动化平台：是什么、六类用途、七个核心概念、最小 workflow、额度与限制 #GitHub-Actions #CI-CD #自动化
 
 ## Agent / Skills 框架
 
@@ -45,4 +49,4 @@ updated: 2026-09-05
 
 - 📂 目录：`GitHub项目`
 - 📅 创建日期：2026-08-12
-- 📅 更新日期：2026-09-05
+- 📅 更新日期：2026-12-25
