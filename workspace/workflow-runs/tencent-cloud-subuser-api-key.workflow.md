@@ -12,19 +12,19 @@ topic: "腾讯云 API 密钥管理：使用子用户 API 密钥代替主账号 A
 project_slug: "tencent-cloud-subuser-api-key"
 created_at: "2026-12-26"
 last_updated: "2026-12-26"
-current_phase: P1
+current_phase: P2
 current_status: in_progress
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0"
+auto_reviewed_phases: "P0,P1"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "87fb52e77db97920af3b543f6a939d999b395e8672ebf38b007065db11ec15b2"
+reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37b946"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +34,7 @@ reviewed_snapshot: "87fb52e77db97920af3b543f6a939d999b395e8672ebf38b007065db11ec
 > 运行标识：tencent-cloud-subuser-api-key
 > 项目标识：tencent-cloud-subuser-api-key
 > 创建时间：2026-12-26
-> 当前阶段：阶段 1
+> 当前阶段：阶段 2
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -62,7 +62,7 @@ reviewed_snapshot: "87fb52e77db97920af3b543f6a939d999b395e8672ebf38b007065db11ec
 - [ ] 学习方向已选定并说明理由
 - [ ] 探测结果已保存：`./01_explore_result.md`
 
-> [P1] 🔲 进行中
+> [P1] ✅ 已完成
 
 ---
 
@@ -74,7 +74,7 @@ reviewed_snapshot: "87fb52e77db97920af3b543f6a939d999b395e8672ebf38b007065db11ec
 - [ ] 素材质量已确认（官方文档数、教程数、深度文章数）
 - [ ] 深度素材已保存：`./02_deep_research.md`
 
-> [P2] ⬜ 未开始
+> [P2] 🔲 进行中
 
 ---
 
@@ -138,6 +138,7 @@ reviewed_snapshot: "87fb52e77db97920af3b543f6a939d999b395e8672ebf38b007065db11ec
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P1 | 已按三个视角整理 16 条候选并去重，选定 CAM 子用户→DNSPod 权限→子用户密钥→1Panel DNS 账户主线 | 2026-12-26 14:54 |
 | P0 | 意图覆盖核心问题、已有基础、重点深度、排除项、篇幅与验收要求；首次查重完成，选择 CREATE 新建并 LINK 回 05 笔记 | 2026-12-26 14:53 |
 
 ## 用户确认记录
