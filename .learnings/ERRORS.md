@@ -1,6 +1,6 @@
 # ERRORS.md
 
-活跃错误记录：当前 **6** 条。
+活跃错误记录：当前 **7** 条。
 本文件里的 E 编号与 `LEARNINGS.md` 的 L 编号各自独立计数。
 
 **归档门槛（2026-10-06 修订）**：同 `LEARNINGS.md` —— **机制在位 + 经一次维护轮复核通过**
@@ -136,5 +136,31 @@ canonical 章文件改正（第 2 章 3 处；第 3 章 3.1 收尾句与整节 3
 
 ### 修复与预防
 通过 Obsidian 已解析的入链定位笔记，再核对原文。查附件时优先用已解析入链；原始文本搜索只能辅助，零命中不能当作「无人引用」的证据。
+
+---
+
+## [ERR-20261226-002] 学习运行：先改依赖笔记再 skip P7，P7 校验报「发布文件已变化」
+
+**Logged**: 2026-12-26
+**Phase**: P6→P7 · run `tencent-cloud-subuser-api-key`
+**Status**: 已修复（备份恢复过门 → 原审阅码重放）；顺序纪律写入 `RULES.md`
+**Area**: 学习笔记 / 发布顺序
+
+### 错误
+P6 已发布新笔记并 complete 后，我先给旧笔记 `网络与部署/域名完全上手/05_https-reverse-proxy.md` 加链（该文件是新笔记中一条 wikilink 的目标，已登记在 P6 发布计划的依赖里），随后 `workflow:state skip P7` 被 `workflow:check` 拦下：`发布文件已变化 …/05_https-reverse-proxy.md`（P6 回执 `output/publication.json` 登记的是改前 digest `40487f10…`，库内实际已是 `bf7afd2f…`）。
+
+### 触发场景
+一次学习运行里既要发布新笔记（P6），又要给已有笔记加入链。两次写回都合法，但运行尚未结束（P7 未关闭）。
+
+### 根因
+P6 发布计划把目标笔记中所有已存在的 wikilink 目标登记为 dependencies，`verifyPublication` 在 P7 skip/complete 时逐一比对依赖 digest；`verifyFiles` 只把「MOC 记录里另行审阅的同次写入」视为可放行，普通依赖笔记的编辑不在其内。P7 关闭前改依赖 = 让 P6 回执过期。
+
+### 修复
+- 用 `.study-backups/40487f1020b3886b5ae59cf560b5bb4dff086a5844d88c8a8650b5dba047f200.md` 把 05 恢复原字节 → `skip P7` 通过（运行 done）→ 以已确认的审阅码 `b998d3f5…` 与原文码重新发布 05 → 最终哈希 `bf7afd2f…`。过程见 `workspace/https-reverse-proxy-subuser-key-link-2026-12-26/update_report.md`。
+- 结果：新笔记与 05 均正确；P6 回执对 05 的依赖哈希仍是旧值，后续 MOC 同步只能走独立单篇发布（`note:publish` 不带 `--state`）。
+
+### 预防措施
+- 「新笔记 + 旧笔记加链」的正确顺序：确认 P6 → 发布新笔记 → complete P6 → skip/complete P7（关闭运行）→ 再改旧笔记（走 note-updater 独立单篇）。P7 关闭前不动任何与已发布计划有链接关系的笔记。
+- 已误改时：不手改回执或状态；按 `update_report.md` 的办法先用备份恢复原字节过门，再用原审阅码重放改动。
 
 ---

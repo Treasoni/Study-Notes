@@ -1,7 +1,7 @@
 ---
 type: moc
 status: active
-updated: 2026-09-04
+updated: 2026-12-26
 tags:
   - MOC
   - 网络
@@ -20,3 +20,5 @@ tags:
 ## Inbox
 
 <!-- 新笔记先放这里，定期归类 -->
+
+- [[腾讯云子用户 API 密钥实战]] - 腾讯云子用户 API 密钥实操：新建子用户、只授 DNSPod 权限、创建密钥并填进 1Panel DNS 账户。 #腾讯云 #API密钥
