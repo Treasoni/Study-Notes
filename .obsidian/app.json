@@ -2,5 +2,6 @@
   "newLinkFormat": "relative",
   "useMarkdownLinks": true,
   "focusNewTab": true,
-  "alwaysUpdateLinks": true
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "./assets"
 }
