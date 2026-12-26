@@ -12,19 +12,22 @@ topic: "腾讯云 API 密钥管理：使用子用户 API 密钥代替主账号 A
 project_slug: "tencent-cloud-subuser-api-key"
 created_at: "2026-12-26"
 last_updated: "2026-12-26"
-current_phase: P2
+current_phase: P5
 current_status: in_progress
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0,P1"
+auto_reviewed_phases: "P0,P1,P2,P3,P4"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37b946"
+reviewed_snapshot: "566a3acdab385088fb06059caf9fcb2a5b839d1284bfd45b7a8d8a345a2c3c0d"
+approved_sample: "cdb9b1c8490796925a6a96eba600a224a2c9e1217a4939a0b09902b911a0e5bc"
+approved_outline: "81d910c2d2f346d73f1557c6556e9a0b3840f1b6c05cded17e9a879c1d04a696"
+approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a1474a806d6f34fc8181307779b18532ea079986c8ee5e5a1\",\"02_新建子用户并设置编程访问.md\":\"13d31eed33b94dd0d9439cf33acd9d6cb5a5672fdb8f173496100aa48bca14a8\",\"03_只给子用户 DNSPod 权限.md\":\"8a3e39c6c88572b5dd422b8fbef0c8da850fca681c1ca7ddc17565df85721c5a\",\"04_创建子用户 API 密钥.md\":\"fcfdf8a37463b01538388c1c1817563378cb6e8171092a956debeaac7983ae4a\",\"05_填进 1Panel DNS 账户并验证.md\":\"900766877ac511f465c90a1634ab8813743c8cc471bb4bbeccd1dca09eccf25a\",\"06_轮换、停用与泄露处置.md\":\"2a00262a4bd76fe6821c8ede7134910d8f8feb16a0152145a1df16f1551d21d7\"}"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +37,7 @@ reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37
 > 运行标识：tencent-cloud-subuser-api-key
 > 项目标识：tencent-cloud-subuser-api-key
 > 创建时间：2026-12-26
-> 当前阶段：阶段 2
+> 当前阶段：阶段 5
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -74,7 +77,7 @@ reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37
 - [ ] 素材质量已确认（官方文档数、教程数、深度文章数）
 - [ ] 深度素材已保存：`./02_deep_research.md`
 
-> [P2] 🔲 进行中
+> [P2] ✅ 已完成
 
 ---
 
@@ -86,7 +89,7 @@ reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37
 - [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已按模式审阅
 - [ ] 大纲已保存：`./03_outline.md`
 
-> [P3] ⬜ 未开始
+> [P3] ✅ 已完成
 
 ---
 
@@ -95,7 +98,7 @@ reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37
 
 **进度**：见本模式的章节清单，总数来自已确认的大纲。
 
-> [P4] ⬜ 未开始
+> [P4] ✅ 已完成
 
 ---
 
@@ -110,7 +113,7 @@ reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37
 
 - [ ] 单独保存 `output/learning_review.md` 并请用户核对核心问题与知识缺口
 
-> [P5] ⬜ 未开始
+> [P5] 🔲 进行中
 
 ---
 
@@ -138,6 +141,9 @@ reviewed_snapshot: "a9a713b0213993fadf71ff73df0130dd436678457a3d8bd2cb96a8fc6c37
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P4 | P4 六章按大纲顺序完成并逐章核对：01 为什么不用主账号密钥（含主账号/子用户对照表，Q1）、02 新建子用户（控制台四步+访问方式以面板为准，Q2）、03 只给 DNSPod 权限（两条授权路径+预设策略+4 接口最小策略 JSON 逐段解释，Q3）、04 创建子用户 API 密钥（入口/SecretKey 只显示一次/限制，Q4）、05 1Panel DNS 账户填写与排错表+回链 05 笔记 5.6（Q5）、06 轮换与泄露处置（Q6）；正文字数约 4100（中文字 3713），脚注 25 条均带定义且章节前缀唯一；note:check 0 错误，仅 3 处跨目录双链 warning（目标在 vault 中存在）；写作符合入门优先与样稿深度 | 2026-12-26 15:02 |
+| P3 | P3 审阅：03_outline.md 为实战笔记 6 章（约 3400 字，≤3 级），逐章标注篇幅/覆盖要点/素材引用/代码示例（仅第三章有策略 JSON），覆盖 P0 六个核心问题与四项验收，排除项未出现；二次查重 overlap_outline.md 命中 05_https-reverse-proxy.md 5.6:188/5.7 等，唯一实质重合仍是 5.6 那句 DNS 账号建议，维持 CREATE 新建 + LINK 回 05；writing_sample.md 490 个非空白字符（300–500），结论先行、比喻先于术语、术语首次出现即解释，符合入门优先契约 | 2026-12-26 15:00 |
+| P2 | P2 深度素材完成：15 条一手来源（官方文档 13 + 1Panel/lego 源码 2）与 1 条本地来源，逐条对应 6 个核心问题；更正 P1 的 API 粒度 URL 为 598/99243 并核实 DNSPod 资源级粒度与 4 个接口；核实 1Panel v2.6.1→lego v5 腾讯云 provider 只调 DescribeDomainList/DescribeRecordList/CreateRecord/DeleteRecord；覆盖缺口与推导项已列明 | 2026-12-26 14:59 |
 | P1 | 已按三个视角整理 16 条候选并去重，选定 CAM 子用户→DNSPod 权限→子用户密钥→1Panel DNS 账户主线 | 2026-12-26 14:54 |
 | P0 | 意图覆盖核心问题、已有基础、重点深度、排除项、篇幅与验收要求；首次查重完成，选择 CREATE 新建并 LINK 回 05 笔记 | 2026-12-26 14:53 |
 
