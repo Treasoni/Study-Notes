@@ -1,0 +1,11 @@
+# 笔记质量报告
+
+workspace/cdn-site-basics/output/moc_draft.md
+
+- warning workspace/cdn-site-basics/output/moc_draft.md:17 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/cdn-site-basics/output/moc_draft.md:18 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/cdn-site-basics/output/moc_draft.md:22 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/cdn-site-basics/output/moc_draft.md:28 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，4 项警告
+未完成真实渲染验证（仅静态检查）
