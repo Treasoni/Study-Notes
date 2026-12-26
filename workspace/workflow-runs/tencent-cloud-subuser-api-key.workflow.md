@@ -12,13 +12,13 @@ topic: "腾讯云 API 密钥管理：使用子用户 API 密钥代替主账号 A
 project_slug: "tencent-cloud-subuser-api-key"
 created_at: "2026-12-26"
 last_updated: "2026-12-26"
-current_phase: P6
-current_status: in_progress
+current_phase: done
+current_status: complete
 mode: outline
 learning_review: true
 review_mode: auto
 auto_reviewed_phases: "P0,P1,P2,P3,P4,P5"
-confirmed_phases: ""
+confirmed_phases: "P6"
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
@@ -28,6 +28,9 @@ reviewed_snapshot: "33851b339388d0b52a4cc0bae4a4b53f055a806daaea59afc3b6d2e214b6
 approved_sample: "cdb9b1c8490796925a6a96eba600a224a2c9e1217a4939a0b09902b911a0e5bc"
 approved_outline: "81d910c2d2f346d73f1557c6556e9a0b3840f1b6c05cded17e9a879c1d04a696"
 approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a1474a806d6f34fc8181307779b18532ea079986c8ee5e5a1\",\"02_新建子用户并设置编程访问.md\":\"13d31eed33b94dd0d9439cf33acd9d6cb5a5672fdb8f173496100aa48bca14a8\",\"03_只给子用户 DNSPod 权限.md\":\"8a3e39c6c88572b5dd422b8fbef0c8da850fca681c1ca7ddc17565df85721c5a\",\"04_创建子用户 API 密钥.md\":\"fcfdf8a37463b01538388c1c1817563378cb6e8171092a956debeaac7983ae4a\",\"05_填进 1Panel DNS 账户并验证.md\":\"900766877ac511f465c90a1634ab8813743c8cc471bb4bbeccd1dca09eccf25a\",\"06_轮换、停用与泄露处置.md\":\"2a00262a4bd76fe6821c8ede7134910d8f8feb16a0152145a1df16f1551d21d7\"}"
+confirmed_snapshot: "4ff4ddf8868cb9b81a4bfb748a5354b59f9b907904464c76c1f9ebf089f661f1"
+approved_publication: "eb5775aa5e83e6d6e4c80296fd1d91161e4e32266f60496634867be857103328"
+published_draft: "89b39344417607f7aa68994ad27aa1b31b0b8e6568f55155a001a43883c0971e"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -37,7 +40,7 @@ approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a
 > 运行标识：tencent-cloud-subuser-api-key
 > 项目标识：tencent-cloud-subuser-api-key
 > 创建时间：2026-12-26
-> 当前阶段：阶段 6
+> 当前阶段：完成
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -123,7 +126,7 @@ approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a
 - [ ] frontmatter、标签、Callout、双链已按 Obsidian 规则处理
 - [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或记录 `workspace-only`
 
-> [P6] 🔲 进行中
+> [P6] ✅ 已完成
 
 ---
 
@@ -133,7 +136,7 @@ approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a
 - [ ] 已去重并更新摘要/标签
 - [ ] MOC 只保留索引，不复制正文，核对结果写入 `output/moc-report.md`
 
-> [P7] ⬜ 未开始
+> [P7] ⏭️ 跳过
 
 ---
 
@@ -152,6 +155,7 @@ approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a
 
 | 阶段 | 确认内容 | 时间 |
 |------|----------|------|
+| P6 | 用户确认草稿与目标（写回）：新建 网络与部署/域名完全上手/腾讯云子用户 API 密钥实战.md；已展示 frontmatter、目录与 6 章内容，同意写入 (eb5775aa5e83e6d6e4c80296fd1d91161e4e32266f60496634867be857103328) | 2026-12-26 15:09 |
 | | | |
 
 ---
@@ -160,6 +164,7 @@ approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a
 
 | 阶段 | 确认内容 | 原因 | 时间 |
 |------|----------|------|------|
+| P7 | 按自动模式跳过 | 用户未要求同步 MOC，沿用默认决定不同步；新笔记已在自身导航链接 域名完全上手 与 HTTPS 与反向代理 5.6，未写入任何 MOC 文件 | 2026-12-26 15:10 |
 | | | | |
 
 ---
@@ -168,6 +173,7 @@ approved_chapters: "{\"01_为什么不用主账号密钥.md\":\"6361db22a27aff0a
 
 | 时间 | 阶段 | 问题描述 | 处理方式 |
 |------|------|---------|---------|
+| 2026-12-26 15:10 | P7 | 跳过阶段：用户未要求同步 MOC，沿用默认决定不同步；新笔记已在自身导航链接 域名完全上手 与 HTTPS 与反向代理 5.6，未写入任何 MOC 文件 | 继续推进到下一未完成阶段 |
 | | | | |
 
 ---
