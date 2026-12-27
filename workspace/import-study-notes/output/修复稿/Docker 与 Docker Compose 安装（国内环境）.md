@@ -189,6 +189,7 @@ sudo chmod a+r /etc/apt/keyrings/docker.gpg
 apt 软件源文件放在 `/etc/apt/sources.list.d/` 目录下。新版 apt（Ubuntu 20.04 / Debian 11 起均支持）推荐使用 deb822 多行格式，文件后缀为 `.sources`：
 
 ```bash
+# 这是用的阿里源
 sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
 URIs: https://mirrors.aliyun.com/docker-ce/linux/ubuntu
@@ -197,6 +198,18 @@ Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.gpg
 EOF
+
+# 这里用的是腾讯源
+
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://mirrors.tencentyun.com/docker-ce/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
 ```
 
 这段 heredoc 里两个 `$(...)` 会在粘贴执行时被 shell 自动替换成你机器的真实值：
@@ -210,6 +223,34 @@ EOF
 cat /etc/apt/sources.list.d/docker.sources
 ```
 
+如果你不小心使用了阿里云的操作，现在想要换回腾讯云的源，就执行以下操作
+**第一步：重新下载腾讯云的 GPG 密钥**
+
+```bash
+sudo curl -fsSL https://mirrors.tencentyun.com/docker-ce/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+```
+
+**第二步：写入腾讯云源
+
+```bash
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://mirrors.tencentyun.com/docker-ce/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+```
+
+**第三步：刷新并验证**
+
+```bash
+sudo apt-get update
+```
+
+输出里应出现 `mirrors.tencentyun.com/docker-ce/linux/ubuntu noble InRelease` 和 `noble/stable amd64 Packages`，说明源生效。
 ### 四、兼容写法：传统 `docker.list`（deb 一行式）
 
 如果你更习惯旧格式，或需要贴到老环境的脚本里，也可以写成传统 deb 一行式。效果与 deb822 完全等价，二选一即可：
