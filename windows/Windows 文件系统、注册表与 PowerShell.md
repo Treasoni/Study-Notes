@@ -3026,5 +3026,5 @@ reg delete "HKCU\Software\DemoApp" /f
 > - [[linux/linux的文件权限]] —— 对照第一章的 `icacls`：名单式 ACL vs 权限位 `rwx`
 > - [[linux/linux磁盘相关的知识]] —— 对照第一章的"卷"：分区与挂载在 Linux 侧怎么讲
 > - [[linux/WSL-Windows子系统forLinux]] —— 在 Windows 里跑 Linux，两边文件系统如何互相看见
-> - [[虚拟机/VMware Workstation Player 安装 Windows 虚拟机]] —— 想拿一台干净 Windows 动手练习时的环境准备
+> - [[../虚拟机/VMware 实操/VMware Workstation Player 安装 Windows 虚拟机]] —— 想拿一台干净 Windows 动手练习时的环境准备
 

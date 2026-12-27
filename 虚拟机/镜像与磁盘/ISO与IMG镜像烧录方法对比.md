@@ -32,7 +32,7 @@ source_project: iso-img-flash-comparison
 > - **流程层**看场景——ISO 无论物理机还是虚拟机都要**先进一遍安装器**；IMG / raw / qcow2 写入/导入**即启动**，没有安装向导这一站。
 > - **`qcow2` 还多一道门槛**——`.img` / `.raw` 是裸盘，可以逐字节直接写；`.qcow2` 是 QEMU 容器格式，写物理盘前必须先用 `qemu-img convert -O raw` 拆成 raw。
 >
-> 概念区分见 [[iso和img.md]]（「概念篇」）；本文是它的「操作篇」。
+> 概念区分见 [[镜像与磁盘/ISO与IMG镜像区别与格式速查]]（「概念篇」）；本文是它的「操作篇」。
 
 ## 目录
 
@@ -47,7 +47,7 @@ source_project: iso-img-flash-comparison
 
 ## 第一章 一句话结论 —— ISO 与 IMG / raw / qcow2 烧录方法「分两层看」
 
-> 配套关系：[[iso和img.md]] 是「概念篇」，回答 ISO/IMG **是什么**；本篇是「操作篇」，只回答一个问题：**ISO 与 IMG / raw / qcow2 的烧录/写盘方法和操作，到底一不一样？**
+> 配套关系：[[镜像与磁盘/ISO与IMG镜像区别与格式速查]] 是「概念篇」，回答 ISO/IMG **是什么**；本篇是「操作篇」，只回答一个问题：**ISO 与 IMG / raw / qcow2 的烧录/写盘方法和操作，到底一不一样？**
 >
 > 答案是：**不能一概而论，要分两层看。**
 
@@ -120,7 +120,7 @@ source_project: iso-img-flash-comparison
 
 ### 这篇笔记怎么读
 
-- **前提**：建议先读过 [[iso和img.md]]（或已了解 ISO=安装介质、IMG=成品盘），本文不再重复定义，专注「怎么烧、怎么装、怎么导入」。
+- **前提**：建议先读过 [[镜像与磁盘/ISO与IMG镜像区别与格式速查]]（或已了解 ISO=安装介质、IMG=成品盘），本文不再重复定义，专注「怎么烧、怎么装、怎么导入」。
 - **顺序通读**：第一章定框架 → 第二章补结构 → 第三~五章按需精读 → 第六章对照速查与避坑。
 - **跳读**：只刷软路由固件 → 重点第四、六章；只玩虚拟机 → 重点第五、六章；只纠结工具选择 → 重点第三、六章。
 - 每个结论尽量保留了官方源链接，可随时点回去核对。
@@ -594,7 +594,7 @@ virt-install \
 
 > [!tip] 记忆
 > **ISO 是「碟」，IMG / raw 是「裸盘」，qcow2 是「装进盒子的盘」。**
-> 碟用来装系统，裸盘拿来直接开机，盒子要先拆（`qemu-img convert -f qcow2 -O raw`）。（概念细节见 [[iso和img.md]]）
+> 碟用来装系统，裸盘拿来直接开机，盒子要先拆（`qemu-img convert -f qcow2 -O raw`）。（概念细节见 [[镜像与磁盘/ISO与IMG镜像区别与格式速查]]）
 
 ---
 
@@ -640,7 +640,7 @@ virt-install \
 
 ### 延伸
 
-- **概念篇**：ISO 与 IMG 的定义、本质、对比总表 → [[iso和img.md]]
+- **概念篇**：ISO 与 IMG 的定义、本质、对比总表 → [[镜像与磁盘/ISO与IMG镜像区别与格式速查]]
 - **本目录索引**：[[虚拟机 MOC]]
 - **工具细分**：Ventoy 对 OpenWrt IMG 的插件机制 → [Ventoy 官方文档](https://www.ventoy.net/cn/doc_openwrt.html)
 - **PVE 导入磁盘**：`qm disk import` 与 `import-from` 完整语义 → [Proxmox qm 手册](https://pve.proxmox.com/pve-docs/qm.1.html)

@@ -267,7 +267,7 @@ UEFI 启动查表顺序
 
 即「第 1 代 = Legacy BIOS，第 2 代 = UEFI firmware」是官方用对照表给出的等价关系，而非一句否定式声明。[^c1-GEN12]
 
-另有一条容易误解的说明：第 2 代虚拟机的虚拟固件**独立于宿主机上装的是什么**。[^c1-GEN12] 这解释了为什么在宿主机 BIOS 里折腾 Secure Boot 对客户机固件模式毫无影响。宿主侧开启虚拟化（如 VT-x）属既有笔记 [[虚拟机/虚拟机的概念和使用.md]] 的范围。
+另有一条容易误解的说明：第 2 代虚拟机的虚拟固件**独立于宿主机上装的是什么**。[^c1-GEN12] 这解释了为什么在宿主机 BIOS 里折腾 Secure Boot 对客户机固件模式毫无影响。宿主侧开启虚拟化（如 VT-x）属既有笔记 [[概念与入门/虚拟机的概念和使用]] 的范围。
 
 > [!tip] 大白话：把 Hyper-V 代次想成「买车时选油车还是电车」
 > 不是「买回来再改」，是下单那一刻就定了（官方明文：代次创建后不可更改）。
@@ -1582,10 +1582,10 @@ MBR2GPT: Validation completed successfully
 
 ## 相关笔记
 
-- [[虚拟机/虚拟机的概念和使用.md]]
-- [[虚拟机/VMware Workstation Player 安装 Windows 虚拟机.md]]
-- [[虚拟机/VMware 启动出现 No Media 报错.md]]
-- [[虚拟机/iso和img.md]]
+- [[概念与入门/虚拟机的概念和使用]]
+- [[../VMware 实操/VMware Workstation Player 安装 Windows 虚拟机]]
+- [[../VMware 实操/VMware 启动出现 No Media 报错]]
+- [[../镜像与磁盘/ISO与IMG镜像区别与格式速查]]
 - [[PVE的学习/PVE学习笔记MOC.md]]
 - [[PVE的学习/02-虚拟机管理/PVE创建window.md]]
 - [[PVE的学习/04-设备直通/PVE直通.md]]

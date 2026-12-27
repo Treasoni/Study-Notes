@@ -380,7 +380,7 @@ zcat istoreos-x86-64.img.gz > istoreos-x86-64.img  # 或者保留原文件
 - **输出**：`--format` 可选项只有 `qcow2` / `raw` / `vmdk` 三种（不指定就跟随存储默认）
 
 > [!tip] 延伸阅读
-> 拿到镜像之后"用什么工具写盘 / 烧录、物理机和虚拟机各走什么流程"，见 [[虚拟机/ISO与IMG镜像烧录方法对比.md]]。
+> 拿到镜像之后"用什么工具写盘 / 烧录、物理机和虚拟机各走什么流程"，见 [[ISO与IMG镜像烧录方法对比]]。
 
 ## 6. 常见问题：虚拟机 vs 物理机，用哪个镜像？
 
@@ -425,4 +425,4 @@ zcat istoreos-x86-64.img.gz > istoreos-x86-64.img  # 或者保留原文件
   - 新增安装介质家族 `.bin+.cue` / `.nrg` / `.dmg` / `.wim` / `.esd` / `.gho` / `.vfd`
   - 新增嵌入式专有格式 `.squashfs` / `.trx` / 固件 `.bin` / Android `.img` / ARM 单板 `.img`
   - 新增 §5.13 PVE 导入路径对照表，并按官方 `qm` 手册核实 `qm disk import` 的输入约束与 `--format` 目标格式
-  - 补充「延伸阅读」双链到 [[虚拟机/ISO与IMG镜像烧录方法对比.md]]；frontmatter 补 tags（镜像格式 / qcow2 / vmdk）
+  - 补充「延伸阅读」双链到 [[ISO与IMG镜像烧录方法对比]]；frontmatter 补 tags（镜像格式 / qcow2 / vmdk）

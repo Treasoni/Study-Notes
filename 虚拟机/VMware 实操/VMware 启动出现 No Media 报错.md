@@ -21,7 +21,7 @@ status: seedling
 > ```
 > 虚拟机**没有检测到任何可引导的操作系统或系统安装镜像（ISO 文件）**。
 
-![](assets/VMware%20启动出现%20No%20Media%20报错/file-20260731001315730.png)
+![](../assets/VMware%20启动出现%20No%20Media%20报错/file-20260731001315730.png)
 
 ---
 
@@ -106,5 +106,5 @@ status: seedling
 
 ## 相关笔记
 
-- [[虚拟机/VMware Workstation Player 安装 Windows 虚拟机.md]] - 从零开始创建 VMware 虚拟机的完整教程
-- [[虚拟机/VMware 获取虚拟机所有权失败.md]] - VMware 锁文件（.lck）报错的解决方法
+- [[VMware 实操/VMware Workstation Player 安装 Windows 虚拟机]] - 从零开始创建 VMware 虚拟机的完整教程
+- [[VMware 实操/VMware 获取虚拟机所有权失败]] - VMware 锁文件（.lck）报错的解决方法

@@ -1,0 +1,7 @@
+{
+  "run_id": "import-virtual-machine",
+  "project_slug": "virtual-machine-consolidation",
+  "workflow_id": "legacy-note-import-flow",
+  "created_at": "2026-12-27",
+  "state": "import-virtual-machine.workflow.md"
+}
