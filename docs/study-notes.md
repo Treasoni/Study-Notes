@@ -13,6 +13,27 @@ git config --local core.hooksPath .githooks
 
 从根目录打开客户端。状态默认在 `workspace/workflow-runs`，经验沿用 `.learnings`。无需本机路径配置。若路径异常，检查 WORKSPACE_PATH 和本机 study.local.json。技能与角色从 .ai 生成，修改后依次执行 `npm run ai:preview`、`npm run ai:sync` 和 `npm run ai:check`。本地设置、依赖、缓存及迁移日志不会随新配置提交。
 
+## 多设备同步
+
+换设备前先保存、提交并推送，另一台拉取完成后再打开库。两台设备不要同时续写同一篇笔记或运行同一个工作流。Git 会同步工作流进度，锁文件只在本机生效。
+
+笔记、附件、工作区草稿、经验、主题、快捷键、书签、插件代码和启用列表继续同步。Obsidian Git、Terminal、Notebook Navigator 和 Excalidraw 各自的 `data.json` 留在本机，包括文件里的个人偏好。Excalidraw 画稿照常同步。
+
+### 旧库首次切换
+
+1. 暂停各设备的自动同步并关闭 Obsidian。把各设备的上述四份配置分别备份到库外，保留各自的插件目录名。其他设备首次拉取取消跟踪的提交时，Git 可能删除旧配置，或因本地修改而中止。
+2. 在主电脑的仓库根目录用 zsh 或 Bash 预览。确认只有系统元数据、插件配置与缓存、工作流锁后，再执行第二条命令。若结果为空，跳过清理。
+
+```sh
+git ls-files -ci --exclude-from=.gitignore -- ':(glob)**/.DS_Store' 'Icon?' .obsidian/plugins workspace/workflow-runs/.locks
+
+git ls-files -ci --exclude-from=.gitignore -z -- ':(glob)**/.DS_Store' 'Icon?' .obsidian/plugins workspace/workflow-runs/.locks |
+  git rm --cached --pathspec-from-file=- --pathspec-file-nul
+git diff --cached --stat
+```
+
+3. `--cached` 保留主电脑上的文件。核对暂存区和待推送的提交后，将删除记录与 `.gitignore` 一起提交并同步。其他设备拉取后按需恢复自己的配置，确认自动同步设置再开启插件。若出现冲突，先保留本地改动，避免强制覆盖。
+
 ## 数据与验证
 
 [修复稿目录](../workspace/import-study-notes/修复稿目录.md) 收录工作区可读副本。历史运行目录保存只读用途的兼容副本，供比对与审阅。原运行始终是原有流程的依据。未新增用户批准，未自动恢复任务。旧稿保留原来内容，未做时效更新。

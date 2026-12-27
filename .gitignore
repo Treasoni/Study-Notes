@@ -1,4 +1,10 @@
+# macOS Finder (Icon followed by a carriage return) and Windows Explorer
 .DS_Store
+._*
+Icon[[:cntrl:]]
+Thumbs.db
+Desktop.ini
+desktop.ini
 
 # Security - never commit secrets
 .env
@@ -37,9 +43,19 @@ __pycache__/
 .llm/prompt-cache/*.jsonl
 .llm/prompt-cache/.collect-state.json
 
-# Obsidian local UI state (device-specific; causes conflicts on every pull)
+# Obsidian: keep themes, hotkeys, bookmarks, plugins and shared preferences.
+/.trash/
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
+/.obsidian/cache/
+/.obsidian/plugins/code-styler/reference-files/cache.json
+/.obsidian/plugins/obsidian-git/obsidian_askpass.sh
+
+# These plugins mix personal settings with device state in a single file.
+/.obsidian/plugins/obsidian-git/data.json
+/.obsidian/plugins/terminal/data.json
+/.obsidian/plugins/notebook-navigator/data.json
+/.obsidian/plugins/obsidian-excalidraw-plugin/data.json
 .obsidian/plugins/claudian/data.json
 .obsidian/plugins/manual-sorting/data.json
 .obsidian/plugins/realclaudian/data.json
@@ -77,6 +93,8 @@ __pycache__/
 /CLAUDE.local.md
 /.venv-*/
 /.worktrees/
+/.study-backups/
+/workspace/workflow-runs/.locks/
 /workspace/.migrations/
 /workspace/**/migration.json
 /workspace/**/delivery_plan.json
