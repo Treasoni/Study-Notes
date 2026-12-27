@@ -12,19 +12,19 @@ topic: "Codecov 是什么、有什么用、什么时候用"
 project_slug: "codecov"
 created_at: "2026-12-27"
 last_updated: "2026-12-27"
-current_phase: P1
+current_phase: P2
 current_status: in_progress
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0"
+auto_reviewed_phases: "P0,P1"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "b6257aa6ce8be8099af01baa0836426e7ef2602d2813f1c6a1c8ea85f28566b5"
+reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebcccd353"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +34,7 @@ reviewed_snapshot: "b6257aa6ce8be8099af01baa0836426e7ef2602d2813f1c6a1c8ea85f285
 > 运行标识：codecov
 > 项目标识：codecov
 > 创建时间：2026-12-27
-> 当前阶段：阶段 1
+> 当前阶段：阶段 2
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -62,7 +62,7 @@ reviewed_snapshot: "b6257aa6ce8be8099af01baa0836426e7ef2602d2813f1c6a1c8ea85f285
 - [ ] 学习方向已选定并说明理由
 - [ ] 探测结果已保存：`./01_explore_result.md`
 
-> [P1] 🔲 进行中
+> [P1] ✅ 已完成
 
 ---
 
@@ -74,7 +74,7 @@ reviewed_snapshot: "b6257aa6ce8be8099af01baa0836426e7ef2602d2813f1c6a1c8ea85f285
 - [ ] 素材质量已确认（官方文档数、教程数、深度文章数）
 - [ ] 深度素材已保存：`./02_deep_research.md`
 
-> [P2] ⬜ 未开始
+> [P2] 🔲 进行中
 
 ---
 
@@ -138,6 +138,7 @@ reviewed_snapshot: "b6257aa6ce8be8099af01baa0836426e7ef2602d2813f1c6a1c8ea85f285
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P1 | 已核对三个视角候选来源、覆盖缺口与自动选定的方向，候选去重且证据来自官方文档 | 2026-12-27 19:19 |
 | P0 | 已核对用户三个核心问题、入门定位与可验证验收要求，首次查重已记录 CREATE 新建依据 | 2026-12-27 19:18 |
 
 ## 用户确认记录
