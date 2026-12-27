@@ -12,19 +12,24 @@ topic: "Codecov 是什么、有什么用、什么时候用"
 project_slug: "codecov"
 created_at: "2026-12-27"
 last_updated: "2026-12-27"
-current_phase: P2
-current_status: in_progress
+current_phase: done
+current_status: complete
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0,P1"
+auto_reviewed_phases: "P0,P1,P2,P3,P4,P5,P6"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebcccd353"
+reviewed_snapshot: "938dc5f6d9effb4c00e354abaf90a82c55524dd4f563ea0d58925966f31d926f"
+approved_sample: "59a4146ed258ab3bc62d3568c1ea8765bb3f1e788480569dee08f7622caf8157"
+approved_outline: "2616042a5a02dfadee12a057f4c78b0147e89976c389b32a96e5ec64c63f916d"
+approved_chapters: "{\"01_Codecov 是干嘛的——给覆盖率报告安一个展示台.md\":\"6538c65b705c3759bee6cbc1f8eb07924cb3cbdc40dd057cae57ac1a089de0e8\",\"02_Codecov 有什么用——四个看得见的价值.md\":\"1428de5493eb5fabc39eb02471da61bd81dc3d27075e5e98a789496e58f47ef4\",\"03_怎么把 Codecov 接进项目——最小流程与可照抄的配置（新手可跳过）.md\":\"31230458c545712f15acf10e78051192e836e4751665218cec57f3cef8ad4bbf\",\"04_什么时候用、什么时候不用——场景清单、成本与常见坑.md\":\"f8f66165b99786e2fc73327dddff8fbd6fae8dfc58f1f8410bda1f93813c4734\"}"
+approved_publication: "workspace-only"
+published_draft: "bc67eb5ab8b3499284cb78353b1da7ba4b02e3d5fe817ac8c0b064d673f0c7d8"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +39,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 > 运行标识：codecov
 > 项目标识：codecov
 > 创建时间：2026-12-27
-> 当前阶段：阶段 2
+> 当前阶段：完成
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -74,7 +79,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 - [ ] 素材质量已确认（官方文档数、教程数、深度文章数）
 - [ ] 深度素材已保存：`./02_deep_research.md`
 
-> [P2] 🔲 进行中
+> [P2] ✅ 已完成
 
 ---
 
@@ -86,7 +91,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 - [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已按模式审阅
 - [ ] 大纲已保存：`./03_outline.md`
 
-> [P3] ⬜ 未开始
+> [P3] ✅ 已完成
 
 ---
 
@@ -95,7 +100,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 
 **进度**：见本模式的章节清单，总数来自已确认的大纲。
 
-> [P4] ⬜ 未开始
+> [P4] ✅ 已完成
 
 ---
 
@@ -110,7 +115,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 
 - [ ] 单独保存 `output/learning_review.md` 并请用户核对核心问题与知识缺口
 
-> [P5] ⬜ 未开始
+> [P5] ✅ 已完成
 
 ---
 
@@ -120,7 +125,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 - [ ] frontmatter、标签、Callout、双链已按 Obsidian 规则处理
 - [ ] 工作区草稿已通过 note:check。按 `.ai/guides/obsidian/note-system.md` 确认审阅码并用 `--state` 发布、核对回执，或记录 `workspace-only`
 
-> [P6] ⬜ 未开始
+> [P6] ✅ 已完成
 
 ---
 
@@ -130,7 +135,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 - [ ] 已去重并更新摘要/标签
 - [ ] MOC 只保留索引，不复制正文，核对结果写入 `output/moc-report.md`
 
-> [P7] ⬜ 未开始
+> [P7] ⏭️ 跳过
 
 ---
 
@@ -138,6 +143,11 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P6 | 工作区交付：final_note.md 已加 frontmatter 与标签，补 [!summary] 一句话看懂、[!warning] 价格有时效，沿用 [!tip] 大白话，目录为本页锚点双链；note:check 0 错误 0 警告（仅静态检查，未做真实渲染）；用户未指定 vault 位置，不写入 vault (workspace-only) (workspace-only) | 2026-12-27 19:25 |
+| P5 | auto：已按 reviewed.md 顺序 A 拼接 4 章；主标题+导语+目录；章节标题降为 H2、小节 H3，代码块内 # 注释未受影响；脚注 cN-Sx 无重复定义、无缺失；正文 2835 汉字（全文 3025 汉字），落在 2000–3000 字；output/learning_review.md 含核心问题回顾、验收要求覆盖、知识缺口、理解自测、实战验证、知识关联；正文内容未改写 | 2026-12-27 19:24 |
+| P4 | auto：4 章全部完成并写入 reviewed.md；字数与大纲预算基本一致（ch1 645/ch2 824/ch3 598/ch4 ~715 中文字符）；脚注均为 cN-Sx 前缀且引用与定义一一对应；来源与 02_deep_research.md 一致；代码示例含文件路径注释与预期结果；概念边界、套餐数值、常见坑均覆盖 | 2026-12-27 19:23 |
+| P3 | 已核对大纲覆盖用户三问并符合 2000–3000 字与四章预算；样稿 351 个非空白字符，含类比与 PR 评论数字示例；二次查重无同主题成稿，保持 CREATE | 2026-12-27 19:21 |
+| P2 | 已核对三问均有来源锚点，官方文档为主，冲突与缺口已记录；auto 默认保持大纲模式 | 2026-12-27 19:21 |
 | P1 | 已核对三个视角候选来源、覆盖缺口与自动选定的方向，候选去重且证据来自官方文档 | 2026-12-27 19:19 |
 | P0 | 已核对用户三个核心问题、入门定位与可验证验收要求，首次查重已记录 CREATE 新建依据 | 2026-12-27 19:18 |
 
@@ -153,6 +163,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 
 | 阶段 | 确认内容 | 原因 | 时间 |
 |------|----------|------|------|
+| P7 | 按自动模式跳过 | 用户未指定 MOC 路径，且为工作区交付，无需同步 MOC | 2026-12-27 19:25 |
 | | | | |
 
 ---
@@ -161,6 +172,7 @@ reviewed_snapshot: "ac834a5cdf845cf321a66988673a3d290c38d83e41a855bd95a7dceebccc
 
 | 时间 | 阶段 | 问题描述 | 处理方式 |
 |------|------|---------|---------|
+| 2026-12-27 19:25 | P7 | 跳过阶段：用户未指定 MOC 路径，且为工作区交付，无需同步 MOC | 继续推进到下一未完成阶段 |
 | | | | |
 
 ---
