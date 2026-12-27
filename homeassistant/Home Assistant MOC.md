@@ -1,7 +1,7 @@
 ---
 type: moc
 status: active
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 # Home Assistant MOC
@@ -25,5 +25,7 @@ updated: 2026-12-25
 - [[homeassistant/home-assistant-commercial-home/落地部署计划|落地部署计划]] — 从 HA 部署、最小外壳到 3D 与合规的四阶段路线。
 
 ## Inbox
+
+- [[homeassistant/matter-thread/智能家居中的 Matter 与 Thread 协议|智能家居中的 Matter 与 Thread 协议]] — Matter（说什么）与 Thread（怎么送）的分工、配合，以及为什么用与代价。
 
 （新笔记先放这里，后续按主题归组）
