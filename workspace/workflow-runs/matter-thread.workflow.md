@@ -12,19 +12,22 @@ topic: "智能家居中的 Matter 与 Thread 协议"
 project_slug: "matter-thread"
 created_at: "2026-12-27"
 last_updated: "2026-12-27"
-current_phase: P3
+current_phase: P5
 current_status: in_progress
 mode: outline
 learning_review: true
 review_mode: auto
-auto_reviewed_phases: "P0,P1,P2"
+auto_reviewed_phases: "P0,P1,P2,P3,P4"
 confirmed_phases: ""
 skippable_phases: "P7"
 mode_dependent_skips: "P3,P4"
 allowed_modes: "outline,freeform"
 mode_change_phase: "P2"
 blocked_reason: ""
-reviewed_snapshot: "7ec3e8e088e7a44bd3596304a381054dd4d46670e19928ec433117817f6e5501"
+reviewed_snapshot: "8aedd4bdd45c64bce118c5df61bd85277ecc7347c1b181e090c1072f5ae7bf48"
+approved_sample: "2893dc81a2112b9bf2e2521ed951ff0a3c6a39bf29fcf6ac37e50ac3a9f2d8a9"
+approved_outline: "c9e99d4d6eae3e8e5869a2e7ec7aaa3c9eb4ea6ae9cd61feb7708dfebbf84ca5"
+approved_chapters: "{\"01_先建立心智模型，Matter 管说什么 Thread 管怎么送.md\":\"ca043681607b55e0cbe5bd6ece881f8332284979ff813d154b2a53cee97a58e4\",\"02_Matter 是什么，让不同品牌说同一种语言的应用层标准.md\":\"0c5bc3b65dd47ef9654df708de18b7fb48948a41eef1899d8cd5dfe51958a281\",\"03_Thread 是什么，为低功耗设备准备的 IPv6 Mesh 网络.md\":\"82cbcc84439167b612d84c9d58c5fa2b7b1a92fdaa1a65130451ac57b3ab455d\",\"04_Matter 和 Thread 怎样配合，分层、链路与配网落地.md\":\"3afdb012690e7f724c9a9d7d4b140aebf4c949010385ad899a391046e8efebbd\",\"05_为什么用它们，收益、代价与常见误解.md\":\"a4f1399e80c5e2f9df6fffe234b7ff364a8ccdfe94244dca91745ed165575743\"}"
 ---
 
 # 学习笔记工作流 - 执行检查清单
@@ -34,7 +37,7 @@ reviewed_snapshot: "7ec3e8e088e7a44bd3596304a381054dd4d46670e19928ec433117817f6e
 > 运行标识：matter-thread
 > 项目标识：matter-thread
 > 创建时间：2026-12-27
-> 当前阶段：阶段 3
+> 当前阶段：阶段 5
 > 状态图例：⬜ 未开始 | 🔲 进行中 | ✅ 已完成 | ⏭️ 跳过
 
 ---
@@ -86,7 +89,7 @@ reviewed_snapshot: "7ec3e8e088e7a44bd3596304a381054dd4d46670e19928ec433117817f6e
 - [ ] 大纲、`overlap_outline.md`、300–500 字 `writing_sample.md` 已按模式审阅
 - [ ] 大纲已保存：`./03_outline.md`
 
-> [P3] 🔲 进行中
+> [P3] ✅ 已完成
 
 ---
 
@@ -95,7 +98,7 @@ reviewed_snapshot: "7ec3e8e088e7a44bd3596304a381054dd4d46670e19928ec433117817f6e
 
 **进度**：见本模式的章节清单，总数来自已确认的大纲。
 
-> [P4] ⬜ 未开始
+> [P4] ✅ 已完成
 
 ---
 
@@ -110,7 +113,7 @@ reviewed_snapshot: "7ec3e8e088e7a44bd3596304a381054dd4d46670e19928ec433117817f6e
 
 - [ ] 单独保存 `output/learning_review.md` 并请用户核对核心问题与知识缺口
 
-> [P5] ⬜ 未开始
+> [P5] 🔲 进行中
 
 ---
 
@@ -138,6 +141,8 @@ reviewed_snapshot: "7ec3e8e088e7a44bd3596304a381054dd4d46670e19928ec433117817f6e
 
 | 阶段 | 复核依据 | 时间 |
 |------|----------|------|
+| P4 | 逐章核对通过并记录 reviewed.md：01 662 字，一句话看懂+跨国会议类比+13 项名词扫盲表+Matter/Thread 分工表；02 848 字，应用层定义、菜谱炉灶类比、协议栈分层表、四份规范文档、版本与安全；03 793 字，802.15.4/IPv6/Mesh 协议栈与五类角色表、32 路由器/511 设备、门磁链路；04 987 字，开灯链路图、角色职责表、Fabric/Multi-Admin、Commissioning 四步；05 999 字，理由—痛点表、四方案对比表、三类误解与代价、自判清单。各章脚注命名空间为 cN-Sx、引用与来源一致，总字数约 4289，符合大纲与样稿深度 | 2026-12-27 14:01 |
+| P3 | 已核对 5 章覆盖 P0 六项核心问题与验收要求，篇幅合计约 3900 字符合 3000–4500；第二次查重 overlap_outline.md 全为通用词误命中，维持 CREATE；writing_sample.md 约 421 非空白字符，结论先行含跨国会议类比、一盏智能灯例子且术语首次解释；已标注 Thread 1.4 未核实与博客口径差异，写作须避免无来源的蓝牙 Mesh 细节 | 2026-12-27 13:55 |
 | P2 | 已核对 9 条来源（官方 7 + 博客 2）与 6 个核心问题的逐条锚点；记录 CSA FAQ 缺页、Thread 1.4 未抓取正文、博客口径差异等缺口；按 auto 默认保持大纲模式 | 2026-12-27 13:54 |
 | P1 | 已核对三个探测视角共 15 条候选、URL 可达性与去重；自动模式选定视角 A+B 为主线并并入 C 对比证据，覆盖 P0 核心问题，已记录 CSA FAQ 缺页与 P2 补查项 | 2026-12-27 13:52 |
 | P0 | 已核对核心问题、已有基础、重点深度、排除内容、期望篇幅与验收要求；首次查重 overlap_intent.md 仅命中 ai-smart-home-system 标签级提及，按默认 CREATE + LINK 新建独立概念入门篇并链接旧篇 | 2026-12-27 13:52 |
