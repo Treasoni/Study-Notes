@@ -1,0 +1,24 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu\346\234\215\345\212\241\345\231\250\351\205\215\347\275\256\344\273\243\347\220\206\344\270\216Docker\345\207\272\347\275\221/05_Docker\350\265\260\344\273\243\347\220\206.md" b/-
+index 63786af3..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu\346\234\215\345\212\241\345\231\250\351\205\215\347\275\256\344\273\243\347\220\206\344\270\216Docker\345\207\272\347\275\221/05_Docker\350\265\260\344\273\243\347\220\206.md"
++++ b/-
+@@ -13,7 +13,7 @@ status: 已完成
+ source_project: ubuntu-server-proxy-docker
+ ---
+ 
+-> [[04_系统级代理接管|← 上一章]] · [[README|🏠 首页]] · [[06_验证清单与常见坑|下一章 →]]
++> [[linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/06_验证清单与常见坑|下一章 →]]
+ 
+ # 第 5 章：Docker 走代理
+ 
+@@ -208,6 +208,6 @@ docker run --rm --env HTTP_PROXY=http://192.168.1.100:7890 \
+ [^c5-1]: Docker Docs — Configure the Docker daemon to use a proxy. <https://docs.docker.com/engine/daemon/proxy/>
+ [^c5-2]: Docker Docs — Configure proxy using the CLI. <https://docs.docker.com/engine/cli/proxy/>
+ [^c5-3]: Docker Forums 社区讨论：容器内访问宿主机代理需用 docker0 网关 / host-gateway（结合既有笔记交叉验证）。
+-[^c5-4]: 既有笔记 [[docker/docker进行代理]] — 宿主机已有 Clash 时，容器 HTTP_PROXY 要用宿主机 IP 而非 127.0.0.1。
++[^c5-4]: 既有笔记 [[docker/docker进行代理|docker进行代理]] — 宿主机已有 Clash 时，容器 HTTP_PROXY 要用宿主机 IP 而非 127.0.0.1。
+ 
+-> [[04_系统级代理接管|← 上一章]] · [[README|🏠 首页]] · [[06_验证清单与常见坑|下一章 →]]
++> [[linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/06_验证清单与常见坑|下一章 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 22e4d1263a7f46142ab21200c5d4dd5dd3f06bb8e08472593b5e77d7496d93bb
+另行确认覆盖原文后追加 --replace b3a7f01522d3313195e774b450f2e3f2da1bacbd9b96e27d0968c7ced02c934b

@@ -1,0 +1,25 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md
+
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:27 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:48 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:68 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:117 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:167 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:219 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:345 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:357 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:432 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:481 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:516 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:643 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:681 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:681 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md:681 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，18 项警告
+未完成真实渲染验证（仅静态检查）

@@ -1,0 +1,22 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md
+
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:18 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:19 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:23 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:27 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:28 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:29 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:30 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:31 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:35 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:39 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:43 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:44 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:45 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:49 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 常用命令速查索引.md:50 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，15 项警告
+未完成真实渲染验证（仅静态检查）

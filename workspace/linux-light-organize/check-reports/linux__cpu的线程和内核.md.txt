@@ -1,0 +1,10 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/cpu的线程和内核.md
+
+- warning workspace/linux-light-organize/updated/linux/cpu的线程和内核.md:175 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/cpu的线程和内核.md:176 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/cpu的线程和内核.md:176 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，3 项警告
+未完成真实渲染验证（仅静态检查）

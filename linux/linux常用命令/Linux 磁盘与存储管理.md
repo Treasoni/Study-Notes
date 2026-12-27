@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 用户管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 软件包管理|下一篇 →]]
+
 > [!note]
 > 磁盘空间告警是运维工作中最常见的"深夜电话"触发源之一。本章将系统性地讲解 Linux 磁盘与存储管理相关的核心命令：如何查看磁盘空间（df）、统计目录大小（du）、识别块设备（lsblk）、创建分区（fdisk）、格式化文件系统（mkfs）以及挂载和卸载（mount/umount）。学完本章，你不仅能独立完成磁盘管理的日常操作，还能按流程高效排查磁盘空间告警。
 
@@ -805,3 +807,5 @@ df -h / && echo "---" && sudo du -sh /* 2>/dev/null | sort -rh | head -5
 ## 下一步
 
 掌握了磁盘管理的核心操作后，第八章将转向 **软件包管理**，学习如何在 Debian/Ubuntu、Red Hat 系、Arch Linux 等不同发行版中进行软件安装、更新和卸载，以及如何处理常见的依赖问题和换源配置。
+
+> [[linux/linux常用命令/Linux 用户管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 软件包管理|下一篇 →]]

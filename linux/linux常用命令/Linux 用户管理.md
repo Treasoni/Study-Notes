@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 权限管理基础|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 磁盘与存储管理|下一篇 →]]
+
 > [!note]
 > Linux 是多用户操作系统，用户管理是系统安全的基石。从创建用户到配置 sudo 提权，从密码策略到用户组权限隔离，本章覆盖日常运维中所有用户管理操作，帮你理解 Linux 的用户体系并安全地管理系统账户。
 
@@ -633,4 +635,6 @@ sudo find / -user 1000 -exec chown -h 2001 {} \; 2>/dev/null
 > | 查看组信息 | `groups bob` |
 
 > [!tip]
-> **学习路径建议：** 结合 [[linux常用命令/Linux 权限管理基础]] 一起学习，用户管理解决"谁可以访问"，权限管理解决"可以做什么"，两者共同构成 Linux 访问控制体系。
+> **学习路径建议：** 结合 [[linux/linux常用命令/Linux 权限管理基础|Linux 权限管理基础]] 一起学习，用户管理解决"谁可以访问"，权限管理解决"可以做什么"，两者共同构成 Linux 访问控制体系。
+
+> [[linux/linux常用命令/Linux 权限管理基础|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 磁盘与存储管理|下一篇 →]]

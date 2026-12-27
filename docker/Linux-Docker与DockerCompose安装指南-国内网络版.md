@@ -2,7 +2,7 @@
 title: Docker 与 Docker Compose 安装（国内环境）
 tags: [docker, linux, 安装指南, 国内网络, docker-compose, 镜像加速]
 created: 2026-08-03
-updated: 2026-09-04
+updated: 2026-12-27
 status: 已完成
 source_project: docker-compose-linux-install
 ---
@@ -10,28 +10,34 @@ source_project: docker-compose-linux-install
 # Docker 与 Docker Compose 安装（国内环境）
 
 > [!info] 概述
-> 一份面向**国内网络环境**的 Docker 与 Docker Compose 安装实战教程，覆盖 Ubuntu/Debian（apt）与 CentOS/RHEL（dnf/yum）双轨。从环境检查、阿里云软件源安装、Compose 插件配置，到 2026 镜像加速与常见坑排查，一站到位。
+> 本文解决**国内网络环境下在 Linux 服务器上安装 Docker 与 Docker Compose** 的问题：全程走阿里云软件源，不依赖 GitHub，覆盖 Ubuntu / Debian（apt）与 CentOS / RHEL / Rocky / Alma（dnf/yum）两条轨道。
+> 第 1–7 章按顺序完成环境检查、安装引擎、安装 Compose、配置镜像加速、安装验证和常见坑排查；第 8 章是可复制的速查附录。镜像加速器状态与示例版本号按 2026-09 校准。
 
 ## 目录
 
-1. 第一章：安装前准备——环境检查与方案选型
-2. 第二章：安装 Docker Engine——apt（Ubuntu/Debian）
-3. 第三章：安装 Docker Engine——dnf/yum（CentOS/RHEL）
-4. 第四章：安装 Docker Compose（v2 plugin 与 standalone）
-5. 第五章：配置国内镜像加速（registry-mirrors）
-6. 第六章：安装验证与基础检查
-7. 第七章：常见坑与排查（避坑手册）
-8. 第八章：速查附录
+1. [[#第一章 安装前准备——环境检查与方案选型|第一章 安装前准备——环境检查与方案选型]]
+2. [[#第二章 安装 Docker Engine——apt（Ubuntu/Debian）|第二章 安装 Docker Engine——apt（Ubuntu/Debian）]]
+3. [[#第三章 安装 Docker Engine——dnf/yum（CentOS/RHEL）|第三章 安装 Docker Engine——dnf/yum（CentOS/RHEL）]]
+4. [[#第四章 安装 Docker Compose（v2 plugin 与 standalone）|第四章 安装 Docker Compose（v2 plugin 与 standalone）]]
+5. [[#第五章 配置国内镜像加速（registry-mirrors）|第五章 配置国内镜像加速（registry-mirrors）]]
+6. [[#第六章 安装验证与基础检查|第六章 安装验证与基础检查]]
+7. [[#第七章 常见坑与排查（避坑手册）|第七章 常见坑与排查（避坑手册）]]
+8. [[#第八章 速查附录|第八章 速查附录]]
+
+> [!tip] 按你的发行版选路线
+> - **Ubuntu / Debian（apt 系）**：第一章 → 第二章 → 第四章 → 第五章 → 第六章
+> - **CentOS / RHEL / Rocky / Alma（dnf/yum 系）**：第一章 → 第三章 → 第四章 → 第五章 → 第六章
+> - 遇到报错查**第七章**；只想照着命令做、看**第八章**。
 
 ---
 
 ## 第一章 安装前准备——环境检查与方案选型
 
-> 安装 Docker 最怕的不是命令记不住，而是装到一半才发现内核版本不对、架构不匹配，或者服务器上还残留着旧版本互相打架。本章先用 5 分钟做一次"系统体检"，再统一认识我们要装的是一套怎样的"全家桶"，并确定自己该走哪条安装轨道。
+> 装 Docker 最容易在开工前就踩坑：发行版没选对、架构不是 64 位，或者机器上还留着旧版本互相冲突。本章花 5 分钟做一次"系统体检"，确认你该走 apt 还是 dnf 轨道，并认识后面要装的"全家桶"。
 
 ### 一、先判断走哪条轨道：apt 系还是 dnf 系
 
-服务器上的发行版分成两大家族：Ubuntu/Debian 用 `apt`，CentOS/RHEL/Rocky/Alma 用 `dnf`（CentOS 7 用 `yum`）。两条轨道的包管理命令不同，但装出来的 Docker 是一模一样的。先识别你的发行版：
+Linux 服务器的发行版主要分两大家族：Ubuntu / Debian 用 `apt`，CentOS / RHEL / Rocky / Alma 用 `dnf`（CentOS 7 用 `yum`）。两条轨道的包管理命令不同，但装出来的 Docker 完全一样。先确认你的发行版：
 
 ```bash
 cat /etc/os-release
@@ -53,11 +59,11 @@ cat /etc/os-release
 | 典型内核 | 5.x（Ubuntu 20.04+） | 3.10 到 5.x 不等 |
 
 > [!tip] 不用纠结选哪条
-> 两条轨道装出来的 Docker 完全一致，区别只在包管理命令和仓库地址。你只需要选**你自己的发行版**对应的那一条，照做即可。
+> 两条轨道装出来的 Docker 完全一致，区别只在包管理命令和仓库地址。选**你自己发行版**对应的那一条照做即可。
 
 ### 二、系统体检：内核、架构与权限
 
-Docker 要求 64 位系统。无论哪条轨道，先跑一遍这三条：
+Docker 要求 64 位系统。无论哪条轨道，先跑下面三条命令：
 
 ```bash
 uname -r                        # 内核版本，如 5.15.0-91-generic
@@ -66,7 +72,7 @@ uname -m                        # 通用查架构，应输出 x86_64（或 aarch
 ```
 
 - **架构必须是 64 位**：x86 服务器 `uname -m` 输出 `x86_64`（Ubuntu 里 `dpkg` 对应 `amd64`），ARM 服务器输出 `aarch64`（对应 `arm64`）。若输出 `i686` / `i386`，说明是 32 位系统，无法安装现代 Docker。
-- **内核版本**：官方文档给出的最低要求是 3.10，但那已是老黄历。2026 年主流发行版内核普遍 5.x，只要你的系统还能正常 `apt update` / `dnf update`，内核基本不是瓶颈 [Docker Engine install (Ubuntu)](https://docs.docker.com/engine/install/ubuntu/)。
+- **内核版本**：官方文档给出的最低内核要求是 3.10，但 2026 年主流发行版内核普遍是 5.x。只要系统还能正常 `apt update` / `dnf update`，内核基本不会是瓶颈 [Docker Engine install (Ubuntu)](https://docs.docker.com/engine/install/ubuntu/)。
 
 > [!warning] 内核太老的两个典型表现
 > 装好 Docker 后启动报错 `unsupported ... 3.x`，或出现网络告警 `bridge-nf-call-iptables is disabled`。遇到这些再回来翻第七章的排查。
@@ -79,11 +85,11 @@ sudo -v           # 有 sudo 权限时，输入密码后静默通过
 ```
 
 > [!tip] 有 sudo 就够了
-> 服务器上不建议一直用 root 干活，但安装阶段有 sudo 权限即可。后续章节所有命令都带 `sudo`，如果你的用户没有 sudo，安装会在第一步就失败。
+> 日常不建议一直用 root，但安装阶段有 sudo 权限即可。后续章节的命令都带 `sudo`；如果你的用户没有 sudo 权限，安装会在第一步就失败。
 
 ### 三、清理旧版本，避免冲突
 
-如果服务器之前装过 Docker——比如发行版自带的 `docker.io`、老版 `docker-engine`，或手动装过的 `docker-ce`——不清理直接装新版，轻则 `docker` 命令被旧版覆盖，重则 `dockerd` 启动时报错。先检查是否存在旧包：
+如果服务器之前装过 Docker——比如发行版自带的 `docker.io`、老版 `docker-engine`，或手工装过的 `docker-ce`——直接覆盖安装可能让 `docker` 命令被旧版占用，或者 `dockerd` 启动时报错。先检查有没有旧包：
 
 ```bash
 # Debian/Ubuntu
@@ -93,7 +99,7 @@ dpkg -l | grep -E 'docker|containerd' || echo "无残留"
 rpm -qa | grep -E 'docker|containerd' || echo "无残留"
 ```
 
-有输出就卸载（这些包与 docker-ce 的路径冲突）：
+有输出就卸载（这些旧包与 docker-ce 的文件路径冲突）：
 
 ```bash
 # Debian/Ubuntu
@@ -109,10 +115,10 @@ sudo yum remove docker docker-client docker-client-latest docker-common \
 
 ### 四、统一安装路径：一次装齐全家桶
 
-无论 apt 还是 dnf，安装命令里的包清单是**完全一致**的"全家桶"：
+无论 apt 还是 dnf，安装命令里的包清单都一样，我们称之为"全家桶"：
 
 ```bash
-# 概念演示，具体安装命令见第二 / 三章
+# 仅作示意：apt 完整命令见第二章，dnf/yum 完整命令见第三章
 sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
@@ -126,47 +132,46 @@ sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin dock
 | `docker-buildx-plugin` | 多架构镜像构建插件 | 多功能炒锅 |
 | `docker-compose-plugin` | Compose v2 插件（`docker compose` 空格命令） | 摆好整桌菜的传菜员 |
 
-> 🎯 比喻
-> 装 Docker 别像"单点外卖"只装一个 `docker-ce`。全家桶一次装齐，等于拿到一整套完整厨房；缺了 compose 插件，第四章要用的 `docker compose` 命令就会报 `docker: 'compose' is not a docker command`（详见第七章坑 ④）。
-> 注：新版 `docker-ce-cli` 默认 Recommends compose/buildx 插件，普通 `apt`/`dnf` 安装会自动带上；但脚本若加 `--no-install-recommends` 仍会漏掉，所以显式写全 5 件套最稳。
+> [!tip] 大白话：为什么一次装齐 5 个包
+> 只装 `docker-ce` 就像"单点外卖"——引擎有了，但缺了 compose 插件，第四章要用的 `docker compose` 命令就会报 `docker: 'compose' is not a docker command`（详见第七章坑 ④）。一次装齐全家桶，等于备齐一整套厨房。
+> 新版 `docker-ce-cli` 默认通过 Recommends 带上 compose/buildx 插件，普通 `apt` / `dnf` 安装会自动装；但脚本里加了 `--no-install-recommends` 就会漏掉，所以显式写全 5 个包最稳。
 
-为什么坚持"全家桶"：5 个包来自**同一个软件源**（阿里云 docker-ce 镜像源），由包管理器统一管理版本、统一升级，完全绕开 GitHub 手动下载 [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)。这是后续第二、三章安装命令的固定套路，也是本笔记推荐的唯一安装路径。
+推荐全家桶的原因很简单：5 个包都来自**同一个软件源**（阿里云 docker-ce 镜像源），版本和升级由包管理器统一管理，不必从 GitHub 手动下载 [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)。后面第二、三章的安装命令都沿用这一套。
 
 ### 本章小结
 
-- 先 `cat /etc/os-release` 认亲：Ubuntu/Debian 走 apt，CentOS/RHEL/Rocky/Alma 走 dnf/yum，双轨命令不同但装出来的 Docker 一致。
-- 体检三步走：`uname -r` 看内核、`uname -m` / `dpkg --print-architecture` 确认 64 位、`sudo -v` 确认权限。
-- 安装前清掉旧包（`docker.io`、`docker-engine`、旧版 `docker-ce`），卸载不会丢 `/var/lib/docker` 里的数据。
-- 记住全家桶 5 件套：`docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`，apt 和 dnf 通用。
-- 全家桶统一走阿里云软件源，一次装齐引擎 + 客户端 + 运行时 + buildx + compose，后续逐章展开。
+- 用 `cat /etc/os-release` 确认发行版：Ubuntu / Debian 走 apt（第二章），CentOS / RHEL / Rocky / Alma 走 dnf/yum（第三章）。
+- 体检三件事：`uname -r` 看内核，`uname -m`（Debian/Ubuntu 也可用 `dpkg --print-architecture`）确认 64 位，`sudo -v` 确认安装权限。
+- 装之前清掉旧包（`docker.io`、`docker-engine`、旧版 `docker-ce`）；`remove` 不会删除 `/var/lib/docker` 里的数据。
+- 全家桶 5 件套：`docker-ce`、`docker-ce-cli`、`containerd.io`、`docker-buildx-plugin`、`docker-compose-plugin`，apt 和 dnf 通用，统一从阿里云软件源安装。
 
-下一章按轨道分头行动：Ubuntu/Debian 的读者翻到**第二章**用 apt 装引擎，CentOS/RHEL 的读者直接跳**第三章**。
+接下来按发行版分头行动：Ubuntu / Debian 看**第二章**，CentOS / RHEL 看**第三章**。
 
 ---
 
 ## 第二章 安装 Docker Engine——apt（Ubuntu/Debian）
 
-> 第一章完成了系统体检，认定自己是 apt 轨道。本章把 Ubuntu/Debian 用户的主轨道一次走完：通过阿里云软件源，用 apt 把 Docker Engine 全家桶装到服务器上。装完后 `docker` 命令即可使用；镜像加速与 hello-world 完整验证分别留到第五、六章。
+> 本章适合 Ubuntu / Debian 用户：通过阿里云软件源，用 apt 安装第一章介绍的 Docker Engine 全家桶。装完后 `docker` 命令即可使用，镜像加速和 hello-world 验证分别放在第五、六章。
 
-### 一、安装前置依赖：ca-certificates / curl（gnupg 已用不上）
+### 一、安装前置依赖：ca-certificates 与 curl（不再需要 gnupg）
 
-apt 要读取一个 HTTPS 软件源，需要两件工具：`curl` 负责下载 GPG 密钥，`ca-certificates` 提供 HTTPS 证书链——否则 apt 访问阿里云时可能报证书错误。（旧教程里的 `gnupg` 在官方当前流程中已用不上，见下节说明。）先装齐：
+apt 通过 HTTPS 软件源拉取包，需要两个工具：`curl` 用来下载 GPG 密钥，`ca-certificates` 提供 HTTPS 证书链；缺少后者时，apt 访问阿里云可能报证书错误。旧教程里的 `gnupg` 在当前官方流程中已经用不上，原因见下一节。先把两件工具装齐：
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl
 ```
 
-- `ca-certificates`：系统信任的根证书集合。最小化安装的服务器很可能没有它，装上才不至于后续全部 404/证书报错。
-- `curl`：下一步下载 GPG 密钥要用。官方当前流程把 ASCII 公钥直接存成 `.asc` 文件，不再需要 `gnupg` 做 dearmor 转换（旧教程多装一个 `gnupg`，属历史包袱）。
+- `ca-certificates`：系统信任的根证书集合。精简安装的服务器可能没带它，缺了之后 apt 访问 HTTPS 源会报证书错误。
+- `curl`：下一步下载 GPG 密钥要用。当前官方流程把 ASCII 公钥直接存成 `.asc` 文件，不再需要 `gnupg` 做 dearmor 转换（旧教程多装的 `gnupg` 属于历史包袱）。
 - `-y`：跳过"是否继续"确认，脚本化安装必备。
 
 > [!tip] 提示
-> 如果输出提示某些包"已经是最新版本"，属正常现象。这一步只是保证"用的时候都有"，不是每次都有更新。
+> 输出提示某些包"已经是最新版本"属正常现象：这一步只保证用的时候都有，不一定会升级。
 
 ### 二、添加 Docker GPG 密钥：apt 只信任签名过的包
 
-软件源里的每个包都带签名。apt 需要一把 GPG 公钥来验证签名，否则会拒绝安装。把公钥下载到专用目录 `/etc/apt/keyrings/`，**直接存成 ASCII 文本格式的 `docker.asc`**（官方当前推荐做法，不再转二进制 `.gpg`）：
+软件源里的每个包都带签名，apt 要用 GPG 公钥验证签名，否则会拒绝安装。把公钥放到专用目录 `/etc/apt/keyrings/`，**直接存成 ASCII 文本格式的 `docker.asc`**（官方当前做法，不再转成二进制 `.gpg`）：
 
 ```bash
 sudo install -m 0755 -d /etc/apt/keyrings
@@ -177,17 +182,16 @@ sudo chmod a+r /etc/apt/keyrings/docker.asc
 逐步解释：
 
 - `install -m 0755 -d /etc/apt/keyrings`：创建密钥目录，权限 0755（root 可写、所有人可读）。`/etc/apt/keyrings` 是各发行版约定俗成的密钥存放位置。
-- `sudo curl -fsSL .../gpg -o .../docker.asc`：`-fsSL` 表示静默、跟随重定向下载；把 ASCII 文本公钥原样保存为 `/etc/apt/keyrings/docker.asc`，不再用 `gpg --dearmor` 转二进制。下载源直接用阿里云而非官方 `download.docker.com`，保证国内直连速度 [阿里云 docker-ce 镜像帮助页](https://developer.aliyun.com/mirror/docker-ce)。
+- `sudo curl -fsSL .../gpg -o .../docker.asc`：`-fsSL` 表示静默、跟随重定向下载；把 ASCII 文本公钥原样保存为 `/etc/apt/keyrings/docker.asc`，不再用 `gpg --dearmor` 转二进制。下载源用阿里云代替官方 `download.docker.com`，国内直连更快 [阿里云 docker-ce 镜像帮助页](https://developer.aliyun.com/mirror/docker-ce)。
 - `chmod a+r`：apt 内部会以非 root 的 `_apt` 用户读取密钥，密钥必须对所有用户可读，否则 `apt update` 会报密钥权限相关错误。
 
-> [!warning] 密钥本身不是"信任的来源"
-> 这把 GPG 公钥是 Docker 官方公钥，从阿里云下载和从官网下载内容一致，区别只在下载速度。若你偏好完全官方渠道，把 URL 换成 `https://download.docker.com/linux/ubuntu/gpg` 即可 [Docker Engine install (Ubuntu)](https://docs.docker.com/engine/install/ubuntu/)。
->
-> 兼容说明：老教程里 `gpg --dearmor` 生成 `/etc/apt/keyrings/docker.gpg`、`Signed-By` 指向 `.gpg` 的旧写法仍然有效；官方文档已统一改为 `.asc`。两种文件任选其一，别在配置里写 `.asc` 却把文件存成 `.gpg`（反之亦然）。
+> [!warning] 关于这把密钥的两个常见疑问
+> - **从阿里云下载可靠吗？** 这把公钥就是 Docker 官方公钥，从阿里云下载和从官网下载内容一致，区别只在下载速度。若偏好完全官方渠道，把 URL 换成 `https://download.docker.com/linux/ubuntu/gpg` 即可 [Docker Engine install (Ubuntu)](https://docs.docker.com/engine/install/ubuntu/)。
+> - **旧教程的 `.gpg` 写法还能用吗？** 能用。`gpg --dearmor` 生成 `/etc/apt/keyrings/docker.gpg`、`Signed-By` 指向 `.gpg` 的写法仍然有效；官方文档已统一改为 `.asc`。两种文件任选其一，但配置里的后缀要与实际文件一致，别写 `.asc` 却存成 `.gpg`（反之亦然）。
 
 ### 三、写入 apt 源：deb822 格式 `docker.sources`（推荐）
 
-apt 软件源文件放在 `/etc/apt/sources.list.d/` 目录下。新版 apt（Ubuntu 20.04 / Debian 11 起均支持）推荐使用 deb822 多行格式，文件后缀为 `.sources`：
+apt 的软件源文件放在 `/etc/apt/sources.list.d/` 目录下。较新的 apt（Ubuntu 20.04 / Debian 11 起支持）推荐使用 deb822 多行格式，文件后缀为 `.sources`：
 
 ```bash
 sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
@@ -200,7 +204,7 @@ Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 ```
 
-这段 heredoc 里两个 `$(...)` 会在粘贴执行时被 shell 自动替换成你机器的真实值：
+这段 heredoc 里两个 `$(...)` 会在粘贴执行时被 shell 自动替换成本机的真实值：
 
 - `Suites`：系统代号。Ubuntu 24.04 → `noble`、22.04 → `jammy`；Debian 12 → `bookworm`。写法 `${UBUNTU_CODENAME:-$VERSION_CODENAME}` 的意思是"优先取 `UBUNTU_CODENAME`，取不到就回退到 `VERSION_CODENAME`"，一句话同时兼容 Ubuntu 和 Debian。
 - `Architectures`：第一章体检得到的架构（`amd64` / `arm64`），防止 apt 去抓无关架构的包。
@@ -235,7 +239,7 @@ echo \
 
 ### 五、apt update 并安装全家桶
 
-源写入后必须刷新包索引，apt 才能看到新仓库里的 docker-ce：
+配置好软件源后，先刷新包索引，apt 才能找到新仓库里的 docker-ce：
 
 ```bash
 sudo apt-get update
@@ -243,10 +247,10 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plug
 ```
 
 - `apt-get update`：从刚配置的 docker 源拉取包列表。若输出里出现 `.../docker-ce/...` 相关行，说明源已生效。
-- 安装的 5 个包就是第一章的"全家桶"：引擎、CLI、运行时、buildx、compose 插件一次装齐，全部来自阿里云软件源，由包管理器统一管理版本与升级，完全绕开 GitHub [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)。
+- 安装的 5 个包就是第一章的"全家桶"：引擎、CLI、运行时、buildx、compose 插件一次装齐，全部来自阿里云软件源，版本与升级交给包管理器 [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)。
 
 > [!warning] 全家桶建议写全
-> 默认 `apt` 安装 `docker-ce` 时，通常会通过 `docker-ce-cli` 的 Recommends 自动带上 compose/buildx 插件；但若脚本使用 `--no-install-recommends`，仍会漏掉，之后 `docker compose` 报 `docker: 'compose' is not a docker command`（第七章坑 ④）。显式写全 5 件套最稳。
+> 默认 `apt` 安装 `docker-ce` 时，通常会通过 `docker-ce-cli` 的 Recommends 自动带上 compose/buildx 插件；但如果脚本用了 `--no-install-recommends`，插件会被漏掉，之后 `docker compose` 报 `docker: 'compose' is not a docker command`（第七章坑 ④）。显式写全 5 个包最稳。
 
 装完可以先快速确认守护进程已在运行：
 
@@ -254,11 +258,11 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plug
 sudo systemctl status docker --no-pager | head -n 5
 ```
 
-Debian 系的安装包在安装脚本里会自动把 `docker` 服务启用并启动；`hello-world` 的完整验证放在第六章，这里不展开。
+Debian 系的安装脚本会自动启用并启动 `docker` 服务。`hello-world` 的完整验证见第六章，这里先不展开。
 
 ### 六、阿里云 ECS 专属：走 VPC 内网源更快
 
-如果你的服务器是阿里云 ECS 且位于 VPC 内网，可以把仓库地址换成内网域名 `mirrors.cloud.aliyuncs.com`。它走阿里云内网流量，不占用公网带宽，速度更快 [阿里云 ECS 安装文档](https://www.alibabacloud.com/help/zh/ecs/user-guide/install-and-use-docker)。注意：**该域名只在阿里云 ECS 内网可达**，本地或其他厂商的机器无法使用。
+如果服务器是阿里云 ECS，可以把仓库地址换成内网域名 `mirrors.cloud.aliyuncs.com`。它走阿里云内网流量、不占公网带宽，速度更快 [阿里云 ECS 安装文档](https://www.alibabacloud.com/help/zh/ecs/user-guide/install-and-use-docker)。注意：**该域名只在阿里云 ECS 内网可达**，本地或其他厂商的机器用不了。
 
 换源只需把已写入文件里的 URL 前缀替换掉（以 deb822 为例）：
 
@@ -317,24 +321,24 @@ sudo apt-get install -y docker-ce=5:29.8.0-1~ubuntu.24.04~noble \
 
 ### 本章小结
 
-- apt 轨道三步走：装前置依赖（`ca-certificates curl`，旧教程的 `gnupg` 已用不上）→ 导入 GPG 密钥到 `/etc/apt/keyrings/` → 写入软件源并 `apt-get update`。
-- 软件源推荐 deb822 格式 `docker.sources`；老教程的 `docker.list` 一行式写法同样可用，两者选一，不要重复写。
-- 安装命令就是第一章的全家桶：`docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`，一次装齐并自动升级。
-- 阿里云 ECS 用户可把仓库换成内网源 `mirrors.cloud.aliyuncs.com`，更快且免公网；非 ECS 机器不要用。
-- 要锁版本就 `apt-cache madison docker-ce` 查可用版本，再 `install docker-ce=<完整版本号>`，`docker-ce-cli` 需同步指定。
-- Debian 与 Ubuntu 只在 URL 路径和 Suites 代号两处不同，命令里的变量回退写法让同一段命令两边通用。
+- apt 轨道三步：装前置依赖（`ca-certificates curl`）→ 导入 GPG 公钥到 `/etc/apt/keyrings/docker.asc` → 写入软件源并 `apt-get update`。
+- 软件源优先用 deb822 格式 `docker.sources`；老式的 `docker.list` 一行式同样可用。两者选一，不要同时写。
+- 安装命令就是第一章的全家桶：`docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`。
+- 阿里云 ECS 可以把仓库换成内网源 `mirrors.cloud.aliyuncs.com`（更快、不占公网带宽），非 ECS 机器不要用。
+- 锁版本：先用 `apt-cache madison docker-ce` 查版本，再装 `docker-ce=<完整版本号>`，`docker-ce-cli` 要指定同一版本。
+- Debian 与 Ubuntu 只在 URL 路径（`ubuntu` → `debian`）和套件代号变量两处不同，前面命令里的变量回退写法两边通用。
 
-Ubuntu/Debian 的引擎装好了，下一步翻**第四章**补上 Compose；CentOS/RHEL 的读者不用看本章，直接翻**第三章**走 dnf/yum 轨道。
+apt 轨道的引擎装好了，接着到**第四章**补上 Compose；dnf/yum 轨道的读者请转**第三章**。
 
 ---
 
 ## 第三章 安装 Docker Engine——dnf/yum（CentOS/RHEL）
 
-> 第一章认定了自己是 CentOS/RHEL 轨道，本章把这条主线一次走完：通过阿里云软件源，用 dnf/yum 把 Docker Engine 全家桶装到服务器上。和第二章的 apt 轨道相比，命令不同但最终装出来的 Docker 完全一致——本章默认你已经读过第一章、做完了系统体检，并且用第一章第三节的命令清理过旧包。
+> 本章适合 CentOS / RHEL / Rocky / Alma 用户：通过阿里云软件源，用 dnf/yum 安装 Docker Engine 全家桶。默认你已经读过第一章，做过系统体检，并用第一章第三节的命令清理过旧包。和第二章的 apt 轨道相比命令不同，但装出来的 Docker 完全一致。
 
 ### 一、先分清 yum 还是 dnf：安装前置插件
 
-CentOS/RHEL 家族的包管理命令不是铁板一块：**CentOS 7 和 Stream 8 是真 yum**，RHEL 8 之后的系统（RHEL 8/9/10、Rocky、Alma、CentOS Stream 9）用的是 dnf。两者要装的前置插件也不同：
+这个家族里 yum 和 dnf 并存：**CentOS 7 和 Stream 8 用 yum**，RHEL 8 及之后的系统（RHEL 8/9/10、Rocky、Alma、CentOS Stream 9）用 dnf。两者需要的前置插件也不同：
 
 ```bash
 # ① CentOS 7 / Stream 8（真 yum）——装 yum-utils，提供 yum-config-manager 命令
@@ -393,7 +397,7 @@ gpgkey=https://mirrors.aliyun.com/docker-ce/linux/centos/gpg
 
 ### 三、sed 换源备选：官方源 + 一键替换前缀
 
-第二种思路是：先加官方 repo，再用 `sed` 把 URL 前缀批量换成国内镜像。适合两种情况——你更信任官方文件、或者阿里云没有你要的子目录（比如第四章后文说的 RHEL 10 场景）。整体三步：
+第二条路是：先添加官方 repo，再用 `sed` 把 URL 前缀批量换成国内镜像站。适合两种情况：更信任官方提供的 repo 文件，或者阿里云缺少你需要的子目录（例如本章第六节提到的 RHEL 10 路径）。整体三步：
 
 ```bash
 # ① 先加官方源
@@ -424,7 +428,7 @@ sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin d
 sudo yum install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
-5 个包各司其职（详见第一章第四节）：引擎、CLI、运行时、buildx、compose 插件一次装齐，全部来自阿里云软件源，包管理器统一管理版本和升级，完全绕开 GitHub [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)。
+5 个包各司其职（详见第一章第四节），全部来自阿里云软件源，版本和升级由包管理器统一管理。
 
 装完启用并启动守护进程：
 
@@ -473,7 +477,7 @@ sudo dnf install -y docker-ce-3:29.8.0-1.el9 docker-ce-cli-3:29.8.0-1.el9 \
 
 ### 六、路径分水岭：linux/centos 还是 linux/rhel
 
-前面所有命令都写死了 `linux/centos/` 路径。过去 Docker 官方只把 el10 的包放到 `linux/rhel/` 子目录，但 2026 年起 `linux/centos` 与 `linux/rhel` 两个目录都在发布 el8/el9/el10 的相同构建；官方安装文档改为按发行版家族指路——**RHEL 走 `linux/rhel/`，CentOS 走 `linux/centos/`**。选错路径的后果通常只是 `dnf makecache` 报 404 或仓库里没有可用包 [Docker Engine install (RHEL)](https://docs.docker.com/engine/install/rhel/)。判断规则看下表：
+前面所有命令写的都是 `linux/centos/` 路径。过去 Docker 官方只把 el10 的包放在 `linux/rhel/` 子目录；2026 年起，`linux/centos` 和 `linux/rhel` 两个目录都发布 el8/el9/el10 的相同构建，官方安装文档也改为按发行版家族指路：**RHEL 走 `linux/rhel/`，CentOS 走 `linux/centos/`**。选错路径通常只会让 `dnf makecache` 报 404，或仓库里找不到可用包 [Docker Engine install (RHEL)](https://docs.docker.com/engine/install/rhel/)。判断规则见下表：
 
 | 系统 / 版本 | 仓库路径 | 说明 |
 |------|----------|------|
@@ -502,7 +506,7 @@ sudo dnf clean all && sudo dnf makecache
 
 ### 七、CentOS 7 EOL 注意事项（vault 源）
 
-CentOS 7 已于 **2024-06-30 生命周期结束（EOL）**。2026 年再装 CentOS 7，第一个障碍不是 Docker 而是系统本身：默认仓库的 `mirrorlist` 指向的镜像站点已下线，`yum` 会连不上源。装 Docker 前先把系统源切到归档仓库 vault：
+CentOS 7 已于 **2024-06-30 生命周期结束（EOL）**。2026 年再装 CentOS 7，第一个障碍往往不是 Docker 而是系统本身：默认仓库的 `mirrorlist` 指向的镜像站点已下线，`yum` 会连不上源。装 Docker 前先把系统源切到归档仓库 vault：
 
 ```bash
 # 把默认仓库从已失效的 mirror 切到 vault 归档源
@@ -523,20 +527,20 @@ sudo yum clean all && sudo yum makecache
 
 ### 本章小结
 
-- 前置插件：CentOS 7 / Stream 8 装 `yum-utils`，RHEL 8+、Rocky、Alma 装 `dnf-plugins-core`；一个提供 `yum-config-manager`，一个提供 `dnf config-manager`。
-- 添加仓库首选 `--add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo`；备选是官方源 + `sed 's+https://download.docker.com+https://mirrors.aliyun.com/docker-ce+'` 一键换前缀。
-- 全家桶命令与 apt 轨道完全一致：`docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`，装完 `systemctl enable --now docker` 启动。
-- 锁版本用 `yum list docker-ce.x86_64 --showduplicates`（或 `dnf list docker-ce --showduplicates`），`docker-ce` 与 `docker-ce-cli` 必须指定同一版本。
-- 路径分水岭：CentOS 家族走 `linux/centos/`，RHEL/Rocky/Alma 走 `linux/rhel/`；两目录 el8/el9/el10 均发布，选错可换另一条路径重试。
-- CentOS 7 已 EOL：先 `sed` 切 vault 归档源再装；container-selinux 依赖问题记下"第七章坑 ①"。
+- 前置插件：CentOS 7 / Stream 8 装 `yum-utils`（提供 `yum-config-manager`）；RHEL 8+、Rocky、Alma、Stream 9 装 `dnf-plugins-core`（提供 `dnf config-manager`）。
+- 添加仓库首选 `--add-repo https://mirrors.aliyun.com/docker-ce/linux/centos/docker-ce.repo`；备选是官方源 + `sed` 换前缀。
+- 安装命令与 apt 轨道一致：`docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`；装完 `systemctl enable --now docker` 启动。
+- 锁版本用 `yum list docker-ce.x86_64 --showduplicates`（或 `dnf list docker-ce --showduplicates`），`docker-ce` 与 `docker-ce-cli` 要指定同一版本。
+- 路径分水岭：CentOS 家族（含 Stream）走 `linux/centos/`，RHEL / Rocky / Alma 走 `linux/rhel/`。
+- CentOS 7 已 EOL：先切 vault 归档源再装，并留意 `container-selinux` 依赖坑（第七章坑 ①）。
 
-dnf/yum 轨道的引擎装好了。接下来和第二、三章的读者在**第四章**汇合——补上 Docker Compose（v2 plugin 与 standalone 两种装法）。
+引擎装好后，无论 apt 还是 dnf 轨道，都到**第四章**安装 Docker Compose。
 
 ---
 
 ## 第四章 安装 Docker Compose（v2 plugin 与 standalone）
 
-> 第二、三章把 Docker Engine 全家桶装好了，但如果你当初只零散装了 `docker-ce`，那么 `docker compose` 这个命令还不存在。本章补上 Compose 的两种装法：推荐路线用包管理器装 plugin（`docker compose` 空格命令），兼容路线手动下载 standalone 二进制（`docker-compose` 连字符命令），最后用一张对比表帮你选型。
+> 第二、三章的「全家桶」里已经带了 Compose 插件，照做装齐的话，本章只需快速验证。如果当初只装了 `docker-ce`，`docker compose` 这个命令就不存在。本章讲清 Compose 的两种装法：推荐路线用包管理器装 plugin（`docker compose` 空格命令），兼容路线手动下载 standalone 二进制（`docker-compose` 连字符命令），最后用一张对比表帮你选型。
 
 ### 一、先分清两种 Compose：plugin 与 standalone
 
@@ -555,11 +559,11 @@ docker version --format '{{.Server.Version}}'
 ```
 
 > [!note] 别慌：你大概率已经装好 plugin 了
-> 第一、二、三章的"全家桶"里已经包含 `docker-compose-plugin` 这个包。如果当时是一次装齐的，第二节可以直接跳过，从验证看起。本节给没走全家桶、或想单独补装的人准备。
+> 第一章介绍、第二、三章安装的「全家桶」（第一章第四节）本身已包含 `docker-compose-plugin`。一次装齐的话，可直接跳到本章第六节验证；第二节留给没走全家桶或想单独补装的人。
 
 ### 二、方式 A：Compose v2 plugin（推荐）
 
-plugin 方式的精髓在于：**它走的还是第二、三章配好的 docker-ce 软件源（阿里云），不是 GitHub**。所以国内服务器装 Compose 的最省心做法，就是让包管理器从已配置的源里拉 `docker-compose-plugin` 这个包 [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)：
+plugin 方式的关键在于：**它走的仍是第二、三章配好的阿里云 docker-ce 软件源，不经过 GitHub**。所以国内服务器装 Compose 最省心的做法，是让包管理器从已配置的源里安装 `docker-compose-plugin` [Docker Compose plugin (Linux)](https://docs.docker.com/compose/install/linux/)：
 
 ```bash
 # Ubuntu/Debian（apt 系）
@@ -589,7 +593,7 @@ docker compose version
 
 ### 三、方式 B：standalone 二进制（兼容用）
 
-什么时候才需要 standalone？典型场景：老脚本里写死了 `docker-compose` 连字符命令、不想动软件源、或者目标机器压根没配 docker-ce 源。它就是一个单文件二进制，放到 `/usr/local/bin` 即可 [Docker Compose install (standalone)](https://docs.docker.com/compose/install/standalone/)：
+什么时候才需要 standalone？典型场景：老脚本里写死了 `docker-compose` 连字符命令、不想动软件源、或者目标机器根本没配 docker-ce 源。它就是一个单文件二进制，放到 `/usr/local/bin` 即可 [Docker Compose install (standalone)](https://docs.docker.com/compose/install/standalone/)：
 
 ```bash
 sudo curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" -o /usr/local/bin/docker-compose
@@ -606,7 +610,7 @@ docker-compose version
 | `aarch64` | `aarch64` | ARM64 服务器（如阿里云 ARM 实例、树莓派 4/5） |
 | `armv7` | `armv7l` | 32 位 ARM（树莓派 3 及更早、部分老 ARM 板） |
 
-拿 x86 服务器去下 `aarch64` 的文件，执行时只会得到 `Exec format error`，不会有什么友好提示。第一、三章里出现过 `docker-ce.x86_64` 这种写法，这里的架构判断逻辑一致。
+拿 x86 服务器去下 `aarch64` 的文件，执行时只会得到 `Exec format error`，不会有友好提示。第三章出现过 `docker-ce.x86_64` 这类架构写法，判断逻辑是一样的。
 
 > [!warning] 连字符与空格是两套命令
 > standalone 装在 `/usr/local/bin/docker-compose` 只提供 `docker-compose`（连字符）。`docker compose`（空格）是 plugin 的专属命令，两者互不替代。装了 standalone 后仍想用空格命令，要么再装 plugin，要么把二进制放进 CLI 插件目录——后者属于进阶玩法，本教程不展开。
@@ -692,8 +696,8 @@ docker: 'compose' is not a docker command
 
 说明 Docker CLI 没有找到 Compose 插件。最常见两类原因：
 
-- **plugin 没装上**：`apt list --installed | grep docker-compose-plugin`（apt 系）或 `rpm -qa | grep docker-compose-plugin`（dnf 系）确认包是否存在，没有就回到第二节补装。
-- **Engine 版本 < 20.10**：用第一节的 `docker version --format '{{.Server.Version}}'` 复核。
+- **plugin 没装上**：`apt list --installed | grep docker-compose-plugin`（apt 系）或 `rpm -qa | grep docker-compose-plugin`（dnf 系）确认包是否存在，没有就回到本章第二节补装。
+- **Engine 版本 < 20.10**：用本章第一节的 `docker version --format '{{.Server.Version}}'` 复核。
 
 > [!note] 更完整的排查在第七章
 > 插件装了却识别不了，还可能是插件二进制路径问题（比如被装到 `/usr/libexec/docker/cli-plugins/` 时非 root 用户不识别）。这类细节放**第七章坑 ④**统一讲，这里先记住：命令找不到，先查包是否在、再查版本是否达标。
@@ -712,7 +716,7 @@ Engine 和 Compose 都就位了，下一步解决"拉镜像慢"——进入**第
 
 ## 第五章 配置国内镜像加速（registry-mirrors）
 
-> 前两章把 Docker 装好了，可一执行 `docker pull nginx` 又开始转圈超时——这不是你装错了，而是 Docker Hub 在国内直连实在太慢。本章通过 `/etc/docker/daemon.json` 配置 `registry-mirrors` 镜像加速，给出 2026 年仍高可用的源与已失效源清单，并讲清加速器的三条边界。
+> 前四章把 Docker Engine 和 Compose 装好了，但一执行 `docker pull nginx` 还是可能转圈超时——这不是装错了，而是 Docker Hub 在国内直连太慢。本章通过 `/etc/docker/daemon.json` 配置 `registry-mirrors` 镜像加速，给出 2026 年高可用的源与已失效源清单，并说明加速器的适用边界。
 
 ### 一、先认清 registry-mirrors：它给谁加速
 
@@ -720,16 +724,16 @@ Docker 拉镜像的动作是 `dockerd` 守护进程去 registry 下载。`regist
 
 先分清两个容易混的概念：
 
-- **软件源（装包）**：第一章里配的阿里云 `docker-ce` 软件源，解决的是 `apt install docker-ce` 下载软件包慢的问题。
+- **软件源（装包）**：第二、三章配置的阿里云 `docker-ce` 软件源，解决 `apt install docker-ce` 下载软件包慢的问题。
 - **镜像加速器（pull）**：本章配置的 `registry-mirrors`，解决的是 `docker pull` 拉镜像慢的问题。两条路互不相干 [Docker Engine install (Ubuntu)](https://docs.docker.com/engine/install/ubuntu/)。
 
-> [!note] 两条边界先记下
-> ① `registry-mirrors` **只对 Docker Hub 生效**，拉 `ghcr.io`、`quay.io`、`k8s.gcr.io` 的镜像它帮不上忙（见第七节多仓库代理）。
-> ② 加速器是「优先尝试」而非强制：加速器全部超时时，dockerd 会静默回退官方 Hub——**表现为拉取超时，而不是报错**。所以配完必须实测验证（见第五、六节）。
+> [!note] 先记住两个关键点
+> ① `registry-mirrors` **只对 Docker Hub 生效**，拉 `ghcr.io`、`quay.io`、`k8s.gcr.io` 的镜像它帮不上忙（见本章第七节）。
+> ② 加速器是「优先尝试」而非强制：加速器全部超时时，dockerd 会静默回退官方 Hub——**表现为拉取超时，而不是报错**。所以配完必须实测验证（见本章第五、六节）。
 
 ### 二、写入 daemon.json（JSON 语法注意）
 
-`dockerd` 的配置集中在 `/etc/docker/daemon.json`。用 `tee` 写入一份完整配置：
+`dockerd` 的配置集中在 `/etc/docker/daemon.json`。文件尚不存在时，用 `tee` 写入一份完整配置：
 
 ```bash
 sudo mkdir -p /etc/docker
@@ -744,10 +748,10 @@ sudo tee /etc/docker/daemon.json <<'EOF'
 EOF
 ```
 
-- 源列表按 2026 年实测可用性排序（清单见第三节表格），建议放 2-4 个即可，不必全塞。
+- 源列表按 2026 年实测可用性排序（清单见本章第三节表格），建议放 2-4 个即可，不必全塞。
 - heredoc 分隔符写成 `<<'EOF'`（带引号）是为了防止 shell 把内容里的 `$` 当变量展开。这份 JSON 里没有 `$`，但养成带引号的习惯更稳。
 
-JSON 是格式最严格、最容易翻车的部分。写错一个符号，dockerd 可能直接拒绝启动，或者启动后配置不生效。四条铁律：
+JSON 是这份配置里最容易出错的地方：写错一个符号，dockerd 可能拒绝启动，也可能启动了却不生效。记住四条规则：
 
 - **键和字符串必须用双引号**：`"registry-mirrors"`，不能用单引号，也不能裸写 `registry-mirrors`。
 - **数组元素之间用逗号，最后一个元素不能带尾逗号**：`[ "a", "b" ]` 合法，`[ "a", "b", ]` 非法。
@@ -765,17 +769,17 @@ cat /etc/docker/daemon.json | python3 -m json.tool
 > [!warning] 文件已存在时不要覆盖
 > 如果 `/etc/docker/daemon.json` 已经存在（例如为 K8s 配过 `"exec-opts"`），用 `sudo nano /etc/docker/daemon.json` 打开，在同一个对象里补上 `registry-mirrors` 键，而不是用 `tee` 整体覆盖，否则会把原有配置冲掉。
 
-### 三、2026 年高确认可用源清单
+### 三、2026 年高可用源清单
 
 > [!note] 失效是常态，别把清单当长期保证
-> 免费镜像加速源受政策与成本影响，停服、限速随时可能发生；2026 年仍大面积失效的老牌高校源见下一节表格 [2026 Docker 国内镜像源指南（腾讯云 2026-07）](https://cloud.tencent.com.cn/developer/article/2647943)。
+> 免费镜像加速源受政策与成本影响，停服、限速随时可能发生；2026 年仍大面积失效的老牌高校源见本章第四节表格 [2026 Docker 国内镜像源指南（腾讯云 2026-07）](https://cloud.tencent.com.cn/developer/article/2647943)。
 > 本表按 **2026-09 实测校准**：存活性可随时查 [容器镜像监控 status.anye.xyz](https://status.anye.xyz/)（每小时检测各源在线/缓慢/离线），社区实测见 [SMZDM：实测 26 个加速地址（2026-08-15）](https://post.smzdm.com/p/anvq683p/#1)。
 
 | 源 | 地址 | 性质 | 说明 |
 |------|------|------|------|
 | DaoCloud | `https://docker.m.daocloud.io` | 社区公益 | **主推**；老牌公益源，全协议反代可拉 `gcr.io` 等，跨地域最稳，适合兜底 |
 | 1Panel | `https://docker.1panel.live` | 官方社区 | 高可用、实测速度快；仅限大陆访问；旧地址 `docker.1panel.dev` 已失效 |
-| 毫秒镜像 | `https://docker.1ms.run` | 商业/社区 | 存活，但大陆直连速度一般、个别环境 DNS 解析不稳（本库 08-28 有实例），**别放列表第一位**；同域多仓库前缀见第七节 |
+| 毫秒镜像 | `https://docker.1ms.run` | 商业/社区 | 存活，但大陆直连速度一般、个别环境 DNS 解析不稳（本库 08-28 有实例），**别放列表第一位**；同域多仓库前缀见本章第七节 |
 | 轩辕镜像 | `https://docker.xuanyuan.me` | 社区公益 | 免费档近期 429 限流/离线波动（SMZDM 2026-08 实测），已**降为备选**；专业版 `xuanyuan.cloud` 提供多仓库 [轩辕镜像](https://github.com/SeanChang/xuanyuan_docker_proxy) |
 | 简行镜像 | `https://docker.jiaxin.site` | 商业/社区 | 新增候选，需实测后使用；本库 08-08 实测可用 |
 | DockerProxy | `https://dockerproxy.net` / `.link` | 社区公益 | 新增候选，需实测后使用；DNS 曾不稳定 |
@@ -812,7 +816,7 @@ sudo systemctl daemon-reload   # 重新加载 systemd 单元（防止单元文�
 sudo systemctl restart docker  # 重启 dockerd，读取新 daemon.json
 ```
 
-`daemon-reload` 单独出现是常见遗漏：它让 systemd 重新扫描单元文件与 drop-in 配置。`restart` 前先跑一次，能避免"明明改了却没生效"的玄学。
+`daemon-reload` 常被遗漏：它让 systemd 重新扫描单元文件和 drop-in 配置，放在 `restart` 前面能避免「明明改了却不生效」的情况。
 
 验证是否真的读到了：
 
@@ -842,13 +846,13 @@ time docker pull nginx:alpine
 `time` 会在命令结束后打印耗时。首次拉取会下载镜像层，正常应看到 `nginx:alpine` 在几秒到几十秒内完成；如果仍然卡到超时，按这个顺序排查：
 
 1. `docker info | grep -A 5 "Registry Mirrors"` —— 确认加速器真的在列表里；
-2. `curl -I <镜像源地址>` —— 确认源还活着；
-3. 换个源（见第三节表格）再 `systemctl restart docker`。
+2. `curl -I <镜像加速器地址>` —— 确认源还活着；
+3. 换个源（见本章第三节表格）再 `systemctl restart docker`。
 
 > [!warning] pull 失败不一定是配置错了
 > 免费源晚高峰（20:00-23:00）可能限速甚至临时抽风，单次失败很常见。多试一两次、或换一个源，再下结论。
 
-### 七、边界一：只对 Docker Hub 生效 —— 多仓库代理怎么拉
+### 七、只对 Docker Hub 生效：其他仓库怎么拉
 
 `registry-mirrors` 只影响 `docker.io`（Docker Hub）的镜像。遇到 `ghcr.io`、`quay.io`、`k8s.gcr.io`、`mcr.microsoft.com` 的镜像，加速器完全帮不上忙。解决方法是**多仓库代理**：用加速器提供的前缀替换原仓库前缀，拉完再 `docker tag` 改回原名称。
 
@@ -875,11 +879,11 @@ docker run ghcr.io/owner/myapp:v1
 > [!note] containerd 不走 daemon.json
 > K8s / K3s 节点用的是 containerd 而不是 dockerd，改 `/etc/docker/daemon.json` 无效。那类环境要在 `/etc/containerd/config.toml` 的 `registry.mirrors["docker.io"].endpoint` 里配置，属于另一个话题，本笔记不展开。
 
-### 八、边界二：加速器 ≠ 代理
+### 八、加速器 ≠ 代理：什么时候需要上代理
 
 加速器只对 `docker pull` 一个动作生效；镜像构建（`docker build`）过程里容器内的 `apt install`、`git clone`、`curl` 下载，加速器一律管不着。要解决这些，需要的是**网络代理**——接管全部流量。
 
-> 加速器 vs 代理的概念差异、以及"什么时候该上代理"，本笔记不展开，直接看已有 vault 笔记：[[docker/镜像加速器vs代理-概念对比]]
+> 加速器与代理的概念差异、以及「什么时候该上代理」，这里不展开，直接看已有 vault 笔记：[[docker/镜像加速器vs代理-概念对比]]
 
 简版对比：
 
@@ -893,7 +897,7 @@ docker run ghcr.io/owner/myapp:v1
 ### 本章小结
 
 - `registry-mirrors` 是 dockerd 拉镜像时的"优先尝试名单"，**只对 Docker Hub 生效**，失败会静默回退官方源——表现为超时而非报错。
-- 写 `daemon.json` 记住四条铁律：双引号、无尾逗号、无注释、同一对象并列；写错会被静默忽略或导致 dockerd 拒绝启动。
+- 写 `daemon.json` 记住四条规则：双引号、无尾逗号、无注释、同一对象并列；写错会被静默忽略或导致 dockerd 拒绝启动。
 - 2026-09 高可用源：DaoCloud、1Panel、毫秒（轩辕免费档近期 429 限流已降为备选）；简行 / DockerProxy 属候选需实测；中科大 / 南大 / 网易等老牌源已大面积失效，别照抄老教程。
 - 改完必须 `systemctl daemon-reload && systemctl restart docker`，再用 `docker info | grep -A 5 "Registry Mirrors"` 和 `time docker pull` 双重验证。
 - 拉 ghcr/k8s/quay 等非 Hub 镜像，用多仓库前缀 + `docker tag` 回原名；加速器不是代理，构建过程的网络问题要靠代理解决。
@@ -904,7 +908,7 @@ docker run ghcr.io/owner/myapp:v1
 
 ## 第六章 安装验证与基础检查
 
-> 前面的章节把 Docker 引擎、Compose 插件和镜像加速都装好了，但"装完"和"能用"之间还差最后一道体检。本章用一条条可复制的命令，把 4 件关键事项逐项确认：hello-world 冒烟测试、非 root 用户权限、开机自启、双版本确认。全部通过，你的环境才算真正可用。
+> 前面的章节把 Docker 引擎、Compose 插件和镜像加速都装好了，但「装完」和「能用」之间还差最后一道体检。本章用 5 组可复制的命令逐项确认：hello-world 冒烟测试、非 root 用户权限、开机自启、双版本确认、服务状态检查。全部通过，环境才算真正可用。
 
 ### 一、先跑冒烟测试：docker run hello-world
 
@@ -956,12 +960,12 @@ id -nG           # 输出里应包含 docker 这个词
 
 `id -nG` 会列出当前用户所属的所有组，看到 `docker` 就说明组已经加上。
 
-> [!warning] 禁止 chmod 666 偷懒
-> 有人图省事直接 `sudo chmod 666 /var/run/docker.sock`，以为一次搞定权限。这等于把 Docker 的管理权开放给系统上所有用户，而且重启后权限会被 systemd 还原，属于"既危险又无效"。正确做法就是上面的 usermod + 重新登录，详见第七章坑 ⑤。
+> [!warning] 不要用 chmod 666 偷懒
+> 有人图省事直接 `sudo chmod 666 /var/run/docker.sock`，以为一次搞定。这等于把 Docker 的管理权开放给系统上所有用户，而且重启后权限会被 systemd 还原，既危险又无效。正确做法就是上面的 usermod + 重新登录，详见第七章坑 ⑤。
 
 ### 三、开机自启：systemctl enable --now docker
 
-apt 系在 Debian/Ubuntu 上安装包通常会帮你注册并启动 `docker.service`，但 **RHEL/CentOS/Rocky 系装完默认不启动、也不开机自启**，需要显式设置。`systemctl enable --now` 一条命令同时完成"开机自启"和"立即启动"两件事 [Docker Engine install (RHEL)](https://docs.docker.com/engine/install/rhel/)：
+apt 系在 Debian/Ubuntu 上安装包通常会帮你注册并启动 `docker.service`，但 **RHEL/CentOS/Rocky 系装完默认不启动，也不开机自启**，需要显式设置。`systemctl enable --now` 一条命令同时完成「开机自启」和「立即启动」两件事 [Docker Engine install (RHEL)](https://docs.docker.com/engine/install/rhel/)：
 
 ```bash
 sudo systemctl enable --now docker
@@ -973,7 +977,7 @@ sudo systemctl enable --now docker
 Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /usr/lib/systemd/system/docker.service.
 ```
 
-看到这行 symlink 提示，说明开机自启已建立。就算之前手动 `systemctl start docker` 过，这步也不会重复启动报错，是幂等的，对两条轨道都安全。
+看到这行 symlink 提示，说明开机自启已建立。即使之前手动 `systemctl start docker` 过，这条命令也是幂等的，两条轨道都可以放心执行。
 
 ### 四、双版本确认：docker version 与 docker compose version
 
@@ -1051,7 +1055,7 @@ systemctl status docker                          # Active: active (running)
 
 ## 第七章 常见坑与排查（避坑手册）
 
-> 前六章都是"照做就能成"的顺风路，这一章换成"出问题再来看"。安装和配置过程中，90% 的报错都集中在六个高频坑上。本章把它们按「现象 → 根因 → 解决」整理成卡片，遇到问题时先对着下面这张索引表定位，再翻到对应坑照抄修复命令；没遇到就先跳过，等真踩到再回来看。
+> 前六章都是"照做就能成"的顺风路，这一章换成"出问题再来看"。安装和配置过程中的常见报错，大多集中在下面六个高频坑上。本章把它们按「现象 → 根因 → 解决」整理成卡片，遇到问题时先对着下面这张索引表定位，再翻到对应坑照抄修复命令；没遇到就先跳过，等真踩到再回来看。
 
 | 报错关键词 | 对应坑 | 主要影响人群 |
 |------|------|------|
@@ -1168,7 +1172,7 @@ sysctl net.bridge.bridge-nf-call-iptables   # 应输出 = 1
 
 ---
 
-### 坑 ③ daemon.json 配了镜像源仍走官方——加速器失效的三种假象
+### 坑 ③ daemon.json 配了镜像加速器仍走官方——加速器失效排查
 
 **现象**
 
@@ -1176,7 +1180,13 @@ sysctl net.bridge.bridge-nf-call-iptables   # 应输出 = 1
 
 **根因**
 
-加速器是「优先尝试」而非强制代理：Docker 会先按列表顺序尝试每个镜像源，**全部失败（超时/404/证书错误）时自动回退到 Docker Hub 直连**。所以你看到的现象往往是"配了等于没配、最后卡住超时"——其实是加速器本身不可用触发了回退 [2026 Docker 国内镜像源指南](https://cloud.tencent.com.cn/developer/article/2647943)。另外三种常见的"假配置"：daemon.json 有 JSON 语法错误（漏逗号、括号不配对、末尾多逗号）导致 dockerd 忽略配置；改完没重启 daemon；以及把镜像源写错成只对 Docker Hub 生效的范围外的仓库 [腾讯云 镜像源不生效排查](https://cloud.tencent.com.cn/developer/article/2639741)。
+加速器是「优先尝试」而非强制代理：Docker 会按列表顺序尝试每个镜像加速器，**全部失败（超时/404/证书错误）时自动回退到 Docker Hub 直连**。所以你看到的现象往往是"配了等于没配、最后卡住超时"——其实是加速器本身不可用触发了回退 [2026 Docker 国内镜像源指南](https://cloud.tencent.com.cn/developer/article/2647943)。
+
+另外三种常见的「假配置」也会造成同样现象：
+
+- daemon.json 有 JSON 语法错误（漏逗号、括号不配对、末尾多逗号），dockerd 静默忽略整份配置；
+- 改完没重启 daemon，新配置尚未生效；
+- 把加速器用在了它管不到的仓库上，例如以为它也能加速 `ghcr.io` 的镜像 [腾讯云 镜像源不生效排查](https://cloud.tencent.com.cn/developer/article/2639741)。
 
 **解决**
 
@@ -1200,7 +1210,7 @@ curl -I --max-time 5 https://docker.1ms.run/v2/
 > [!tip] 如果 4 步都正常仍慢，直接换源
 > 免费加速器晚高峰（20:00-23:00）可能限速，而且源存活变化快，建议每月实测一次。第五章清单里的高可用源按序多配几个，或换成阿里云专属地址（`https://<your-id>.mirror.aliyuncs.com`）这类最稳定的源。换源后记得回到第 2 步重启。
 
-补充一个边界：`registry-mirrors` **只对 Docker Hub 生效**。拉 `ghcr.io`、`k8s.gcr.io`、`quay.io` 等第三方仓库的镜像走加速器是没用的，这类仓库要么直连、要么用多仓库代理前缀显式拉取（详见第五章）。
+补充一个边界：`registry-mirrors` **只对 Docker Hub 生效**。拉 `ghcr.io`、`k8s.gcr.io`、`quay.io` 等第三方仓库的镜像走加速器是没用的，这类仓库要么直连、要么用多仓库代理前缀显式拉取（详见第五章第七节）。
 
 ---
 
@@ -1215,7 +1225,7 @@ docker: 'compose' is not a docker command.
 See 'docker --help'
 ```
 
-第二章全家桶明明是"一次装齐"的，为什么还是没有 compose？
+第二、三章的全家桶明明是"一次装齐"的，为什么还是没有 compose？
 
 **根因**
 
@@ -1226,7 +1236,7 @@ Compose v2 不是 docker 内置子命令，而是一个 **CLI 插件**。docker 
 按你的情况对号入座：
 
 ```bash
-# 情况一：没装插件包，走软件源装（推荐，第四章主推路线）
+# 情况一：没装插件包，走软件源装（推荐，第四章方式 A）
 sudo apt-get install -y docker-compose-plugin      # Debian/Ubuntu
 sudo yum install -y docker-compose-plugin          # CentOS/RHEL
 
@@ -1249,7 +1259,7 @@ docker compose version
 > [!note] 插件搜索路径
 > docker 会按顺序找这几个目录里的 `docker-compose`：`~/.docker/cli-plugins/`、`/usr/local/lib/docker/cli-plugins/`，以及系统级的 `/usr/libexec/docker/cli-plugins/`。排在前面的用户目录优先级最高。如果你的二进制放到了非 root 系统目录却仍报错，大概率是权限或路径问题——直接放到 `~/.docker/cli-plugins/` 最省心。
 
-另外提醒：standalone 版本命令是连字符 `docker-compose`（第四章兼容路线的产物），它和 `docker compose` 是两个东西，别用混。出现这个报错时如果 `docker-compose version` 反而能通，说明你只装了 standalone、没装 plugin。
+另外提醒：standalone 版本命令是连字符 `docker-compose`（第四章方式 B 的产物），它和 `docker compose` 是两个东西，别用混。出现这个报错时如果 `docker-compose version` 反而能通，说明你只装了 standalone、没装 plugin。
 
 ---
 
@@ -1265,7 +1275,7 @@ permission denied while trying to connect to the Docker daemon socket at unix://
 
 **根因**
 
-Docker daemon 监听在 socket `/var/run/docker.sock` 上，这个文件属主是 `root:docker`、权限 660——只有 root 和 `docker` 组的成员能读写。当前用户既不是 root 也不在 `docker` 组，就被拒之门外。另一个隐蔽情况是：第六章你已经执行过 `sudo usermod -aG docker $USER`，但**当前 SSH 会话的组信息不会自动刷新**，必须重新登录（或 `newgrp`）才生效 [docker.sock 权限问题](https://blog.csdn.net/xiaokai1999/article/details/129861664)。
+Docker daemon 监听在 socket `/var/run/docker.sock` 上，这个文件属主是 `root:docker`、权限 660——只有 root 和 `docker` 组的成员能读写。当前用户既不是 root 也不在 `docker` 组，就被拒之门外。另一个隐蔽情况是：如果你在第六章执行过 `sudo usermod -aG docker $USER`，但**当前 SSH 会话的组信息不会自动刷新**，必须重新登录（或 `newgrp`）才生效 [docker.sock 权限问题](https://blog.csdn.net/xiaokai1999/article/details/129861664)。
 
 **解决**
 
@@ -1307,7 +1317,7 @@ Docker 默认的 cgroup driver 是 `cgroupfs`；而 kubelet（尤其 kubeadm 初
 
 **解决**
 
-在 `/etc/docker/daemon.json` 里加一行 `exec-opts`，把 Docker 的 cgroup driver 对齐到 `systemd`，然后重启：
+在 `/etc/docker/daemon.json` 里加一项 `exec-opts`，把 Docker 的 cgroup driver 对齐到 `systemd`，然后重启。文件为空、或只有这一项时，可以直接写入：
 
 ```bash
 sudo tee /etc/docker/daemon.json <<EOF
@@ -1357,13 +1367,13 @@ sudo systemctl daemon-reload && sudo systemctl restart docker
 docker info | grep -A 5 "Registry Mirrors"
 ```
 
-判断逻辑：① 没输出 → 回到坑 ③ 检查 daemon.json 与重启；② 超时 → 源挂了，直接换第五章清单里的备选源；② 正常但 ③ 仍慢 → 晚高峰限速或网络问题，换更稳的源（如阿里云专属）再试。加速器 ≠ 代理，它只影响 `docker pull`；如果容器运行时（`docker run` 里的网络访问）也慢，那是另一类问题，需要走代理方案，超出本章范围。
+判断逻辑：① 没输出 → 回到坑 ③ 检查 daemon.json 与重启；② 超时 → 源挂了，直接换第五章清单里的备选源；② 返回状态码、但 ③ 仍慢 → 晚高峰限速或网络问题，换更稳的源（如阿里云专属）再试。加速器 ≠ 代理，它只影响 `docker pull`；如果容器运行时（`docker run` 里的网络访问）也慢，那是另一类问题，需要走代理方案，超出本章范围。
 
 ---
 
 ### 本章小结
 
-- 六个高频坑基本覆盖了安装到配置 90% 的报错：RHEL 依赖（①）、网络模块（②）、加速器假配置（③）、compose 插件（④）、socket 权限（⑤）、cgroup driver（⑥）。
+- 六个高频坑覆盖了从安装到配置的大部分报错：RHEL 依赖（①）、网络模块（②）、加速器假配置（③）、compose 插件（④）、socket 权限（⑤）、cgroup driver（⑥）。
 - 坑 ① 记住 `yum-config-manager --enable extras` + 装 `container-selinux slirp4netns fuse-overlayfs`；CentOS 7 老机器先切 vault 源。
 - 坑 ② 的持久化要写 `/etc/sysctl.d/` 和 `/etc/modules-load.d/` 两个文件，模块加载顺序错了重启必失效。
 - 坑 ③ 加速器是"优先尝试"会回退官方，JSON 用 `python3 -m json.tool` 检查、改完必须 `daemon-reload` + `restart`。
@@ -1372,7 +1382,7 @@ docker info | grep -A 5 "Registry Mirrors"
 - 坑 ⑥ K8s 场景用 `"exec-opts": ["native.cgroupdriver=systemd"]` 对齐，且记得与已有 daemon.json 配置合并。
 - 加速器失效先 `docker info` → `curl -I` → 换源，三步定位，别瞎重装。
 
-下一章是**第八章速查附录**：把前七章所有命令浓缩成可复制的速查卡片，连同镜像源清单和官方文档链接放在一起，作为日后的"手边单页"。
+下一章是**第八章速查附录**：把前七章所有命令浓缩成可复制的速查卡片，连同镜像加速器清单和官方文档链接放在一起，作为日后的"手边单页"。
 
 ---
 
@@ -1415,7 +1425,7 @@ sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plug
 
 ### 二、dnf/yum 系一键速查（CentOS / RHEL / Rocky / Alma）
 
-> 完整步骤见第三章。前置插件按发行版二选一：CentOS 7 / Stream 8 是真 yum，装 `yum-utils`；RHEL 8+、Rocky、Alma、Stream 9 装 `dnf-plugins-core`。命令区 `yum` / `dnf` 两组也是二选一。
+> 完整步骤见第三章。前置插件按发行版二选一：CentOS 7 / Stream 8 用 yum，装 `yum-utils`；RHEL 8+、Rocky、Alma、Stream 9 用 dnf，装 `dnf-plugins-core`。命令区 `yum` / `dnf` 两组也是二选一。
 
 ```bash
 # ① 前置插件（二选一）
@@ -1437,7 +1447,7 @@ sudo systemctl enable --now docker
 - 路径分水岭：**CentOS 家族（含 Stream 10）走 `linux/centos/`，RHEL / Rocky / Alma（含 10）走 `linux/rhel/`**，选错会 makecache 404（详见第三章第六节）。
 - 指定版本：`dnf list docker-ce --showduplicates` 查版本，再 `sudo dnf install -y docker-ce-<版本> docker-ce-cli-<同版本> containerd.io docker-buildx-plugin docker-compose-plugin`。
 - 锁版本：`sudo dnf versionlock docker-ce docker-ce-cli`。
-- CentOS 7 是 EOL 系统，装 Docker 前先切 vault 归档源（见第三节④），并留意 `container-selinux >= 2:2.74` 依赖坑（第七章坑 ①）。
+- CentOS 7 是 EOL 系统，装 Docker 前先切 vault 归档源（见本章第三节 ④），并留意 `container-selinux >= 2:2.74` 依赖坑（第七章坑 ①）。
 
 ### 三、换源 sed 命令速查
 
@@ -1463,7 +1473,7 @@ sudo yum clean all && sudo yum makecache
 
 ### 四、镜像加速 daemon.json 速查
 
-> 完整步骤见第五章。加速器只对 Docker Hub 生效，改完**必须重启 docker 才会生效**；`docker info` 里能看到才算配成功。
+> 完整步骤见第五章。加速器只对 Docker Hub 生效，改完**必须重启 docker 才会生效**；`docker info` 里能看到才算配成功。下面这段是给文件尚不存在时的整份写入，`/etc/docker/daemon.json` 已有其他配置时要合并，不要覆盖（见第五章第二节）。
 
 ```json
 {
@@ -1491,39 +1501,37 @@ docker info | grep -A 5 "Registry Mirrors"
 time docker pull nginx:alpine
 ```
 
-- 多仓库拉取：毫秒镜像同域提供 `ghcr.1ms.run` / `k8s.1ms.run` / `quay.1ms.run` / `mcr.1ms.run` 前缀，`docker pull k8s.1ms.run/pause:3.9` 后 `docker tag` 回原名称即可（详见第五章）。
-- 加速器失效排查顺序：`docker info` 看加速器 → `curl -I <镜像地址>` 测连通 → 换源。加速器 ≠ 代理的概念边界见 [[docker/镜像加速器vs代理-概念对比]]。
+- 多仓库拉取：毫秒镜像同域提供 `ghcr.1ms.run` / `k8s.1ms.run` / `quay.1ms.run` / `mcr.1ms.run` 前缀，`docker pull k8s.1ms.run/pause:3.9` 后 `docker tag` 回原名称即可（详见第五章第七节）。
+- 加速器失效排查顺序：`docker info` 看加速器 → `curl -I <镜像加速器地址>` 测连通 → 换源。加速器 ≠ 代理的概念边界见 [[docker/镜像加速器vs代理-概念对比]]。
 
 ### 五、2026 可用镜像加速器清单
 
-> 从下表中挑 2-3 个填入 daemon.json，**DaoCloud / 1Panel 优先**。免费源晚高峰（20:00-23:00）可能限速，建议每月实测一次存活。验证日期：2026-09。
+> 各源的完整说明见第五章第三节。从下表挑 2-3 个填入 daemon.json，**DaoCloud / 1Panel 优先**。免费源晚高峰（20:00-23:00）可能限速，建议每月实测一次存活。验证日期：2026-09。
 
-| 源 | 地址 | 性质 | 说明 |
-|----|------|------|------|
-| DaoCloud | `https://docker.m.daocloud.io` | 社区公益 | 主推，跨地域最稳；全协议反代，可拉 `gcr.io` 等 |
-| 1Panel | `https://docker.1panel.live` | 官方社区 | 高可用、速度快；仅限大陆访问；旧地址 `docker.1panel.dev` 已失效 |
-| 毫秒镜像 | `https://docker.1ms.run` | 商业/社区 | 存活但直连偏慢、个别环境 DNS 不稳，别放第一位；同域多仓库 `ghcr.1ms.run` / `k8s.1ms.run` / `quay.1ms.run` / `mcr.1ms.run` / `nvcr.1ms.run` |
-| 轩辕镜像 | `https://docker.xuanyuan.me` | 社区公益 | 免费档近期 429 限流，降为备选；专业版 `xuanyuan.cloud` 提供多仓库 |
-| 简行镜像 | `https://docker.jiaxin.site` | 商业/社区 | 候选，需实测 |
-| DockerProxy | `https://dockerproxy.net` / `.link` | 社区公益 | 候选，需实测 |
-| 阿里云个人 | `https://<your-id>.mirror.aliyuncs.com` | 云厂商 | 需注册获取专属地址，最稳定 |
+| 源 | 地址 | 备注 |
+|----|------|------|
+| DaoCloud | `https://docker.m.daocloud.io` | **主推**，跨地域最稳；全协议反代，可拉 `gcr.io` 等 |
+| 1Panel | `https://docker.1panel.live` | 高可用、实测快；仅限大陆访问 |
+| 毫秒镜像 | `https://docker.1ms.run` | 直连偏慢、个别环境 DNS 不稳，**别放第一位**；同域多仓库前缀 `ghcr.1ms.run` / `k8s.1ms.run` / `quay.1ms.run` / `mcr.1ms.run` / `nvcr.1ms.run` |
+| 轩辕镜像 | `https://docker.xuanyuan.me` | 免费档近期 429 限流，已降为备选；专业版 `xuanyuan.cloud` 提供多仓库 |
+| 简行镜像 | `https://docker.jiaxin.site` | 候选，需实测 |
+| DockerProxy | `https://dockerproxy.net` / `.link` | 候选，需实测 |
+| 阿里云个人 | `https://<your-id>.mirror.aliyuncs.com` | 需注册获取专属地址，最稳定 |
 
 ### 六、已失效 / 不推荐源清单（2026 确认）
 
-> 老牌高校源已大面积停服，别再往 daemon.json 里填这些地址——配了也会超时回退。对照排除比挨个试快得多。
+> 老牌高校源已大面积停服，别再往 daemon.json 里填这些地址——配了也会超时回退。对照排除比挨个试快得多。完整说明见第五章第四节。
 
-| 源 | 地址 | 失效状态 / 原因 |
-|----|------|------------------|
-| 中科大 | `docker.mirrors.ustc.edu.cn` | 已停服（仍提供软件源，无 pull 加速） |
-| 清华 TUNA | `docker.mirrors.tuna.tsinghua.edu.cn` | 已停服（仍提供软件源，无 pull 加速） |
-| 南京大学 | `docker.nju.edu.cn` | 已停服 |
-| 网易 | `hub-mirror.c.163.com` | 已停服 |
-| dockerhub.icu | `https://dockerhub.icu` | 证书错误 |
-| dockerproxy.cn | `https://dockerproxy.cn` | 已关停 |
-| dockerpull.com | `https://dockerpull.com` | DNS 解析失败 |
-| docker.mrxn.net | `https://docker.mrxn.net` | HTTP 502 |
-| 开放原子 | `atomhub.openatom.cn` | 2024-12 退役 |
-| 1Panel 旧址 | `docker.1panel.dev` | 已失效，改用 `docker.1panel.live` |
+- 中科大 `docker.mirrors.ustc.edu.cn`：已停服（2026 确认不可用）
+- 清华 TUNA `docker.mirrors.tuna.tsinghua.edu.cn`：不提供 pull 加速，仅镜像 docker-ce 软件包
+- 南京大学 `docker.nju.edu.cn`：已停服
+- 网易 `hub-mirror.c.163.com`：已失效
+- `dockerhub.icu`：证书错误
+- `dockerproxy.cn`：已关停
+- `dockerpull.com`：DNS 解析失败
+- `docker.mrxn.net`：返回 502
+- `atomhub.openatom.cn`：2024-12 退役
+- `docker.1panel.dev`：已失效，改用 `docker.1panel.live`
 
 ### 七、官方文档与国内镜像站链接
 
@@ -1544,7 +1552,7 @@ time docker pull nginx:alpine
 - 安装命令分两轨：apt 系复制第一节、dnf/yum 系复制第二节，粘贴前先 `cat /etc/os-release` 确认发行版。
 - 换源统一走 sed 原地替换，`+` / `#` 分隔符避免转义 `/`；apt 改 `docker.sources`、dnf 改 `docker-ce.repo`，目标文件别搞混。
 - 镜像加速改完必须 `systemctl daemon-reload && systemctl restart docker`，再用 `docker info` 验证，否则不生效。
-- 可用源从「DaoCloud / 1Panel / 毫秒」里挑 2-3 个（轩辕免费档近期 429 限流，已降为备选）；排障时拿第六节的失效清单直接排除老地址。
+- 可用源从「DaoCloud / 1Panel / 毫秒」里挑 2-3 个（轩辕免费档近期 429 限流，已降为备选）；排障时拿本章第六节的失效清单直接排除老地址。
 - 官方文档与镜像站帮助页长期有效，是最新命令的唯一权威来源。
 
 到这里，本笔记 8 章全部结束。装好的 Docker + Compose 环境下一步就可以实际编排了；Windows 桌面版安装见 [[docker/Windows-DockerDesktop安装指南-国内网络版]]，加速器与代理的概念边界见 [[docker/镜像加速器vs代理-概念对比]]。日后命令忘了，翻回本章即可。
@@ -1553,6 +1561,7 @@ time docker pull nginx:alpine
 
 ## 更新记录
 
+- **2026-12-27**：通顺度整理（不改变技术结论与命令）：统一「软件源 / 镜像加速器」术语，修正章节交叉引用与编号笔误，精简重复说明，目录改为可点击章节链接并补阅读路线，第八章镜像源清单改为引用第五章详述。
 - **2026-09-04**：全面刷新命令、版本、方法、链接与镜像源状态（核验基准：官方 docs / moby GitHub tag / 阿里云 docker-ce 源元数据，社区实测见文内 2026-09 参考链接）。
   - **版本号**：Docker Engine 示例版本 `29.7.1` → `29.8.0`（apt 串 `5:29.8.0-1~ubuntu.24.04~noble`、rpm 串 `3:29.8.0-1.el9`），apt/rpm 历史示例 `29.6.0`→`29.7.2`；Compose `v5.4.0` → `v5.5.1`。
   - **apt 密钥方法**：官方改存 ASCII 密钥 `/etc/apt/keyrings/docker.asc`（`curl -o` 直存），不再需要 `gnupg` 与 `gpg --dearmor`；同步更新 deb822 `Signed-By` 与第八章速查。

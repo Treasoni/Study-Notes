@@ -1,4 +1,5 @@
 ---
+title: LVM 逻辑卷管理
 tags: [linux, lvm, storage]
 created: 2025-01-01
 updated: 2026-07-28
@@ -795,8 +796,8 @@ sudo pvcreate /dev/mapper/crypt_sdb
 ```
 
 ## 相关文档
-- [[linux MOC]] - Linux 学习笔记索引
-- [[linux磁盘相关的知识]] | [[cpu的线程和内核]]
+- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
+- [[linux/linux磁盘相关的知识|linux磁盘相关的知识]] | [[linux/cpu的线程和内核|cpu的线程和内核]]
 
 ## 更新记录
 

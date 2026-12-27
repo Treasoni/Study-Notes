@@ -1,0 +1,31 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md
+
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:23 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:24 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:25 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:26 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:27 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:28 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:29 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:30 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:31 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:32 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:33 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:48 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:49 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:50 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:51 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:52 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:53 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:54 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:55 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:56 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:57 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:78 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:79 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/_index.md:80 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，24 项警告
+未完成真实渲染验证（仅静态检查）

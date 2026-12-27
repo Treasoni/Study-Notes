@@ -1,0 +1,44 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu\346\234\215\345\212\241\345\231\250\351\205\215\347\275\256\344\273\243\347\220\206\344\270\216Docker\345\207\272\347\275\221/01_\346\200\273\350\247\210\344\270\216\346\226\271\346\241\210\351\200\211\345\236\213.md" b/-
+index 14b6c3ad..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu\346\234\215\345\212\241\345\231\250\351\205\215\347\275\256\344\273\243\347\220\206\344\270\216Docker\345\207\272\347\275\221/01_\346\200\273\350\247\210\344\270\216\346\226\271\346\241\210\351\200\211\345\236\213.md"
++++ b/-
+@@ -13,7 +13,7 @@ status: 已完成
+ source_project: ubuntu-server-proxy-docker
+ ---
+ 
+-> [[README|🏠 首页]] · [[02_安装mihomo内核|下一章 →]]
++> [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/02_安装mihomo内核|下一章 →]]
+ 
+ # 第 1 章：总览与方案选型
+ 
+@@ -96,9 +96,9 @@ mihomo（Clash.Meta 内核）是 Clash 的活跃维护分支，特别适合**无
+ 
+ 本笔记与项目里三篇既有笔记互补，概念可交叉阅读：
+ 
+-- [[docker/docker进行代理]] — 宿主机已有 Clash 时，Docker 容器如何走代理[^c1-5]
+-- [[docker/镜像加速器vs代理-概念对比]] — 加速器与代理的定位区别，避免混淆
+-- [[外网如何使用代理进行翻墙]] — 代理鉴权（`authentication`）与安全注意[^c1-6]
++- [[docker/docker进行代理|docker进行代理]] — 宿主机已有 Clash 时，Docker 容器如何走代理[^c1-5]
++- [[docker/镜像加速器vs代理-概念对比|镜像加速器vs代理-概念对比]] — 加速器与代理的定位区别，避免混淆
++- [[外网如何使用代理进行翻墙|外网如何使用代理进行翻墙]] — 代理鉴权（`authentication`）与安全注意[^c1-6]
+ 
+ ---
+ 
+@@ -117,7 +117,7 @@ mihomo（Clash.Meta 内核）是 Clash 的活跃维护分支，特别适合**无
+ [^c1-2]: 素材来源 S5：mihomo 官方 systemd 示例，`Restart=always` 崩溃自愈 — <https://wiki.metacubex.one/en/start/>
+ [^c1-3]: 素材来源 S4：mihomo 官方 inbound 文档，`mixed-port` 同时提供 HTTP 与 SOCKS5 — <https://wiki.metacubex.one/en/config/inbound/>
+ [^c1-4]: 素材来源 S3/S2：`proxy-providers` 订阅导入；sing-box 需转换 — <https://wiki.metacubex.one/en/config/proxy-providers/>
+-[^c1-5]: 素材来源 S12：既有笔记《docker进行代理》，容器用宿主机 IP 而非 127.0.0.1 — [[docker/docker进行代理]]
++[^c1-5]: 素材来源 S12：既有笔记《docker进行代理》，容器用宿主机 IP 而非 127.0.0.1 — [[docker/docker进行代理|docker进行代理]]
+ [^c1-6]: 素材来源 S4/S2：入站暴露公网需加 `authentication` — <https://wiki.metacubex.one/en/config/general/>
+ 
+-> [[README|🏠 首页]] · [[02_安装mihomo内核|下一章 →]]
++> [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/02_安装mihomo内核|下一章 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm cf7441532345b4f6a88706df78fb933a47cf6d1caabae4ab4e003ba049d29afb
+另行确认覆盖原文后追加 --replace 89e1c314f21e8fbf576724d0ec467dbab07ff4acfc75dc6276b9e6f34877bc8e
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/.study-backups/89e1c314f21e8fbf576724d0ec467dbab07ff4acfc75dc6276b9e6f34877bc8e.md
+已发布 /Users/zhqznc/Documents/项目/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md
+

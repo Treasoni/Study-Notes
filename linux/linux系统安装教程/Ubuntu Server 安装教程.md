@@ -1,4 +1,5 @@
 ---
+title: Ubuntu Server 安装教程
 tags: [linux, ubuntu, 服务器, 系统安装]
 created: 2026-03-02
 updated: 2026-07-28
@@ -479,11 +480,11 @@ sudo su -
 ---
 
 ## 相关文档
-- [[linux MOC]] - Linux 学习笔记索引
-- [[Linux换源]] - 国内镜像源配置
-- [[linux的LVM管理]] - LVM 逻辑卷管理
-- [[linux磁盘相关的知识]] - 磁盘和分区深入理解
-- [[linux如何修改网络信息]] - Netplan 网络配置详解
+- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
+- [[linux/Linux换源|Linux换源]] - 国内镜像源配置
+- [[linux/linux的LVM管理|linux的LVM管理]] - LVM 逻辑卷管理
+- [[linux/linux磁盘相关的知识|linux磁盘相关的知识]] - 磁盘和分区深入理解
+- [[linux/linux如何修改网络信息|linux如何修改网络信息]] - Netplan 网络配置详解
 
 ## 参考资料
 - [Ubuntu 官方下载](https://ubuntu.com/download/server)

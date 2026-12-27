@@ -1,0 +1,76 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu curl SSL\350\277\236\346\216\245\351\227\256\351\242\230\346\216\222\346\237\245.md" b/-
+index e7df0b9b..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu curl SSL\350\277\236\346\216\245\351\227\256\351\242\230\346\216\222\346\237\245.md"	
++++ b/-
+@@ -1,4 +1,5 @@
+ ---
++title: Ubuntu curl SSL 连接问题排查
+ tags: [linux, ubuntu, 网络, 旁路由, ssl, 故障排查]
+ created: 2026-03-29
+ updated: 2026-03-29
+@@ -171,7 +172,7 @@ Ubuntu(192.168.110.x) ──▶ 旁路由 ──▶ 主路由 ──▶ 目标
+ ```
+ 
+ > [!info] 📚 相关知识
+-> 详见 [[软路由教程/旁路由原理详解##MASQUERADE 是什么？为什么要加？]]
++> 详见 [[软路由教程/旁路由原理详解#MASQUERADE 是什么？为什么要加？|旁路由原理详解 · MASQUERADE 是什么？为什么要加？]]
+ 
+ ---
+ 
+@@ -290,7 +291,7 @@ sudo netplan apply
+ ```
+ 
+ > [!info] 📚 参考资料
+-> 详见 [[linux如何修改网络信息]]
++> 详见 [[linux/linux如何修改网络信息|linux如何修改网络信息]]
+ 
+ ---
+ 
+@@ -329,9 +330,9 @@ ip route | grep default
+ 
+ | 概念 | 关系 | 说明 |
+ |------|------|------|
+-| [[软路由教程/旁路由原理详解]] | 根本原理 | 理解旁路由和非对称路由 |
+-| [[linux如何修改网络信息]] | 网络配置 | 修改 Ubuntu 网关设置 |
+-| [[软路由教程/iStoreOS爬梯配置指南]] | 代理配置 | 旁路由代理软件配置 |
++| [[软路由教程/旁路由原理详解\|旁路由原理详解]] | 根本原理 | 理解旁路由和非对称路由 |
++| [[linux/linux如何修改网络信息\|linux如何修改网络信息]] | 网络配置 | 修改 Ubuntu 网关设置 |
++| [[软路由教程/iStoreOS爬梯配置指南\|iStoreOS爬梯配置指南]] | 代理配置 | 旁路由代理软件配置 |
+ 
+ ## 个人笔记
+ 
+@@ -339,10 +340,10 @@ ip route | grep default
+ > （此处记录个人学习心得，更新时会被保留）
+ 
+ ## 相关文档
+-- [[linux MOC]] - Linux 学习笔记索引
+-- [[软路由教程/旁路由原理详解]]
+-- [[linux如何修改网络信息]]
+-- [[软路由教程/iStoreOS爬梯配置指南]]
++- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
++- [[软路由教程/旁路由原理详解|旁路由原理详解]]
++- [[linux/linux如何修改网络信息|linux如何修改网络信息]]
++- [[软路由教程/iStoreOS爬梯配置指南|iStoreOS爬梯配置指南]]
+ 
+ ## 参考资料
+ 
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 3b25a4b10cd0413446df7c9e06bbbe0919e36ca4322bc5c6e89d4fcc2f27035c
+另行确认覆盖原文后追加 --replace c69d9a3e925ef535108204d4804cc0670fcba523db0eeb0eaa2f09936f6befe3
+warning 44 代码块未指定语言 补充语言或 text
+warning 57 代码块未指定语言 补充语言或 text
+warning 85 代码块未指定语言 补充语言或 text
+warning 99 代码块未指定语言 补充语言或 text
+warning 149 代码块未指定语言 补充语言或 text
+warning 245 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/.study-backups/c69d9a3e925ef535108204d4804cc0670fcba523db0eeb0eaa2f09936f6befe3.md
+已发布 /Users/zhqznc/Documents/项目/linux/Ubuntu curl SSL连接问题排查.md
+warning 44 代码块未指定语言 补充语言或 text
+warning 57 代码块未指定语言 补充语言或 text
+warning 85 代码块未指定语言 补充语言或 text
+warning 99 代码块未指定语言 补充语言或 text
+warning 149 代码块未指定语言 补充语言或 text
+warning 245 代码块未指定语言 补充语言或 text
+

@@ -7,6 +7,8 @@ status: updated
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 远程连接与文件传输|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 用户管理|下一篇 →]]
+
 > [!note]
 > 本章将带你系统理解 Linux 的权限模型。从文件的 rwx 权限位到 chmod 的数字/符号模式，从所有者管理到 SUID/SGID/Sticky Bit 特殊权限，再到 umask 默认权限控制。学完本章，你将能精准控制谁可以读、写、执行你的文件——这是 Linux 安全的第一道防线，也是日常运维中最容易出问题的地方。
 
@@ -115,7 +117,7 @@ $ ls -l /shared/project/test.txt
 ```
 
 > [!note] 补充：有效 GID 可以被临时改变
-> 进程的有效 GID 与用户的主组配置并不总是相等。用 `newgrp <组名>` 或 `sg <组名> -c '命令'` 可以临时切换当前 shell / 进程的有效 GID，此后新建文件的组会跟随切换后的值。但这只影响当前会话，不会改动 `/etc/passwd` 里的主组配置——用户与组的完整管理见 [[linux常用命令/Linux 用户管理|Linux 用户管理]]。
+> 进程的有效 GID 与用户的主组配置并不总是相等。用 `newgrp <组名>` 或 `sg <组名> -c '命令'` 可以临时切换当前 shell / 进程的有效 GID，此后新建文件的组会跟随切换后的值。但这只影响当前会话，不会改动 `/etc/passwd` 里的主组配置——用户与组的完整管理见 [[linux/linux常用命令/Linux 用户管理|Linux 用户管理]]。
 
 SGID 对目录的完整用法（含数字模式 `2755`）见下文 **6.4 特殊权限：SUID / SGID / Sticky Bit**。
 
@@ -620,3 +622,5 @@ fi
 | 日期 | 变更 |
 |------|------|
 | 2026-09-14 | 新增 6.1 两节：**「新建文件的默认所有者与所属组」**（Owner 归创建者、Group 默认取进程有效主组而非任意附加组、父目录 SGID 例外、`newgrp`/`sg` 临时切换有效 GID）与**「权限判定的匹配顺序：首项匹配（First-Match Wins）」**（所有者 → 组 → 其他人三步命中即停、不叠加不取交集；组只读不影响所有者写入的实例；`----rw-r--` 反直觉陷阱；root 绕过权限位但执行仍需任一 `x` 位）。两节均补 `[!tip] 大白话` 类比；本章总结同步补充对应要点 |
+
+> [[linux/linux常用命令/Linux 远程连接与文件传输|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 用户管理|下一篇 →]]

@@ -12,7 +12,7 @@ status: 已完成
 source_project: github-network-timeout-solution
 ---
 
-> [[01_现象与诊断|← 上一章]] · [[README|🏠 首页]] · [[03_方案一_走代理|下一章 →]]
+> [[linux/GitHub 国内网络连接超时解决方案/01_现象与诊断|← 上一章]] · [[linux/GitHub 国内网络连接超时解决方案/README|🏠 首页]] · [[linux/GitHub 国内网络连接超时解决方案/03_方案一_走代理|下一章 →]]
 
 # 第 2 章：根因 — GFW 如何干扰大陆访问 GitHub
 
@@ -88,4 +88,4 @@ DNS 负责把 `github.com` 解析成 IP。GFW 在这里有两招：
 [^c2-s4]: TUM 学术综述《Survey on the Chinese Government's Censorship Mechanisms》(2023-06)，https://netintum.de/fileadmin/TUM/NET/NET-2023-06-1.pdf
 [^c2-s5]: ipdodo《GitHub 无法访问？2026 开发者终极网络抢救指南》(2026-03)，https://www.ipdodo.com/news/16580/
 
-> [[01_现象与诊断|← 上一章]] · [[README|🏠 首页]] · [[03_方案一_走代理|下一章 →]]
+> [[linux/GitHub 国内网络连接超时解决方案/01_现象与诊断|← 上一章]] · [[linux/GitHub 国内网络连接超时解决方案/README|🏠 首页]] · [[linux/GitHub 国内网络连接超时解决方案/03_方案一_走代理|下一章 →]]

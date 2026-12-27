@@ -1,4 +1,7 @@
 ---
+title: Linux 磁盘管理
+created: 2026-02-02
+updated: 2026-12-11
 tags: [linux]
 ---
 
@@ -391,5 +394,5 @@ sudo mount /dev/sdb1 /mnt
 ```
 
 ## 相关文档
-- [[linux MOC]] - Linux 学习笔记索引
-- [[linux的LVM管理]] | [[linux的文件权限]]
+- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
+- [[linux/linux的LVM管理|linux的LVM管理]] | [[linux/linux的文件权限|linux的文件权限]]

@@ -1,0 +1,22 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \346\227\245\345\277\227\347\256\241\347\220\206.md" b/-
+index 6e83c6ae..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \346\227\245\345\277\227\347\256\241\347\220\206.md"	
++++ b/-
+@@ -7,6 +7,8 @@ status: completed
+ source_project: linux-commands
+ ---
+ 
++> [[linux/linux常用命令/Linux 系统信息与硬件管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 网络诊断与排障|下一篇 →]]
++
+ > [!note]
+ > 日志是系统排障的"黑匣子"。从 journald 的二进制日志到 rsyslog 的灵活路由，从 logrotate 的自动轮转到集中式日志收集，本章帮你建立完整的日志管理知识体系，让排查问题时不再大海捞针。
+ 
+@@ -504,3 +506,5 @@ kill -USR1 $(cat /var/run/nginx.pid)
+ > | 清理 journald | `sudo journalctl --vacuum-size=500M` |
+ > | 手动轮转日志 | `sudo logrotate -f /etc/logrotate.d/nginx` |
+ > | 调试轮转 | `sudo logrotate -d /etc/logrotate.conf` |
++
++> [[linux/linux常用命令/Linux 系统信息与硬件管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 网络诊断与排障|下一篇 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 43d04dd8480b027e7970ec265459696203e0ee1a791cf303abcfa924b145c90c
+另行确认覆盖原文后追加 --replace bc5403d7498e152ac34630d5f2a492a66a5810b73675df06b5831bcb025ad4f8
+warning 55 代码块未指定语言 补充语言或 text

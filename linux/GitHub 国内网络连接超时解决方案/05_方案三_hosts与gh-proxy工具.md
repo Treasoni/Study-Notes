@@ -12,7 +12,7 @@ status: 已完成
 source_project: github-network-timeout-solution
 ---
 
-> [[04_方案二_国内镜像加速|← 上一章]] · [[README|🏠 首页]] · [[06_Agent场景落地|下一章 →]]
+> [[linux/GitHub 国内网络连接超时解决方案/04_方案二_国内镜像加速|← 上一章]] · [[linux/GitHub 国内网络连接超时解决方案/README|🏠 首页]] · [[linux/GitHub 国内网络连接超时解决方案/06_Agent场景落地|下一章 →]]
 
 # 第 5 章：方案三 — hosts 与 gh-proxy 工具
 
@@ -151,4 +151,4 @@ gh-proxy 官方提供两个版本（S15）：
 - **2026-08-29**：补充「容器内不生效」——GitHub520 改的是宿主 `/etc/hosts`，Docker 容器有独立 `/etc/hosts` 与内嵌 DNS，宿主映射不进入容器；给出 `--add-host` / `extra_hosts` 注入与 dnsmasq 动态方案。
 
 
-> [[04_方案二_国内镜像加速|← 上一章]] · [[README|🏠 首页]] · [[06_Agent场景落地|下一章 →]]
+> [[linux/GitHub 国内网络连接超时解决方案/04_方案二_国内镜像加速|← 上一章]] · [[linux/GitHub 国内网络连接超时解决方案/README|🏠 首页]] · [[linux/GitHub 国内网络连接超时解决方案/06_Agent场景落地|下一章 →]]

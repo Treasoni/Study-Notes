@@ -12,7 +12,7 @@ status: 已完成
 source_project: github-network-timeout-solution
 ---
 
-> [[05_方案三_hosts与gh-proxy工具|← 上一章]] · [[README|🏠 首页]] · [[07_决策速查表与常见坑|下一章 →]]
+> [[linux/GitHub 国内网络连接超时解决方案/05_方案三_hosts与gh-proxy工具|← 上一章]] · [[linux/GitHub 国内网络连接超时解决方案/README|🏠 首页]] · [[linux/GitHub 国内网络连接超时解决方案/07_决策速查表与常见坑|下一章 →]]
 
 # 第 6 章：Agent 场景落地 — 给拉包工具配好网络
 
@@ -120,4 +120,4 @@ systemctl show --property=Environment docker
 下一章我们把所有方案收拢成一张「决策速查表」：遇到超时先查哪步、有代理和无代理各走哪条路，以及全流程的坑位清单。
 
 
-> [[05_方案三_hosts与gh-proxy工具|← 上一章]] · [[README|🏠 首页]] · [[07_决策速查表与常见坑|下一章 →]]
+> [[linux/GitHub 国内网络连接超时解决方案/05_方案三_hosts与gh-proxy工具|← 上一章]] · [[linux/GitHub 国内网络连接超时解决方案/README|🏠 首页]] · [[linux/GitHub 国内网络连接超时解决方案/07_决策速查表与常见坑|下一章 →]]

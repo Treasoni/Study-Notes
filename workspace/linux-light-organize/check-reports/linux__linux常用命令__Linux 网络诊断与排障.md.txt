@@ -1,0 +1,15 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md
+
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:10 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:10 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:10 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:505 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:586 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:746 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:746 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux常用命令/Linux 网络诊断与排障.md:746 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，8 项警告
+未完成真实渲染验证（仅静态检查）

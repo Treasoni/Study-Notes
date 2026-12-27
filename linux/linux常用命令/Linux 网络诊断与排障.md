@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 日志管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 远程连接与文件传输|下一篇 →]]
+
 > [!note]
 > 网络问题是日常开发和运维中最常遇到的故障来源之一。本章将系统性地介绍 Linux 下的网络诊断工具链：从连通性测试、DNS 解析、路由追踪，到端口检测、HTTP 服务验证和抓包分析。学完本章，你将掌握一套完整的网络排障方法，遇到网络问题时不再是盲目猜测，而是逐步排查、精准定位。
 
@@ -740,3 +742,5 @@ sudo tcpdump -i any -n host myapp.example.com -c 100
 ## 下一步
 
 掌握了网络诊断工具后，第六章将转向 **权限管理与安全基础**，学习 Linux 文件权限模型、chmod/chown 的实战用法，以及如何设置安全的默认权限。
+
+> [[linux/linux常用命令/Linux 日志管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 远程连接与文件传输|下一篇 →]]

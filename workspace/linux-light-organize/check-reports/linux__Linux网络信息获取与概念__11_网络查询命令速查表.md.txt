@@ -1,0 +1,50 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md
+
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:12 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:12 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:22 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:23 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:24 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:25 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:26 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:27 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:28 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:29 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:30 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:31 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:32 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:33 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:34 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:35 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:36 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:37 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:38 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:39 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:40 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:41 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:42 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:43 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:44 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:45 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:46 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:47 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:49 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:50 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:200 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:201 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:202 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:203 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:204 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:205 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:206 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:207 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:208 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:209 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:210 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:216 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md:216 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，43 项警告
+未完成真实渲染验证（仅静态检查）

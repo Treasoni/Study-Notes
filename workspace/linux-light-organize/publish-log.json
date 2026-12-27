@@ -1,0 +1,314 @@
+[
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/01_现象与诊断.md",
+    "confirm": "b315b18d5b59bb3d2fef5e1ce44cfdb5cd360dde8dfafceda63ef0168181765c",
+    "replace": "7c72e6072e6a868be6623fc3845329bec006cc06340dbd140477de005cf21cb7",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/02_根因_GFW如何干扰大陆访问GitHub.md",
+    "confirm": "c0483357b2e67c0417fac3964a00a212bc5aeac77c9bc7c662d9a3d811fda7d9",
+    "replace": "57bcb62fe56256fed609051a9799d603beaff834010c1dd18bd4fbea1be1a6b3",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/03_方案一_走代理.md",
+    "confirm": "ab10b60325d887cda41ac2b88ae943cc9cd0fad9346118bcbd853522f4ed72b0",
+    "replace": "79386ee7a082bedd59f3febcfb35244e14bb397c98619a385b5014e5a93c7b7a",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/04_方案二_国内镜像加速.md",
+    "confirm": "a220ccb96158a5a8c24b95e7d6fe1e7b03f7795a74e30822a8d25a201c8dc382",
+    "replace": "f7a0cbd689af83ed3bb5b445118464d72c3467d934b8193807559d88fcc20a2a",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/05_方案三_hosts与gh-proxy工具.md",
+    "confirm": "c9b783e326da29f5fda02e8140a009eea6be5ce8c6f1484dad1ed996ec3fc490",
+    "replace": "41b8aac41e34483f94765a01b84a0fb12c72d8c8652bd7012aa313c68b6f6c06",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/06_Agent场景落地.md",
+    "confirm": "0097f70d21aa8f5310579063c7bde37d82d70a99aeb7deb7bf7baa11879607ff",
+    "replace": "24134ecd2bd235ed753e8a5b9e0a149817021d1e920e36139f3833ce36a774ca",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/07_决策速查表与常见坑.md",
+    "confirm": "4703d5d6569f1e3e5ab2e5d9327bc90c18762c2890493d8afec0fc35c30c99f5",
+    "replace": "c309815facba97825273856150e1aa933d96e703e9c98dd09336246b103f0657",
+    "ok": true
+  },
+  {
+    "file": "linux/GitHub 国内网络连接超时解决方案/README.md",
+    "confirm": "4bea8627cac1c8280ff260d73ec67c5de98b45d8d91adbfa60c8902f02efff9c",
+    "replace": "13c54c2f44a6a5e6ab9214e366dfae3d3a3d7ff923af8efdc21307a06362f340",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux换源.md",
+    "confirm": "777d7bff48b103189e3cd9866ab163203666dc4688e0e4dd48cfec18abd18bff",
+    "replace": "5fd13fcf4d704a5cb0092c50d719ead074cf98a811f22947420d3137d8e0e838",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/01_网络信息查询概览与工具链.md",
+    "confirm": "489d312078cf486c3db9a1e11dd39efe892bd9a801984b50a3512b761afae7b1",
+    "replace": "c1577d4cb2270849a7d0fb38d03300397cb340bf4e5aa1748311c7b599035ace",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/02_网络接口与链路层信息.md",
+    "confirm": "157059bb1af0de93e8910758e45167185e20b7bd9b4f81d696ce6a1a2a9bfb1b",
+    "replace": "62b8d5c337bc2596d2830b538a8c2ba2398a3a05e35a0158d4cd9483d48a6c21",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/03_IP地址与子网信息.md",
+    "confirm": "72e7f54d6bcb808d3b041efb134930224af1b7692186b07374535aa27a8e908e",
+    "replace": "684b03d49e8631a261968e09579680a89b955597516bcbb0ccbea2227795c7d0",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/04_路由表信息.md",
+    "confirm": "31a88a481ad83cc6200fbb7006efe73791c3f9a55d115aaff2b0c59b78efccfe",
+    "replace": "649597e02a57033d4ed3e24ab5e1a0ef960040460fbcc95ac25f045200f02c26",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/05_DNS解析与域名信息.md",
+    "confirm": "53de64ae25e849d47685ab39a13382c9d05575dc1ab16b5e80a6ad0db1dc5065",
+    "replace": "01dd060edd43e8fbb8ffac5575f14b3ce02ad1b1ad779eb34f8eacd52aefe40f",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/06_ARP与邻居发现.md",
+    "confirm": "67abdc3906f7d2e464d1533cc18d23bd1c06eaa8f4665d96afa31f4d450762f6",
+    "replace": "5746ef872237de68af2e6ba25924f3f4420fa546ce81c8ca387def24d71c8c17",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md",
+    "confirm": "588a070be8fff90b58a39a744220bb128e23798ec4bd9472b960bd067d8ba595",
+    "replace": "262cfd859693748e2fa10ad646876832cf9f5e6f6626152c79f16e7eabb4ee27",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/08_无线网络信息.md",
+    "confirm": "171faf565cb77671a00d79462d26682211b044e48b01643628578210c4a0cb86",
+    "replace": "6e82dad7f5ea807852383b94c463c3c073c4ca375a7ad5dd9015dbbcd6b11b6a",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/09_网络监控与统计.md",
+    "confirm": "adb7ba78c7593109eb639b2b7b3b2cc6974b16319cf4eeede32179d55a221056",
+    "replace": "195892c79d3e457823c42701232923b6931cce9ab24fc7e2194917c11fc56817",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/10_抓包与协议分析基础.md",
+    "confirm": "737337449bbaaedc959841db253d447654f38a9d3cbe6baf2188edf9d177ce11",
+    "replace": "5ff23dc3ffcbc954b5da767a464a446b3fdfc991982083f1b67141a9fb301769",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/11_网络查询命令速查表.md",
+    "confirm": "63e5338e26f865d6b08dc6e8c8b18a7452a631ff05aac79c2363e1db85365d36",
+    "replace": "0b51c7e2137e0fe612f6b52cb2d6fd459e9d42ff3ce110061bb4859cd87a6e88",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu Server SSH 配置指南.md",
+    "confirm": "c63fd747da9b69a38360dddfdb02c8a086562bc666a8630b92782ab901da2812",
+    "replace": "2bbf8153ea1ce362a19a94b968a3df96ca0f218c56a8f56e093db24d66f75f79",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu curl SSL连接问题排查.md",
+    "confirm": "3b25a4b10cd0413446df7c9e06bbbe0919e36ca4322bc5c6e89d4fcc2f27035c",
+    "replace": "c69d9a3e925ef535108204d4804cc0670fcba523db0eeb0eaa2f09936f6befe3",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md",
+    "confirm": "cf7441532345b4f6a88706df78fb933a47cf6d1caabae4ab4e003ba049d29afb",
+    "replace": "89e1c314f21e8fbf576724d0ec467dbab07ff4acfc75dc6276b9e6f34877bc8e",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/02_安装mihomo内核.md",
+    "confirm": "8377c44045a1e8fadb2ca90adad6514cc417ee7e62980da94906115062121a81",
+    "replace": "ed19d6646b1bc4de5b8e30c7c4ec303b11175fe0b6ee0c3d36036b0ce5226e9e",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/03_配置config.yaml.md",
+    "confirm": "2e24377f42df5aa1e0bff8ffc5bac25033b61f925e079868a3661cf53b406cef",
+    "replace": "78c9d4c3564dd1d1b75de918d30990a538a3ae7aef8b68a2653965e371cee7d6",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管.md",
+    "confirm": "d42132ad90edf9d0213d818542f83929a4003a6c0df8fa08471b24849db082aa",
+    "replace": "71bca5b0f772fe6c4926b1a0116296a36ac2a39f5f2fdcf4964ddda55634045d",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/05_Docker走代理.md",
+    "confirm": "13d1846531ccf0f1e1c81c602df5a7c591c89d3f9c27bd6059066514d691058b",
+    "replace": "b3a7f01522d3313195e774b450f2e3f2da1bacbd9b96e27d0968c7ced02c934b",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/06_验证清单与常见坑.md",
+    "confirm": "d7c58665345f0f5c8c1ab1d677a7bc422048d4d6c64f573def1552ecab7d452d",
+    "replace": "f8832f3f33abf0210925caa1d33b735cb337e6e3769453fa4919d7e74f4d6455",
+    "ok": true
+  },
+  {
+    "file": "linux/Ubuntu服务器配置代理与Docker出网/README.md",
+    "confirm": "26c71e67a5937d978da99588ee47a0345c725619311a75d968678d0d5fdbeea4",
+    "replace": "b33cdbff350fa42ea72c65ef16d973d30ac3ae299d9be3f065e83bc41f8ac328",
+    "ok": true
+  },
+  {
+    "file": "linux/WSL-Windows子系统forLinux.md",
+    "confirm": "726ff3c6166bbcd9ff21fe5c9e94cf56f8d765b4de1d7ce00ccef90013bdc8ed",
+    "replace": "0ca4fd0a176d79f397fa9803791cd307882e5f7ee0a71d9f4d2388485bfd675b",
+    "ok": true
+  },
+  {
+    "file": "linux/cpu的线程和内核.md",
+    "confirm": "549de332e8c3c7ff85cad39edc45df1c757f9428894704db368d716ee6f0c483",
+    "replace": "6430c6e8f96b6a77b13776c609cbe3fe239941ebab9fb74ee6c8078decb09c56",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux Shell 实用技巧.md",
+    "confirm": "f0177e45b9b0ecfb7e30c9c5d57b2cecc272044994eb80590f37cddecd46b11c",
+    "replace": "66de2b92b15193f069e80408d97a76a8fb6816aa392855228ec7ffd292492631",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 定时任务与自动化.md",
+    "confirm": "57f31317dd1ab7922a4c0caa4b5da9f9ea0b0cd28a5b36d2f034a56e8eec0077",
+    "replace": "a3221e5321b91d2c3af063a91dec6b2ad507916b42f89500217802d30ad55228",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 文件与目录操作.md",
+    "confirm": "1074aeb9c26b328b3856232533a102d1e09bf5c7d88ee921db6d1abf849ee9ba",
+    "replace": "b516343e522649451ccd84024c1ef95a983d1e28cf5e239fcda9b1ea9def8846",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 文件内容查看与搜索.md",
+    "confirm": "15aa50bda9acf52c50e2f793f0ec309e3e9bb8fe7f9b0a24ff50066dccb2361d",
+    "replace": "eca50b588168411e43e7f54bbfd0bcd754f6ce32629d6dd66de5e64732bf5825",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 文本处理三剑客.md",
+    "confirm": "a7f526826ffb4230ea471b40e262a3eef228cc3b4c1f64d0f9729c1c4624c840",
+    "replace": "bb38a9e37f2f3de68ebb702fed5fe3fb4e6bd8e1e4db96bc04cba0967f3a7e80",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 日志管理.md",
+    "confirm": "43d04dd8480b027e7970ec265459696203e0ee1a791cf303abcfa924b145c90c",
+    "replace": "bc5403d7498e152ac34630d5f2a492a66a5810b73675df06b5831bcb025ad4f8",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 权限管理基础.md",
+    "confirm": "8829932b07cba34d75f4e50267960cf0520ac838365dcbd94e9370b42240121c",
+    "replace": "b0fab4fd3918aed30305c1acea47aa31e79593f2c9d2d93d5b390359ecb1fdfc",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 用户管理.md",
+    "confirm": "e55a8aab87ca3be72a65f428b4c857afca77c251f28a361238e35e0826c28079",
+    "replace": "bc47aa2bfbd8dd1bd9428d8cc210cbc439af34ffaa5247dc974df6ee7ee484fa",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 磁盘与存储管理.md",
+    "confirm": "0696f42cc2facca3b5dfd26f27ffe872580fd854a374803aed484a8c8106600a",
+    "replace": "caa6bb17b4e2e3c315cc253e41f06ca5ca3306ac8da82cca3cfa2dbd760290d5",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 系统信息与硬件管理.md",
+    "confirm": "3a008f04620d00f59f5080f7a182c0efb52b5b9c01922320ea33f9f3b0848767",
+    "replace": "ee338aaeb5a039d5b5a9fffeaae59eb90d33e6211b60f0af35b2d2cdefa6c074",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 网络诊断与排障.md",
+    "confirm": "f963c0565157e5d79fce5f24869af09d4cf53f204e5b4d1fff039f89a6848cb2",
+    "replace": "39b4f54d0d7e4bb52888bf4f7bb393c9b7fbf46e269eb4b4d997dd7c4ba19645",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 软件包管理.md",
+    "confirm": "18b8726a2aadc4f79ca856737154698853a30e849dfae3c03ae87da1ffd81836",
+    "replace": "70e28fa20bc97de544e9d4a46ab98c220fdb9daa49b155c56b0f781d5dac4d06",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 进程管理与系统监控.md",
+    "confirm": "2613c2ce8a3a0a75c4b5863798b2940115504b57ca3adb9205c5712de8a025b5",
+    "replace": "82e45debb8556648868bd59cf324d7be2567f49a5f9f2fc19b1f0eaf8275155b",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 远程连接与文件传输.md",
+    "confirm": "75312dd730ca63bdf6e24ad01978f5dc793c2aab0313657c4251cefcc0cccdd3",
+    "replace": "7254b67fff40cf40efeea510049debe7d9f30488e8cea370e410bad38bbccb27",
+    "ok": true
+  },
+  {
+    "file": "linux/linux的LVM管理.md",
+    "confirm": "b63c80b01508e4738bb104b024d4dca9d2cee4327a8f0ce7a511c1246e8935cd",
+    "replace": "84fbc39ddc9215e07af9b42a52f566a5bd2f4b388ec3428451d2cc1d0fd187ee",
+    "ok": true
+  },
+  {
+    "file": "linux/linux的文件权限.md",
+    "confirm": "33fd7de51e131a0811e58f0cf5102358b47ec3ff789eb5a028a0984596f9857d",
+    "replace": "92b12d3af0dafb416692031db4810ed56d9abcfaf66c4a4963e052e2446ab5d5",
+    "ok": true
+  },
+  {
+    "file": "linux/linux磁盘相关的知识.md",
+    "confirm": "64f74707737462aadfbbf926f738d74d4a7d5c2d6bd4a5462f739692f20f399e",
+    "replace": "4cc55f0f4f5b85aca10a38e7575869cab6d2933bcd0737bd186781c04d776a56",
+    "ok": true
+  },
+  {
+    "file": "linux/linux系统安装教程/Ubuntu Server 安装教程.md",
+    "confirm": "92556a060b67f418606e350d3e96b93db4d2b1be9ab42b6f5d59f82e6476d7bc",
+    "replace": "24414106abed15fb5255b79eb544cf1641d4745c8543c4150326104f78c32701",
+    "ok": true
+  },
+  {
+    "file": "linux/Linux网络信息获取与概念/_index.md",
+    "confirm": "6780443eff4f07b390659308babe1bc075921df7fddd5ae1cad3aa19a3aa5788",
+    "replace": "09ecd703b00fc32b3511dbfe155f31e8582001ade391b3d745d4b7890d5b449f",
+    "ok": true
+  },
+  {
+    "file": "linux/linux MOC.md",
+    "confirm": "51aaeae9c1f4ba0eff5f3ff3a3b159bbf475ce6114e16233a7f74708abca8d46",
+    "replace": "667d7f0216b294c95c39a3c0da2bb76e323187d5ce3738960f4dceeb3fcb7fc6",
+    "ok": true
+  },
+  {
+    "file": "linux/linux常用命令/Linux 常用命令速查索引.md",
+    "confirm": "b06412ba4f067df9c04022cddd82f57b977c42b1d1254c39feca9ff915c3795b",
+    "replace": "ffaed6118f5c90886c4b7d1c21ee251cb73b379563a89de90239de1590d04d74",
+    "ok": true
+  }
+]

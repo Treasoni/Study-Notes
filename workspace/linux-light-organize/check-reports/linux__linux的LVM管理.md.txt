@@ -1,0 +1,16 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/linux的LVM管理.md
+
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:16 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:46 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:56 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:67 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:173 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:243 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:799 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:800 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux的LVM管理.md:800 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，9 项警告
+未完成真实渲染验证（仅静态检查）

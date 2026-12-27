@@ -13,7 +13,7 @@ status: 已完成
 source_project: ubuntu-server-proxy-docker
 ---
 
-> [[04_系统级代理接管|← 上一章]] · [[README|🏠 首页]] · [[06_验证清单与常见坑|下一章 →]]
+> [[linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/06_验证清单与常见坑|下一章 →]]
 
 # 第 5 章：Docker 走代理
 
@@ -208,6 +208,6 @@ docker run --rm --env HTTP_PROXY=http://192.168.1.100:7890 \
 [^c5-1]: Docker Docs — Configure the Docker daemon to use a proxy. <https://docs.docker.com/engine/daemon/proxy/>
 [^c5-2]: Docker Docs — Configure proxy using the CLI. <https://docs.docker.com/engine/cli/proxy/>
 [^c5-3]: Docker Forums 社区讨论：容器内访问宿主机代理需用 docker0 网关 / host-gateway（结合既有笔记交叉验证）。
-[^c5-4]: 既有笔记 [[docker/docker进行代理]] — 宿主机已有 Clash 时，容器 HTTP_PROXY 要用宿主机 IP 而非 127.0.0.1。
+[^c5-4]: 既有笔记 [[docker/docker进行代理|docker进行代理]] — 宿主机已有 Clash 时，容器 HTTP_PROXY 要用宿主机 IP 而非 127.0.0.1。
 
-> [[04_系统级代理接管|← 上一章]] · [[README|🏠 首页]] · [[06_验证清单与常见坑|下一章 →]]
+> [[linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/06_验证清单与常见坑|下一章 →]]

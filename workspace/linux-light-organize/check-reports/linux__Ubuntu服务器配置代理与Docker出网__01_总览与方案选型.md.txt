@@ -1,0 +1,15 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md
+
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:16 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:16 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:99 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:100 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:101 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:120 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:123 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型.md:123 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，8 项警告
+未完成真实渲染验证（仅静态检查）

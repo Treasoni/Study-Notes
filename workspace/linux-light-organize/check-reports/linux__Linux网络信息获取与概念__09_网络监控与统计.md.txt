@@ -1,0 +1,19 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md
+
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:70 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:160 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:246 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:321 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:337 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:641 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:672 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:672 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/09_网络监控与统计.md:672 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，12 项警告
+未完成真实渲染验证（仅静态检查）

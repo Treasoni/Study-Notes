@@ -13,7 +13,7 @@ status: 已完成
 source_project: ubuntu-server-proxy-docker
 ---
 
-> [[02_安装mihomo内核|← 上一章]] · [[README|🏠 首页]] · [[04_系统级代理接管|下一章 →]]
+> [[linux/Ubuntu服务器配置代理与Docker出网/02_安装mihomo内核|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管|下一章 →]]
 
 # 第 3 章：配置 config.yaml
 
@@ -52,7 +52,7 @@ ipv6: false                 # 服务器有 IPv6 但订阅不支持时可关掉�
 为什么要同时开？因为 Docker 容器访问宿主机时走的是 **docker0 网桥**，源地址是网桥网段的 IP（如 `172.17.0.1`），**不是** `127.0.0.1`。只有 `allow-lan: true` 且 `bind-address: "*"` 时，mihomo 才愿意接受来自 docker0 网桥的连接。换句话说：`allow-lan` 决定「允不允许别人进」，`bind-address` 决定「门开在哪些墙」[^c3-1][^c3-2]。
 
 > [!warning] 安全警告
-> 一旦 `bind-address: "*"`，如果你的服务器有公网 IP，代理端口对公网也是开放的。**HTTP/SOCKS 明文代理被公网扫描到后极易被劫持做跳板**。如果服务器暴露在公网，务必在顶层加 `authentication`（用户名+密码），或者用 ufw 只放行内网来源（`ufw allow from 192.168.0.0/16 to any port 7890 proto tcp`）。不推荐为图省事直接公网开放代理端口[^c3-1]（可对照既有笔记 [[外网如何使用代理进行翻墙]] 里的 Clash 认证部分）。
+> 一旦 `bind-address: "*"`，如果你的服务器有公网 IP，代理端口对公网也是开放的。**HTTP/SOCKS 明文代理被公网扫描到后极易被劫持做跳板**。如果服务器暴露在公网，务必在顶层加 `authentication`（用户名+密码），或者用 ufw 只放行内网来源（`ufw allow from 192.168.0.0/16 to any port 7890 proto tcp`）。不推荐为图省事直接公网开放代理端口[^c3-1]（可对照既有笔记 [[外网如何使用代理进行翻墙|外网如何使用代理进行翻墙]] 里的 Clash 认证部分）。
 
 > [!tip] 大白话：allow-lan 像「门禁开放」
 > 默认门禁只放行自己人（127.0.0.1）；`allow-lan: true` 是把公司访客也放进来（局域网设备）；`bind-address: "*"` 则是把所有大门（所有网卡 IP）都装上这套门禁。Docker 容器走的是后门（docker0 网桥），不开后门它们就进不来——但门全开了，小偷（公网扫描）也可能进来，所以要加锁（authentication）或拉警戒线（ufw）。
@@ -199,4 +199,4 @@ journalctl -u mihomo -ocat -e    # 有异常看日志
 [^c3-2]: 素材来源 S4：mihomo 官方文档 inbound（mixed-port / port / socks-port；`listen: 0.0.0.0` 明文代理安全警告）— <https://wiki.metacubex.one/en/config/inbound/>
 [^c3-3]: 素材来源 S3：mihomo 官方文档 proxy-providers（type / url / path / interval / health-check；SAFE_PATHS；filter / exclude-filter / exclude-type）— <https://wiki.metacubex.one/en/config/proxy-providers/>
 
-> [[02_安装mihomo内核|← 上一章]] · [[README|🏠 首页]] · [[04_系统级代理接管|下一章 →]]
+> [[linux/Ubuntu服务器配置代理与Docker出网/02_安装mihomo内核|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管|下一章 →]]

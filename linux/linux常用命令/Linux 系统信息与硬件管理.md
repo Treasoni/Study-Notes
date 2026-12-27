@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 定时任务与自动化|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 日志管理|下一篇 →]]
+
 > [!note]
 > 排查问题、配置系统、申请资源时，快速获取系统信息是基本功。从内核版本到 CPU 架构，从内存大小到磁盘硬件信息，本章整理所有常用的系统查询命令，帮你一眼看透机器的软硬件全貌。
 
@@ -445,3 +447,5 @@ ncal -w
 > | 内核日志 | `dmesg \| tail` |
 > | 内核参数 | `sysctl -a` |
 > | 时间与时区 | `timedatectl` |
+
+> [[linux/linux常用命令/Linux 定时任务与自动化|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 日志管理|下一篇 →]]

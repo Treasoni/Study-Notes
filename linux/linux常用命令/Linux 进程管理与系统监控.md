@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 文本处理三剑客|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 定时任务与自动化|下一篇 →]]
+
 > [!note]
 > 服务器上某个服务突然响应变慢了，是哪个进程占满了 CPU？深夜运行的脚本退出终端后就中断了怎么办？服务挂了该怎么重启？这些问题都绕不开进程管理。本章将系统性地覆盖 Linux 进程查看、实时监控、进程终止、服务管理、日志查询以及后台作业控制，让你能从容应对日常运维中的"进程类"问题。
 
@@ -649,3 +651,5 @@ sudo journalctl --vacuum-size=200M
 ## 下一步
 
 进程和服务管理是排查问题的核心技能。下一章我们将转向 **网络诊断与排障**，学习如何用 `ping`、`curl`、`ss`、`tcpdump` 等工具诊断网络连通性问题——这是排查"为什么服务访问不了"这类问题的必备技能。
+
+> [[linux/linux常用命令/Linux 文本处理三剑客|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 定时任务与自动化|下一篇 →]]

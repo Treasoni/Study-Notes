@@ -1,0 +1,29 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu\346\234\215\345\212\241\345\231\250\351\205\215\347\275\256\344\273\243\347\220\206\344\270\216Docker\345\207\272\347\275\221/04_\347\263\273\347\273\237\347\272\247\344\273\243\347\220\206\346\216\245\347\256\241.md" b/-
+index 33056192..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu\346\234\215\345\212\241\345\231\250\351\205\215\347\275\256\344\273\243\347\220\206\344\270\216Docker\345\207\272\347\275\221/04_\347\263\273\347\273\237\347\272\247\344\273\243\347\220\206\346\216\245\347\256\241.md"
++++ b/-
+@@ -13,7 +13,7 @@ status: 已完成
+ source_project: ubuntu-server-proxy-docker
+ ---
+ 
+-> [[03_配置config.yaml|← 上一章]] · [[README|🏠 首页]] · [[05_Docker走代理|下一章 →]]
++> [[linux/Ubuntu服务器配置代理与Docker出网/03_配置config.yaml|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/05_Docker走代理|下一章 →]]
+ 
+ # 第 4 章：系统级代理接管
+ 
+@@ -149,4 +149,4 @@ git ls-remote https://github.com/git/git.git HEAD
+ [^c4-2]: apt-transport-http(1) — apt 手动页（S10）— <https://manpages.debian.org/stable/apt/apt-transport-http.1.en.html>
+ [^c4-3]: git-config — http.proxy（S9）— <https://git-scm.com/docs/git-config>
+ 
+-> [[03_配置config.yaml|← 上一章]] · [[README|🏠 首页]] · [[05_Docker走代理|下一章 →]]
++> [[linux/Ubuntu服务器配置代理与Docker出网/03_配置config.yaml|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/05_Docker走代理|下一章 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm d42132ad90edf9d0213d818542f83929a4003a6c0df8fa08471b24849db082aa
+另行确认覆盖原文后追加 --replace 71bca5b0f772fe6c4926b1a0116296a36ac2a39f5f2fdcf4964ddda55634045d
+warning 75 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/Ubuntu服务器配置代理与Docker出网/.study-backups/71bca5b0f772fe6c4926b1a0116296a36ac2a39f5f2fdcf4964ddda55634045d.md
+已发布 /Users/zhqznc/Documents/项目/linux/Ubuntu服务器配置代理与Docker出网/04_系统级代理接管.md
+warning 75 代码块未指定语言 补充语言或 text
+

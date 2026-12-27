@@ -1,0 +1,24 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md
+
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:113 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:125 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:137 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:148 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:160 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:169 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:187 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:196 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:243 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:259 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:275 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:290 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:483 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:484 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:485 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:486 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux系统安装教程/Ubuntu Server 安装教程.md:487 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，17 项警告
+未完成真实渲染验证（仅静态检查）

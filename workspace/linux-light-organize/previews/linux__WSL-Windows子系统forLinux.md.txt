@@ -1,0 +1,43 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/WSL-Windows\345\255\220\347\263\273\347\273\237forLinux.md" b/-
+index 5474b796..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/WSL-Windows\345\255\220\347\263\273\347\273\237forLinux.md"
++++ b/-
+@@ -1,4 +1,5 @@
+ ---
++title: WSL (Windows Subsystem for Linux)
+ tags: [wsl, windows, linux, 开发环境, 虚拟化]
+ created: 2026-03-29
+ updated: 2026-03-29
+@@ -230,7 +231,7 @@ docker run -d -p 8080:80 nginx
+ ```
+ 
+ > [!tip] 相关文档
+-> 详细的 Docker 安装配置见 [[../docker/Windows-DockerDesktop安装指南-国内网络版]]
++> 详细的 Docker 安装配置见 [[docker/Windows-DockerDesktop安装指南-国内网络版|Windows-DockerDesktop安装指南-国内网络版]]
+ 
+ ---
+ 
+@@ -312,7 +313,7 @@ sudo apt update
+ 
+ | 概念 | 关系 |
+ |------|------|
+-| [[../docker/Windows-DockerDesktop安装指南-国内网络版]] | Docker Desktop 依赖 WSL 2 运行 Linux 容器 |
++| [[docker/Windows-DockerDesktop安装指南-国内网络版\|Windows-DockerDesktop安装指南-国内网络版]] | Docker Desktop 依赖 WSL 2 运行 Linux 容器 |
+ | 虚拟机 (VM) | WSL 2 使用轻量级虚拟机，但比传统 VM 更轻量 |
+ | Hyper-V | WSL 2 底层使用 Hyper-V 技术 |
+ | Windows Terminal | 推荐的 WSL 终端工具 |
+@@ -350,7 +351,7 @@ sudo apt update
+ ---
+ 
+ ## 相关文档
+-- [[linux MOC]] - Linux 学习笔记索引
++- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
+ 
+ ## 个人笔记
+ 
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 726ff3c6166bbcd9ff21fe5c9e94cf56f8d765b4de1d7ce00ccef90013bdc8ed
+另行确认覆盖原文后追加 --replace 0ca4fd0a176d79f397fa9803791cd307882e5f7ee0a71d9f4d2388485bfd675b
+warning 28 代码块未指定语言 补充语言或 text
+warning 137 代码块未指定语言 补充语言或 text
+warning 161 代码块未指定语言 补充语言或 text
+warning 321 代码块未指定语言 补充语言或 text

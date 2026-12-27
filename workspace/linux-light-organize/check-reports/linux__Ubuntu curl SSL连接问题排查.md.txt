@@ -1,0 +1,22 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md
+
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:44 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:57 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:85 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:99 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:149 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:175 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:245 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:294 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:333 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:334 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:335 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:343 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:344 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:345 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Ubuntu curl SSL连接问题排查.md:346 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，15 项警告
+未完成真实渲染验证（仅静态检查）

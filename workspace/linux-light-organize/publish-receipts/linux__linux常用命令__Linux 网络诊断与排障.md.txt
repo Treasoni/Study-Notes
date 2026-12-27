@@ -1,0 +1,31 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \347\275\221\347\273\234\350\257\212\346\226\255\344\270\216\346\216\222\351\232\234.md" b/-
+index 82d05457..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \347\275\221\347\273\234\350\257\212\346\226\255\344\270\216\346\216\222\351\232\234.md"	
++++ b/-
+@@ -7,6 +7,8 @@ status: completed
+ source_project: linux-commands
+ ---
+ 
++> [[linux/linux常用命令/Linux 日志管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 远程连接与文件传输|下一篇 →]]
++
+ > [!note]
+ > 网络问题是日常开发和运维中最常遇到的故障来源之一。本章将系统性地介绍 Linux 下的网络诊断工具链：从连通性测试、DNS 解析、路由追踪，到端口检测、HTTP 服务验证和抓包分析。学完本章，你将掌握一套完整的网络排障方法，遇到网络问题时不再是盲目猜测，而是逐步排查、精准定位。
+ 
+@@ -740,3 +742,5 @@ sudo tcpdump -i any -n host myapp.example.com -c 100
+ ## 下一步
+ 
+ 掌握了网络诊断工具后，第六章将转向 **权限管理与安全基础**，学习 Linux 文件权限模型、chmod/chown 的实战用法，以及如何设置安全的默认权限。
++
++> [[linux/linux常用命令/Linux 日志管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 远程连接与文件传输|下一篇 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm f963c0565157e5d79fce5f24869af09d4cf53f204e5b4d1fff039f89a6848cb2
+另行确认覆盖原文后追加 --replace 39b4f54d0d7e4bb52888bf4f7bb393c9b7fbf46e269eb4b4d997dd7c4ba19645
+warning 505 代码块未指定语言 补充语言或 text
+warning 586 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/linux常用命令/.study-backups/39b4f54d0d7e4bb52888bf4f7bb393c9b7fbf46e269eb4b4d997dd7c4ba19645.md
+已发布 /Users/zhqznc/Documents/项目/linux/linux常用命令/Linux 网络诊断与排障.md
+warning 505 代码块未指定语言 补充语言或 text
+warning 586 代码块未指定语言 补充语言或 text
+

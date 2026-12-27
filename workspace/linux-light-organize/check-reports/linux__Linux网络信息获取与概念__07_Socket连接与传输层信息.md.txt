@@ -1,0 +1,24 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md
+
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:23 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:85 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:189 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:225 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:253 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:270 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:302 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:358 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:430 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:474 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:516 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:566 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:566 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md:566 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，17 项警告
+未完成真实渲染验证（仅静态检查）

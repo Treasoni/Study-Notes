@@ -1,0 +1,29 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \347\224\250\346\210\267\347\256\241\347\220\206.md" b/-
+index f15cf170..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \347\224\250\346\210\267\347\256\241\347\220\206.md"	
++++ b/-
+@@ -7,6 +7,8 @@ status: completed
+ source_project: linux-commands
+ ---
+ 
++> [[linux/linux常用命令/Linux 权限管理基础|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 磁盘与存储管理|下一篇 →]]
++
+ > [!note]
+ > Linux 是多用户操作系统，用户管理是系统安全的基石。从创建用户到配置 sudo 提权，从密码策略到用户组权限隔离，本章覆盖日常运维中所有用户管理操作，帮你理解 Linux 的用户体系并安全地管理系统账户。
+ 
+@@ -633,4 +635,6 @@ sudo find / -user 1000 -exec chown -h 2001 {} \; 2>/dev/null
+ > | 查看组信息 | `groups bob` |
+ 
+ > [!tip]
+-> **学习路径建议：** 结合 [[linux常用命令/Linux 权限管理基础]] 一起学习，用户管理解决"谁可以访问"，权限管理解决"可以做什么"，两者共同构成 Linux 访问控制体系。
++> **学习路径建议：** 结合 [[linux/linux常用命令/Linux 权限管理基础|Linux 权限管理基础]] 一起学习，用户管理解决"谁可以访问"，权限管理解决"可以做什么"，两者共同构成 Linux 访问控制体系。
++
++> [[linux/linux常用命令/Linux 权限管理基础|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 磁盘与存储管理|下一篇 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm e55a8aab87ca3be72a65f428b4c857afca77c251f28a361238e35e0826c28079
+另行确认覆盖原文后追加 --replace bc47aa2bfbd8dd1bd9428d8cc210cbc439af34ffaa5247dc974df6ee7ee484fa
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/linux常用命令/.study-backups/bc47aa2bfbd8dd1bd9428d8cc210cbc439af34ffaa5247dc974df6ee7ee484fa.md
+已发布 /Users/zhqznc/Documents/项目/linux/linux常用命令/Linux 用户管理.md
+

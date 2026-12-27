@@ -1,0 +1,19 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md
+
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:64 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:74 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:87 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:97 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:144 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:171 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:183 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:238 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:277 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:397 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:398 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/linux磁盘相关的知识.md:398 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，12 项警告
+未完成真实渲染验证（仅静态检查）

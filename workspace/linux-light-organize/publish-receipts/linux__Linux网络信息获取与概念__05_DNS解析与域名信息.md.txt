@@ -1,0 +1,43 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Linux\347\275\221\347\273\234\344\277\241\346\201\257\350\216\267\345\217\226\344\270\216\346\246\202\345\277\265/05_DNS\350\247\243\346\236\220\344\270\216\345\237\237\345\220\215\344\277\241\346\201\257.md" b/-
+index 9290f34e..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Linux\347\275\221\347\273\234\344\277\241\346\201\257\350\216\267\345\217\226\344\270\216\346\246\202\345\277\265/05_DNS\350\247\243\346\236\220\344\270\216\345\237\237\345\220\215\344\277\241\346\201\257.md"
++++ b/-
+@@ -8,6 +8,8 @@ source_project: linux-network-info-concepts
+ ---
+ # DNS 解析与域名信息
+ 
++> [[linux/Linux网络信息获取与概念/04_路由表信息|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/06_ARP与邻居发现|下一章 →]]
++
+ 当你输入 `baidu.com` 并按下回车，浏览器需要找到这个域名对应的 IP 地址才能建立连接。这个从"域名"到"IP"的转换过程，就是 **DNS 解析（Domain Name System resolution）**。它是互联网通信的第一步——如果这一步失败，你连不上任何网站，而 `ping` 和 `ip addr` 看到的网络配置可能完全正常。
+ 
+ 本章是全书最长的一章，因为 DNS 是实际排障中**最常出问题**的环节，而且 Linux 上的 DNS 体系经历了多次演变，新老配置并存，极其容易踩坑。你将学到：DNS 到底是怎么工作的、Linux 上哪些文件控制 DNS、以及如何用 `dig`/`resolvectl` 等工具精准定位问题。
+@@ -885,3 +887,5 @@ dig example.com AAAA +short
+ ---
+ 
+ *章节编号：05 | 计划篇幅：长 | 实际篇幅：实战笔记（概念 + 命令操作）*
++
++> [[linux/Linux网络信息获取与概念/04_路由表信息|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/06_ARP与邻居发现|下一章 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 53de64ae25e849d47685ab39a13382c9d05575dc1ab16b5e80a6ad0db1dc5065
+另行确认覆盖原文后追加 --replace 01dd060edd43e8fbb8ffac5575f14b3ce02ad1b1ad779eb34f8eacd52aefe40f
+warning 60 代码块未指定语言 补充语言或 text
+warning 81 代码块未指定语言 补充语言或 text
+warning 239 代码块未指定语言 补充语言或 text
+warning 290 代码块未指定语言 补充语言或 text
+warning 304 代码块未指定语言 补充语言或 text
+warning 345 代码块未指定语言 补充语言或 text
+warning 597 代码块未指定语言 补充语言或 text
+warning 718 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/.study-backups/01dd060edd43e8fbb8ffac5575f14b3ce02ad1b1ad779eb34f8eacd52aefe40f.md
+已发布 /Users/zhqznc/Documents/项目/linux/Linux网络信息获取与概念/05_DNS解析与域名信息.md
+warning 60 代码块未指定语言 补充语言或 text
+warning 81 代码块未指定语言 补充语言或 text
+warning 239 代码块未指定语言 补充语言或 text
+warning 290 代码块未指定语言 补充语言或 text
+warning 304 代码块未指定语言 补充语言或 text
+warning 345 代码块未指定语言 补充语言或 text
+warning 597 代码块未指定语言 补充语言或 text
+warning 718 代码块未指定语言 补充语言或 text
+

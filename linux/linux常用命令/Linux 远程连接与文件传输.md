@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 网络诊断与排障|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 权限管理基础|下一篇 →]]
+
 > [!note]
 > 远程连接和文件传输是 Linux 运维的日常操作。从 SSH 远程登录到安全文件复制，从增量同步到端口转发，本章覆盖你在服务器管理中最常用的远程操作命令，帮你高效安全地管理远端机器。
 
@@ -414,3 +416,5 @@ sudo systemctl restart sshd
 > | 交互式传输 | `sftp user@host` |
 > | 生成密钥 | `ssh-keygen -t ed25519` |
 > | 上传公钥 | `ssh-copy-id user@host` |
+
+> [[linux/linux常用命令/Linux 网络诊断与排障|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 权限管理基础|下一篇 →]]

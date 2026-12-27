@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 系统信息与硬件管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 网络诊断与排障|下一篇 →]]
+
 > [!note]
 > 日志是系统排障的"黑匣子"。从 journald 的二进制日志到 rsyslog 的灵活路由，从 logrotate 的自动轮转到集中式日志收集，本章帮你建立完整的日志管理知识体系，让排查问题时不再大海捞针。
 
@@ -504,3 +506,5 @@ kill -USR1 $(cat /var/run/nginx.pid)
 > | 清理 journald | `sudo journalctl --vacuum-size=500M` |
 > | 手动轮转日志 | `sudo logrotate -f /etc/logrotate.d/nginx` |
 > | 调试轮转 | `sudo logrotate -d /etc/logrotate.conf` |
+
+> [[linux/linux常用命令/Linux 系统信息与硬件管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 网络诊断与排障|下一篇 →]]

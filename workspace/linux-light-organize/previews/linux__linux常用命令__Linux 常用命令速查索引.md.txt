@@ -1,0 +1,62 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \345\270\270\347\224\250\345\221\275\344\273\244\351\200\237\346\237\245\347\264\242\345\274\225.md" b/-
+index 17485c20..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \345\270\270\347\224\250\345\221\275\344\273\244\351\200\237\346\237\245\347\264\242\345\274\225.md"	
++++ b/-
+@@ -15,39 +15,40 @@ source_project: linux-commands
+ 
+ ## 基础操作
+ 
+-- [[linux常用命令/Linux 文件与目录操作]] — ls、cp、mv、rm、find、tar、通配符
+-- [[linux常用命令/Linux 文件内容查看与搜索]] — cat、less、head、tail、grep
++- [[linux/linux常用命令/Linux 文件与目录操作|Linux 文件与目录操作]] — ls、cp、mv、rm、find、tar、通配符
++- [[linux/linux常用命令/Linux 文件内容查看与搜索|Linux 文件内容查看与搜索]] — cat、less、head、tail、grep
+ 
+ ## 文本处理
+ 
+-- [[linux常用命令/Linux 文本处理三剑客]] — sed、awk、cut、sort、uniq + 管道组合
++- [[linux/linux常用命令/Linux 文本处理三剑客|Linux 文本处理三剑客]] — sed、awk、cut、sort、uniq + 管道组合
+ 
+ ## 系统管理
+ 
+-- [[linux常用命令/Linux 进程管理与系统监控]] — ps、top、systemctl、journalctl、nohup
+-- [[linux常用命令/Linux 定时任务与自动化]] — crontab、systemd-timer、at、anacron
+-- [[linux常用命令/Linux 系统信息与硬件管理]] — uname、lscpu、free、dmidecode、dmesg
+-- [[linux常用命令/Linux 日志管理]] — journalctl、rsyslog、logrotate
+-- [[linux常用命令/Linux 磁盘与存储管理]] — df、du、fdisk、mount、lsblk
++- [[linux/linux常用命令/Linux 进程管理与系统监控|Linux 进程管理与系统监控]] — ps、top、systemctl、journalctl、nohup
++- [[linux/linux常用命令/Linux 定时任务与自动化|Linux 定时任务与自动化]] — crontab、systemd-timer、at、anacron
++- [[linux/linux常用命令/Linux 系统信息与硬件管理|Linux 系统信息与硬件管理]] — uname、lscpu、free、dmidecode、dmesg
++- [[linux/linux常用命令/Linux 日志管理|Linux 日志管理]] — journalctl、rsyslog、logrotate
++- [[linux/linux常用命令/Linux 磁盘与存储管理|Linux 磁盘与存储管理]] — df、du、fdisk、mount、lsblk
+ 
+ ## 网络
+ 
+-- [[linux常用命令/Linux 网络诊断与排障]] — ping、curl、ss、tcpdump、dig
++- [[linux/linux常用命令/Linux 网络诊断与排障|Linux 网络诊断与排障]] — ping、curl、ss、tcpdump、dig
+ 
+ ## 远程管理
+ 
+-- [[linux常用命令/Linux 远程连接与文件传输]] — SSH、scp、rsync、sftp、端口转发
++- [[linux/linux常用命令/Linux 远程连接与文件传输|Linux 远程连接与文件传输]] — SSH、scp、rsync、sftp、端口转发
+ 
+ ## 安全与维护
+ 
+-- [[linux常用命令/Linux 权限管理基础]] — chmod、chown、umask、SUID/SGID/Sticky
+-- [[linux常用命令/Linux 用户管理]] — useradd、passwd、sudo、用户组管理
+-- [[linux常用命令/Linux 软件包管理]] — apt、dnf、pacman
++- [[linux/linux常用命令/Linux 权限管理基础|Linux 权限管理基础]] — chmod、chown、umask、SUID/SGID/Sticky
++- [[linux/linux常用命令/Linux 用户管理|Linux 用户管理]] — useradd、passwd、sudo、用户组管理
++- [[linux/linux常用命令/Linux 软件包管理|Linux 软件包管理]] — apt、dnf、pacman
+ 
+ ## 进阶
+ 
+-- [[linux常用命令/Linux Shell 实用技巧]] — 管道、重定向、别名、环境变量、一行命令
++- [[linux/linux常用命令/Linux Shell 实用技巧|Linux Shell 实用技巧]] — 管道、重定向、别名、环境变量、一行命令
++- [[linux/用命令文件下载（Linux-macOS）|用命令文件下载（Linux/macOS）]] — curl、wget、aria2 命令行下载实战（独立笔记）
+ 
+ ---
+ 
+-> 建议学习顺序：文件 → 搜索 → 三剑客 → 进程 → 网络 → 权限 → 磁盘 → 包管理 → Shell
++> 建议学习顺序：文件 → 搜索 → 三剑客 → 进程（含定时任务、系统信息、日志）→ 网络（含远程连接）→ 权限（含用户）→ 磁盘 → 包管理 → Shell
+仅预览，尚未发布。确认草稿与目标后使用 --confirm a7e8f1542ff155cf2d6ab0ef94a0c4601c06007834ac0aa95e8dd6e1db910bf0
+另行确认覆盖原文后追加 --replace ffaed6118f5c90886c4b7d1c21ee251cb73b379563a89de90239de1590d04d74

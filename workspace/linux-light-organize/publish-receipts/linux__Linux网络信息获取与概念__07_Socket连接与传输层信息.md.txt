@@ -1,0 +1,49 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Linux\347\275\221\347\273\234\344\277\241\346\201\257\350\216\267\345\217\226\344\270\216\346\246\202\345\277\265/07_Socket\350\277\236\346\216\245\344\270\216\344\274\240\350\276\223\345\261\202\344\277\241\346\201\257.md" b/-
+index 266daf0c..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Linux\347\275\221\347\273\234\344\277\241\346\201\257\350\216\267\345\217\226\344\270\216\346\246\202\345\277\265/07_Socket\350\277\236\346\216\245\344\270\216\344\274\240\350\276\223\345\261\202\344\277\241\346\201\257.md"
++++ b/-
+@@ -8,6 +8,8 @@ source_project: linux-network-info-concepts
+ ---
+ # Socket 连接与传输层信息
+ 
++> [[linux/Linux网络信息获取与概念/06_ARP与邻居发现|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/08_无线网络信息|下一章 →]]
++
+ 前六章我们从链路层一路走到网络层，看过了 MAC 地址、IP 地址、路由表和邻居表。现在终于到达传输层——所有网络通信的"最后一公里"交付环节。本章的核心问题是：**操作系统如何管理成千上万的网络连接？怎样快速查看端口监听情况、定位连接异常？**
+ 
+ ---
+@@ -560,3 +562,5 @@ netstat 数据流（读取 /proc 文件系统）：
+ ---
+ 
+ *章节编号：07 | 计划篇幅：中 | 实际篇幅：含多个代码示例和概念图示*
++
++> [[linux/Linux网络信息获取与概念/06_ARP与邻居发现|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/08_无线网络信息|下一章 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 588a070be8fff90b58a39a744220bb128e23798ec4bd9472b960bd067d8ba595
+另行确认覆盖原文后追加 --replace 262cfd859693748e2fa10ad646876832cf9f5e6f6626152c79f16e7eabb4ee27
+warning 23 代码块未指定语言 补充语言或 text
+warning 85 代码块未指定语言 补充语言或 text
+warning 189 代码块未指定语言 补充语言或 text
+warning 225 代码块未指定语言 补充语言或 text
+warning 253 代码块未指定语言 补充语言或 text
+warning 270 代码块未指定语言 补充语言或 text
+warning 302 代码块未指定语言 补充语言或 text
+warning 358 代码块未指定语言 补充语言或 text
+warning 430 代码块未指定语言 补充语言或 text
+warning 474 代码块未指定语言 补充语言或 text
+warning 516 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/.study-backups/262cfd859693748e2fa10ad646876832cf9f5e6f6626152c79f16e7eabb4ee27.md
+已发布 /Users/zhqznc/Documents/项目/linux/Linux网络信息获取与概念/07_Socket连接与传输层信息.md
+warning 23 代码块未指定语言 补充语言或 text
+warning 85 代码块未指定语言 补充语言或 text
+warning 189 代码块未指定语言 补充语言或 text
+warning 225 代码块未指定语言 补充语言或 text
+warning 253 代码块未指定语言 补充语言或 text
+warning 270 代码块未指定语言 补充语言或 text
+warning 302 代码块未指定语言 补充语言或 text
+warning 358 代码块未指定语言 补充语言或 text
+warning 430 代码块未指定语言 补充语言或 text
+warning 474 代码块未指定语言 补充语言或 text
+warning 516 代码块未指定语言 补充语言或 text
+

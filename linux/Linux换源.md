@@ -1,6 +1,8 @@
 ---
-tags: [linux]
+title: Linux 软件源配置
+created: 2026-02-06
 updated: 2026-07-28
+tags: [linux]
 ---
 
 # Linux 软件源配置
@@ -9,7 +11,7 @@ updated: 2026-07-28
 > **软件源就像应用商店的镜像站点**。将软件源从默认的国外服务器替换为国内镜像，可以大幅提升软件下载和更新速度
 
 > [!tip] 相关文档
-> Ubuntu Server 安装后可参考 [[Ubuntu Server 安装教程]] 进行基础配置。
+> Ubuntu Server 安装后可参考 [[linux/linux系统安装教程/Ubuntu Server 安装教程|Ubuntu Server 安装教程]] 进行基础配置。
 
 ## 核心概念 💡
 
@@ -350,5 +352,5 @@ sudo netselect-apt noble
 - 2026-07-28：新增 Ubuntu 26.04 LTS (resolute) 镜像源配置；更新版本表与 EOL 状态；CentOS 7 EOL 标注及迁移建议；Arch Linux 移除已合并的 [community] 仓库；apt-key 弃用替换为现代 GPG 方式；FAQ 镜像同步检查补充 Ubuntu/Debian 命令；一键换源脚本 sed 补充 HTTPS 匹配
 
 ## 相关文档
-- [[linux MOC]] - Linux 学习笔记索引
-- [[linux如何修改网络信息]] | [[linux的文件权限]]
+- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
+- [[linux/linux如何修改网络信息|linux如何修改网络信息]] | [[linux/linux的文件权限|linux的文件权限]]

@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 进程管理与系统监控|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 系统信息与硬件管理|下一篇 →]]
+
 > [!note]
 > 定时任务是 Linux 运维的核心技能之一。从传统的 cron 到现代的 systemd-timer，从一次性任务到周期性调度，本章覆盖 Linux 下所有主流定时任务方案，帮你实现系统自动化运维。
 
@@ -502,3 +504,5 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 > | 非 7x24 任务 | 配置 `/etc/anacrontab` |
 > | 防止重复执行 | `flock -n /tmp/lock.lock cmd` |
 > | 查看 cron 日志 | `sudo tail -f /var/log/syslog \| grep CRON` |
+
+> [[linux/linux常用命令/Linux 进程管理与系统监控|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 系统信息与硬件管理|下一篇 →]]

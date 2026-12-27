@@ -1,0 +1,23 @@
+# 笔记质量报告
+
+workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md
+
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:11 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:63 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:98 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:113 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:149 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:176 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:207 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:235 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:272 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:366 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:383 [language] 代码块未指定语言。建议补充语言或 text。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:417 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:417 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+- warning workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/08_无线网络信息.md:417 [wikilink] 当前目录未找到目标。建议在 vault 中核对别名或跨目录链接。
+
+0 项错误，16 项警告
+未完成真实渲染验证（仅静态检查）

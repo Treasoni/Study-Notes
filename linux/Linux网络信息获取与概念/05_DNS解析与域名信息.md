@@ -8,6 +8,8 @@ source_project: linux-network-info-concepts
 ---
 # DNS 解析与域名信息
 
+> [[linux/Linux网络信息获取与概念/04_路由表信息|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/06_ARP与邻居发现|下一章 →]]
+
 当你输入 `baidu.com` 并按下回车，浏览器需要找到这个域名对应的 IP 地址才能建立连接。这个从"域名"到"IP"的转换过程，就是 **DNS 解析（Domain Name System resolution）**。它是互联网通信的第一步——如果这一步失败，你连不上任何网站，而 `ping` 和 `ip addr` 看到的网络配置可能完全正常。
 
 本章是全书最长的一章，因为 DNS 是实际排障中**最常出问题**的环节，而且 Linux 上的 DNS 体系经历了多次演变，新老配置并存，极其容易踩坑。你将学到：DNS 到底是怎么工作的、Linux 上哪些文件控制 DNS、以及如何用 `dig`/`resolvectl` 等工具精准定位问题。
@@ -885,3 +887,5 @@ dig example.com AAAA +short
 ---
 
 *章节编号：05 | 计划篇幅：长 | 实际篇幅：实战笔记（概念 + 命令操作）*
+
+> [[linux/Linux网络信息获取与概念/04_路由表信息|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/06_ARP与邻居发现|下一章 →]]

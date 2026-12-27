@@ -1,0 +1,33 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \347\243\201\347\233\230\344\270\216\345\255\230\345\202\250\347\256\241\347\220\206.md" b/-
+index 36c34334..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\345\270\270\347\224\250\345\221\275\344\273\244/Linux \347\243\201\347\233\230\344\270\216\345\255\230\345\202\250\347\256\241\347\220\206.md"	
++++ b/-
+@@ -7,6 +7,8 @@ status: completed
+ source_project: linux-commands
+ ---
+ 
++> [[linux/linux常用命令/Linux 用户管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 软件包管理|下一篇 →]]
++
+ > [!note]
+ > 磁盘空间告警是运维工作中最常见的"深夜电话"触发源之一。本章将系统性地讲解 Linux 磁盘与存储管理相关的核心命令：如何查看磁盘空间（df）、统计目录大小（du）、识别块设备（lsblk）、创建分区（fdisk）、格式化文件系统（mkfs）以及挂载和卸载（mount/umount）。学完本章，你不仅能独立完成磁盘管理的日常操作，还能按流程高效排查磁盘空间告警。
+ 
+@@ -805,3 +807,5 @@ df -h / && echo "---" && sudo du -sh /* 2>/dev/null | sort -rh | head -5
+ ## 下一步
+ 
+ 掌握了磁盘管理的核心操作后，第八章将转向 **软件包管理**，学习如何在 Debian/Ubuntu、Red Hat 系、Arch Linux 等不同发行版中进行软件安装、更新和卸载，以及如何处理常见的依赖问题和换源配置。
++
++> [[linux/linux常用命令/Linux 用户管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 软件包管理|下一篇 →]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 0696f42cc2facca3b5dfd26f27ffe872580fd854a374803aed484a8c8106600a
+另行确认覆盖原文后追加 --replace caa6bb17b4e2e3c315cc253e41f06ca5ca3306ac8da82cca3cfa2dbd760290d5
+warning 469 代码块未指定语言 补充语言或 text
+warning 593 代码块未指定语言 补充语言或 text
+warning 745 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/linux常用命令/.study-backups/caa6bb17b4e2e3c315cc253e41f06ca5ca3306ac8da82cca3cfa2dbd760290d5.md
+已发布 /Users/zhqznc/Documents/项目/linux/linux常用命令/Linux 磁盘与存储管理.md
+warning 469 代码块未指定语言 补充语言或 text
+warning 593 代码块未指定语言 补充语言或 text
+warning 745 代码块未指定语言 补充语言或 text
+

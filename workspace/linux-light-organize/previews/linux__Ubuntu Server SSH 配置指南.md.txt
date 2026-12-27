@@ -1,0 +1,26 @@
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu Server SSH \351\205\215\347\275\256\346\214\207\345\215\227.md" b/-
+index f6b1420e..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Ubuntu Server SSH \351\205\215\347\275\256\346\214\207\345\215\227.md"	
++++ b/-
+@@ -1,4 +1,5 @@
+ ---
++title: Ubuntu Server SSH 配置指南
+ tags: [linux, ssh, ubuntu-server, 运维]
+ created: 2026-03-02
+ updated: 2026-03-02
+@@ -202,8 +203,8 @@ hostname -I
+ > （此处记录个人学习心得，更新时会被保留）
+ 
+ ## 相关文档
+-- [[linux MOC]] - Linux 学习笔记索引
+-- [[Ubuntu Server 安装教程]] - Ubuntu Server 安装指南
++- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
++- [[linux/linux系统安装教程/Ubuntu Server 安装教程|Ubuntu Server 安装教程]] - Ubuntu Server 安装指南
+ 
+ ## 参考资料
+ - [Ubuntu Server OpenSSH 官方文档](https://ubuntu.com/server/docs/openssh-server)
+仅预览，尚未发布。确认草稿与目标后使用 --confirm c63fd747da9b69a38360dddfdb02c8a086562bc666a8630b92782ab901da2812
+另行确认覆盖原文后追加 --replace 2bbf8153ea1ce362a19a94b968a3df96ca0f218c56a8f56e093db24d66f75f79
+引用警告 L197 未找到本地引用 SCP
+引用警告 L198 未找到本地引用 SFTP
+引用警告 L199 未找到本地引用 密钥认证

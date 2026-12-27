@@ -8,6 +8,8 @@ source_project: linux-network-info-concepts
 ---
 # ARP 与邻居发现
 
+> [[linux/Linux网络信息获取与概念/05_DNS解析与域名信息|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息|下一章 →]]
+
 ## 从一个问题开始
 
 两台机器在同一个二层网络（比如连在同一个交换机上），A 要发一个 IP 包给 B。A 知道 B 的 IP 地址（`192.168.1.5`），但以太网帧的目标地址需要的是 **MAC 地址**，而不是 IP 地址。A 怎么知道 B 的 MAC 是什么？
@@ -412,3 +414,5 @@ sysctl -p /etc/sysctl.d/99-arp.conf
 ---
 
 *章节编号：06 | 计划篇幅：短 | 代码示例：有*
+
+> [[linux/Linux网络信息获取与概念/05_DNS解析与域名信息|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]] · [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息|下一章 →]]

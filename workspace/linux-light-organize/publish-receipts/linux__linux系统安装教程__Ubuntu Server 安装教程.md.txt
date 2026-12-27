@@ -1,0 +1,59 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\347\263\273\347\273\237\345\256\211\350\243\205\346\225\231\347\250\213/Ubuntu Server \345\256\211\350\243\205\346\225\231\347\250\213.md" b/-
+index f5fcd967..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/linux\347\263\273\347\273\237\345\256\211\350\243\205\346\225\231\347\250\213/Ubuntu Server \345\256\211\350\243\205\346\225\231\347\250\213.md"	
++++ b/-
+@@ -1,4 +1,5 @@
+ ---
++title: Ubuntu Server 安装教程
+ tags: [linux, ubuntu, 服务器, 系统安装]
+ created: 2026-03-02
+ updated: 2026-07-28
+@@ -479,11 +480,11 @@ sudo su -
+ ---
+ 
+ ## 相关文档
+-- [[linux MOC]] - Linux 学习笔记索引
+-- [[Linux换源]] - 国内镜像源配置
+-- [[linux的LVM管理]] - LVM 逻辑卷管理
+-- [[linux磁盘相关的知识]] - 磁盘和分区深入理解
+-- [[linux如何修改网络信息]] - Netplan 网络配置详解
++- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
++- [[linux/Linux换源|Linux换源]] - 国内镜像源配置
++- [[linux/linux的LVM管理|linux的LVM管理]] - LVM 逻辑卷管理
++- [[linux/linux磁盘相关的知识|linux磁盘相关的知识]] - 磁盘和分区深入理解
++- [[linux/linux如何修改网络信息|linux如何修改网络信息]] - Netplan 网络配置详解
+ 
+ ## 参考资料
+ - [Ubuntu 官方下载](https://ubuntu.com/download/server)
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 92556a060b67f418606e350d3e96b93db4d2b1be9ab42b6f5d59f82e6476d7bc
+另行确认覆盖原文后追加 --replace 24414106abed15fb5255b79eb544cf1641d4745c8543c4150326104f78c32701
+warning 113 代码块未指定语言 补充语言或 text
+warning 125 代码块未指定语言 补充语言或 text
+warning 137 代码块未指定语言 补充语言或 text
+warning 148 代码块未指定语言 补充语言或 text
+warning 160 代码块未指定语言 补充语言或 text
+warning 169 代码块未指定语言 补充语言或 text
+warning 187 代码块未指定语言 补充语言或 text
+warning 196 代码块未指定语言 补充语言或 text
+warning 243 代码块未指定语言 补充语言或 text
+warning 259 代码块未指定语言 补充语言或 text
+warning 275 代码块未指定语言 补充语言或 text
+warning 290 代码块未指定语言 补充语言或 text
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/linux系统安装教程/.study-backups/24414106abed15fb5255b79eb544cf1641d4745c8543c4150326104f78c32701.md
+已发布 /Users/zhqznc/Documents/项目/linux/linux系统安装教程/Ubuntu Server 安装教程.md
+warning 113 代码块未指定语言 补充语言或 text
+warning 125 代码块未指定语言 补充语言或 text
+warning 137 代码块未指定语言 补充语言或 text
+warning 148 代码块未指定语言 补充语言或 text
+warning 160 代码块未指定语言 补充语言或 text
+warning 169 代码块未指定语言 补充语言或 text
+warning 187 代码块未指定语言 补充语言或 text
+warning 196 代码块未指定语言 补充语言或 text
+warning 243 代码块未指定语言 补充语言或 text
+warning 259 代码块未指定语言 补充语言或 text
+warning 275 代码块未指定语言 补充语言或 text
+warning 290 代码块未指定语言 补充语言或 text
+

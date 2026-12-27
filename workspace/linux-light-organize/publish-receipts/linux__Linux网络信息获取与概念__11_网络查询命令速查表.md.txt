@@ -1,0 +1,117 @@
+=== PREVIEW ===
+diff --git "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Linux\347\275\221\347\273\234\344\277\241\346\201\257\350\216\267\345\217\226\344\270\216\346\246\202\345\277\265/11_\347\275\221\347\273\234\346\237\245\350\257\242\345\221\275\344\273\244\351\200\237\346\237\245\350\241\250.md" b/-
+index 775e50b5..00000000 100644
+--- "a/Users/zhqznc/Documents/\351\241\271\347\233\256/linux/Linux\347\275\221\347\273\234\344\277\241\346\201\257\350\216\267\345\217\226\344\270\216\346\246\202\345\277\265/11_\347\275\221\347\273\234\346\237\245\350\257\242\345\221\275\344\273\244\351\200\237\346\237\245\350\241\250.md"
++++ b/-
+@@ -9,6 +9,8 @@ source_project: linux-network-info-concepts
+ 
+ # 网络查询命令速查表
+ 
++> [[linux/Linux网络信息获取与概念/10_抓包与协议分析基础|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]]
++
+ > 不想读整章？按需查命令。每条命令末尾标注了详解章节。
+ 
+ ---
+@@ -17,35 +19,35 @@ source_project: linux-network-info-concepts
+ 
+ | 想查什么 | 执行这条命令 | 详解 |
+ |---------|-------------|------|
+-| 网卡是否在线 | `ip link show eth0` | [[02_网络接口与链路层信息\|第二章]] |
+-| 所有网卡简要状态 | `ip -br link show` | [[02_网络接口与链路层信息\|第二章]] |
+-| 我的 IP 地址 | `ip -br addr show` | [[03_IP地址与子网信息\|第三章]] |
+-| 指定网卡的 IP | `ip addr show eth0` | [[03_IP地址与子网信息\|第三章]] |
+-| 默认网关 | `ip route show default` | [[04_路由表信息\|第四章]] |
+-| 到某 IP 走哪条路 | `ip route get 8.8.8.8` | [[04_路由表信息\|第四章]] |
+-| DNS 解析结果 | `dig +short example.com` | [[05_DNS解析与域名信息\|第五章]] |
+-| 反向 DNS (IP→域名) | `dig -x 8.8.8.8 +short` | [[05_DNS解析与域名信息\|第五章]] |
+-| 当前 DNS 服务器 | `resolvectl status` | [[05_DNS解析与域名信息\|第五章]] |
+-| 哪些端口在监听 | `ss -tulnp` | [[07_Socket连接与传输层信息\|第七章]] |
+-| 某端口被谁占用 | `ss -tulnp \| grep :80` | [[07_Socket连接与传输层信息\|第七章]] |
+-| 所有 TCP 连接概览 | `ss -tanp` | [[07_Socket连接与传输层信息\|第七章]] |
+-| TCP 连接状态统计 | `ss -s` | [[07_Socket连接与传输层信息\|第七章]] |
+-| 某 IP 的 MAC 地址 | `ip neigh show \| grep 192.168.1.1` | [[06_ARP与邻居发现\|第六章]] |
+-| 邻居表（ARP）概况 | `ip neigh show` | [[06_ARP与邻居发现\|第六章]] |
+-| 网卡驱动和固件 | `ethtool -i eth0` | [[02_网络接口与链路层信息\|第二章]] |
+-| 网卡协商速率 | `ethtool eth0` | [[02_网络接口与链路层信息\|第二章]] |
+-| 网卡错误统计 | `ethtool -S eth0 \| grep -iE 'err\|drop\|crc'` | [[02_网络接口与链路层信息\|第二章]] |
+-| 收发数据量统计 | `ip -s link show eth0` | [[02_网络接口与链路层信息\|第二章]] |
+-| 实时带宽（按连接） | `iftop -i eth0 -n` | [[09_网络监控与统计\|第九章]] |
+-| 实时带宽（总览） | `nload eth0` | [[09_网络监控与统计\|第九章]] |
+-| 哪个进程在跑流量 | `nethogs eth0` | [[09_网络监控与统计\|第九章]] |
+-| 历史流量统计 | `vnstat -i eth0 -m` | [[09_网络监控与统计\|第九章]] |
+-| WiFi 连接状态 | `iw dev wlan0 link` | [[08_无线网络信息\|第八章]] |
+-| WiFi 信号强度 | `iw dev wlan0 link \| grep signal` | [[08_无线网络信息\|第八章]] |
+-| 扫描附近 WiFi | `iw dev wlan0 scan \| grep SSID` | [[08_无线网络信息\|第八章]] |
++| 网卡是否在线 | `ip link show eth0` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
++| 所有网卡简要状态 | `ip -br link show` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
++| 我的 IP 地址 | `ip -br addr show` | [[linux/Linux网络信息获取与概念/03_IP地址与子网信息\|第三章]] |
++| 指定网卡的 IP | `ip addr show eth0` | [[linux/Linux网络信息获取与概念/03_IP地址与子网信息\|第三章]] |
++| 默认网关 | `ip route show default` | [[linux/Linux网络信息获取与概念/04_路由表信息\|第四章]] |
++| 到某 IP 走哪条路 | `ip route get 8.8.8.8` | [[linux/Linux网络信息获取与概念/04_路由表信息\|第四章]] |
++| DNS 解析结果 | `dig +short example.com` | [[linux/Linux网络信息获取与概念/05_DNS解析与域名信息\|第五章]] |
++| 反向 DNS (IP→域名) | `dig -x 8.8.8.8 +short` | [[linux/Linux网络信息获取与概念/05_DNS解析与域名信息\|第五章]] |
++| 当前 DNS 服务器 | `resolvectl status` | [[linux/Linux网络信息获取与概念/05_DNS解析与域名信息\|第五章]] |
++| 哪些端口在监听 | `ss -tulnp` | [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息\|第七章]] |
++| 某端口被谁占用 | `ss -tulnp \| grep :80` | [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息\|第七章]] |
++| 所有 TCP 连接概览 | `ss -tanp` | [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息\|第七章]] |
++| TCP 连接状态统计 | `ss -s` | [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息\|第七章]] |
++| 某 IP 的 MAC 地址 | `ip neigh show \| grep 192.168.1.1` | [[linux/Linux网络信息获取与概念/06_ARP与邻居发现\|第六章]] |
++| 邻居表（ARP）概况 | `ip neigh show` | [[linux/Linux网络信息获取与概念/06_ARP与邻居发现\|第六章]] |
++| 网卡驱动和固件 | `ethtool -i eth0` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
++| 网卡协商速率 | `ethtool eth0` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
++| 网卡错误统计 | `ethtool -S eth0 \| grep -iE 'err\|drop\|crc'` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
++| 收发数据量统计 | `ip -s link show eth0` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
++| 实时带宽（按连接） | `iftop -i eth0 -n` | [[linux/Linux网络信息获取与概念/09_网络监控与统计\|第九章]] |
++| 实时带宽（总览） | `nload eth0` | [[linux/Linux网络信息获取与概念/09_网络监控与统计\|第九章]] |
++| 哪个进程在跑流量 | `nethogs eth0` | [[linux/Linux网络信息获取与概念/09_网络监控与统计\|第九章]] |
++| 历史流量统计 | `vnstat -i eth0 -m` | [[linux/Linux网络信息获取与概念/09_网络监控与统计\|第九章]] |
++| WiFi 连接状态 | `iw dev wlan0 link` | [[linux/Linux网络信息获取与概念/08_无线网络信息\|第八章]] |
++| WiFi 信号强度 | `iw dev wlan0 link \| grep signal` | [[linux/Linux网络信息获取与概念/08_无线网络信息\|第八章]] |
++| 扫描附近 WiFi | `iw dev wlan0 scan \| grep SSID` | [[linux/Linux网络信息获取与概念/08_无线网络信息\|第八章]] |
+ | 路由追踪 | `mtr -n example.com` | — |
+-| 抓包 HTTP 流量 | `tcpdump -i eth0 port 80 -nn` | [[10_抓包与协议分析基础\|第十章]] |
+-| JSON 格式输出（脚本用） | `ip -j addr show \| jq '.[]'` | [[02_网络接口与链路层信息\|第二章]] |
++| 抓包 HTTP 流量 | `tcpdump -i eth0 port 80 -nn` | [[linux/Linux网络信息获取与概念/10_抓包与协议分析基础\|第十章]] |
++| JSON 格式输出（脚本用） | `ip -j addr show \| jq '.[]'` | [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章]] |
+ 
+ ---
+ 
+@@ -195,18 +197,20 @@ sudo dnf install net-tools iftop nethogs nload bmon vnstat mtr ethtool iw
+ 
+ | 章节 | 核心命令 | 适合这类问题 |
+ |------|---------|------------|
+-| [[01_网络信息查询概览与工具链\|第一章：概览与工具链]] | 概念 + 速查表 | 不知道该查哪层 |
+-| [[02_网络接口与链路层信息\|第二章：接口与链路层]] | `ip link`、`ethtool` | 网卡/驱动/MTU/协商速率 |
+-| [[03_IP地址与子网信息\|第三章：IP 与子网]] | `ip addr`、`ip -j` + jq | IP 配置/子网划分 |
+-| [[04_路由表信息\|第四章：路由表]] | `ip route`、`ip rule` | 默认网关/路由冲突/策略路由 |
+-| [[05_DNS解析与域名信息\|第五章：DNS]] | `dig`、`resolvectl`、`nslookup` | 域名解析/缓存/配置 |
+-| [[06_ARP与邻居发现\|第六章：ARP/邻居]] | `ip neigh` | MAC 地址/ARP 表溢出 |
+-| [[07_Socket连接与传输层信息\|第七章：Socket/传输层]] | `ss` | 端口占用/TCP 状态 |
+-| [[08_无线网络信息\|第八章：无线网络]] | `iw`、`nmcli` | WiFi 信号/AP 扫描 |
+-| [[09_网络监控与统计\|第九章：监控与统计]] | `iftop`、`nethogs`、`vnstat` | 带宽/流量/谁偷跑 |
+-| [[10_抓包与协议分析基础\|第十章：抓包分析]] | `tcpdump` | 协议交互/性能瓶颈定位 |
+-| **[[11_网络查询命令速查表\|附录：命令速查表]]** | **全文** | **忘了命令回来查** |
++| [[linux/Linux网络信息获取与概念/01_网络信息查询概览与工具链\|第一章：概览与工具链]] | 概念 + 速查表 | 不知道该查哪层 |
++| [[linux/Linux网络信息获取与概念/02_网络接口与链路层信息\|第二章：接口与链路层]] | `ip link`、`ethtool` | 网卡/驱动/MTU/协商速率 |
++| [[linux/Linux网络信息获取与概念/03_IP地址与子网信息\|第三章：IP 与子网]] | `ip addr`、`ip -j` + jq | IP 配置/子网划分 |
++| [[linux/Linux网络信息获取与概念/04_路由表信息\|第四章：路由表]] | `ip route`、`ip rule` | 默认网关/路由冲突/策略路由 |
++| [[linux/Linux网络信息获取与概念/05_DNS解析与域名信息\|第五章：DNS]] | `dig`、`resolvectl`、`nslookup` | 域名解析/缓存/配置 |
++| [[linux/Linux网络信息获取与概念/06_ARP与邻居发现\|第六章：ARP/邻居]] | `ip neigh` | MAC 地址/ARP 表溢出 |
++| [[linux/Linux网络信息获取与概念/07_Socket连接与传输层信息\|第七章：Socket/传输层]] | `ss` | 端口占用/TCP 状态 |
++| [[linux/Linux网络信息获取与概念/08_无线网络信息\|第八章：无线网络]] | `iw`、`nmcli` | WiFi 信号/AP 扫描 |
++| [[linux/Linux网络信息获取与概念/09_网络监控与统计\|第九章：监控与统计]] | `iftop`、`nethogs`、`vnstat` | 带宽/流量/谁偷跑 |
++| [[linux/Linux网络信息获取与概念/10_抓包与协议分析基础\|第十章：抓包分析]] | `tcpdump` | 协议交互/性能瓶颈定位 |
++| **[[linux/Linux网络信息获取与概念/11_网络查询命令速查表\|附录：命令速查表]]** | **全文** | **忘了命令回来查** |
+ 
+ ---
+ 
+ *本速查表属于 `linux-network-info-concepts` 项目附录，不替代各章详细讲解。*
++
++> [[linux/Linux网络信息获取与概念/10_抓包与协议分析基础|← 上一章]] · [[linux/Linux网络信息获取与概念/_index|🏠 索引]]
+仅预览，尚未发布。确认草稿与目标后使用 --confirm 63e5338e26f865d6b08dc6e8c8b18a7452a631ff05aac79c2363e1db85365d36
+另行确认覆盖原文后追加 --replace 0b51c7e2137e0fe612f6b52cb2d6fd459e9d42ff3ce110061bb4859cd87a6e88
+
+=== PUBLISH rc=0 ===
+原文备份 /Users/zhqznc/Documents/项目/workspace/linux-light-organize/updated/linux/Linux网络信息获取与概念/.study-backups/0b51c7e2137e0fe612f6b52cb2d6fd459e9d42ff3ce110061bb4859cd87a6e88.md
+已发布 /Users/zhqznc/Documents/项目/linux/Linux网络信息获取与概念/11_网络查询命令速查表.md
+

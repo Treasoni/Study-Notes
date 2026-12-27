@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 文件与目录操作|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 文本处理三剑客|下一篇 →]]
+
 > [!note]
 > 上一章我们学会了如何操作文件和目录本身——列出、复制、移动、删除、查找。但这些操作大多停留在"文件外壳"层面。本章我们正式进入文件内部，学习如何查看文件内容、快速搜索需要的信息、实时跟踪日志变化，以及对比文件差异。这些是诊断问题和理解系统状态的必备技能。
 
@@ -161,7 +163,7 @@ $ grep -n "listen" /etc/nginx/nginx.conf
 | `-c` | 计数匹配行 | `grep -c "404" access.log` |
 | `-v` | 反向匹配（排除） | `grep -v "^#" nginx.conf` |
 | `-r` / `-R` | 递归搜索目录 | `grep -r "api_key" ./config/` |
-| `-E` | 扩展正则 | `grep -E "err|fail|warn" log` |
+| `-E` | 扩展正则 | `grep -E "err\|fail\|warn" log` |
 | `-l` | 只显示文件名 | `grep -l "TODO" *.py` |
 | `-w` | 匹配整个单词 | `grep -w "is" file` |
 | `--color` | 高亮匹配内容 | `grep --color "error" log` |
@@ -405,3 +407,5 @@ diff -q file1 file2              # 只报告文件是否不同，不显示具体
 ---
 
 **下一章预告**：如果说 `grep` 只是文本处理的"哨兵"，那么 `sed` 和 `awk` 就是真正的"特种部队"。下一章我们将深入文本处理三剑客，学习如何用 `sed` 做流式编辑、用 `awk` 做结构化数据分析，以及如何组合它们完成日志统计、数据提取等实际任务。
+
+> [[linux/linux常用命令/Linux 文件与目录操作|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 文本处理三剑客|下一篇 →]]

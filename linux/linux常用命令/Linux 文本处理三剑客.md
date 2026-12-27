@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 文件内容查看与搜索|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 进程管理与系统监控|下一篇 →]]
+
 > [!note]
 > 本章是全书篇幅最长、实战性最强的一章。你将系统学习 Linux 文本处理的四大核心工具：sed（流编辑）、awk（结构化分析）、cut（列提取）、sort 与 uniq（排序去重），并通过管道组合它们来解决真实的日志分析和数据处理问题。学完本章后，你将能用一行命令完成许多在其他语言中需要几十行代码才能做到的事情。
 
@@ -786,3 +788,5 @@ zcat huge.log.gz | grep 'ERROR' | awk '{print $1}' | sort | uniq -c | sort -rn |
 ## 下一步
 
 文本处理三剑客让你拥有了"命令行数据分析"的核心能力。第四章将转向**进程管理与系统监控**，学习如何使用 `ps`、`top`、`systemctl` 来管理和排查系统进程，以及后台作业的灵活控制。
+
+> [[linux/linux常用命令/Linux 文件内容查看与搜索|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux 进程管理与系统监控|下一篇 →]]

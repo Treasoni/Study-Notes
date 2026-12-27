@@ -1,4 +1,7 @@
 ---
+title: Linux 文件权限管理
+created: 2026-02-04
+updated: 2026-09-14
 tags: [linux]
 ---
 
@@ -294,5 +297,5 @@ id alice
 ```
 
 ## 相关文档
-- [[linux MOC]] - Linux 学习笔记索引
-- [[linux磁盘相关的知识]] | [[linux的LVM管理]]
+- [[linux/linux MOC|linux MOC]] - Linux 学习笔记索引
+- [[linux/linux磁盘相关的知识|linux磁盘相关的知识]] | [[linux/linux的LVM管理|linux的LVM管理]]

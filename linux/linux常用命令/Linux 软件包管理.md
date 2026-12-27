@@ -7,6 +7,8 @@ status: completed
 source_project: linux-commands
 ---
 
+> [[linux/linux常用命令/Linux 磁盘与存储管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux Shell 实用技巧|下一篇 →]]
+
 > [!note]
 > 软件包管理是 Linux 日常使用中最频繁的操作之一。安装软件、更新系统、卸载不需要的程序，都离不开包管理器。不同发行版使用不同的包管理器，但核心操作逻辑是相通的。本章覆盖三大主流包管理器（apt、dnf/yum、pacman）的常用操作，并提供跨发行版对照表和常见问题的解决方案。
 
@@ -345,3 +347,5 @@ IgnorePkg = nginx
 ### 下一步
 
 包管理是系统运维的基础，下一章我们将跳出单个命令的视角，学习 **Shell 实用技巧与命令组合**，看看如何通过管道、重定向和别名等技巧，把学过的命令串起来解决更复杂的实际问题。
+
+> [[linux/linux常用命令/Linux 磁盘与存储管理|← 上一篇]] · [[linux/linux常用命令/Linux 常用命令速查索引|🏠 索引]] · [[linux/linux常用命令/Linux Shell 实用技巧|下一篇 →]]

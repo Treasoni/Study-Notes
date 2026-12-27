@@ -13,7 +13,7 @@ status: 已完成
 source_project: ubuntu-server-proxy-docker
 ---
 
-> [[01_总览与方案选型|← 上一章]] · [[README|🏠 首页]] · [[03_配置config.yaml|下一章 →]]
+> [[linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/03_配置config.yaml|下一章 →]]
 
 # 第 2 章：安装 mihomo 内核
 
@@ -170,4 +170,4 @@ curl -I https://www.gstatic.com/generate_204
 [^c2-s1]: mihomo 官方 GitHub Releases（内核二进制下载）— https://github.com/MetaCubeX/mihomo/releases
 [^c2-s5]: mihomo 官方文档·systemd 服务示例 — https://wiki.metacubex.one/start/
 
-> [[01_总览与方案选型|← 上一章]] · [[README|🏠 首页]] · [[03_配置config.yaml|下一章 →]]
+> [[linux/Ubuntu服务器配置代理与Docker出网/01_总览与方案选型|← 上一章]] · [[linux/Ubuntu服务器配置代理与Docker出网/README|🏠 首页]] · [[linux/Ubuntu服务器配置代理与Docker出网/03_配置config.yaml|下一章 →]]
