@@ -107,4 +107,6 @@
 
 ## 七、发布状态
 
-- 尚未写回原文件。等待用户对 `updated_note.md` 与覆盖 `docker/Windows-DockerDesktop安装指南-国内网络版.md` 的明确授权后，使用 `note:publish --baseline original.md` 预览并写回。
+- 2026-12-30 用户确认后已写回 `docker/Windows-DockerDesktop安装指南-国内网络版.md`（审阅码 `5c64fd0c...`，原文码 `549e07a6...`，`--baseline original.md --allow-missing`）。
+- 写入后校验：目标文件 SHA256 `93a986e846043a43b8809dd6839109aeea8eb44dd652d6376bb47b33ac0569a3`，与 `updated_note.md` 一致；`note:check` 0 错误、11 项警告（均为原有 ASCII 代码块未标语言，无链接警告）。
+- 发布时自动备份原文：`workspace/windows-docker-desktop-update-2026-12-30/.study-backups/549e07a65e465f8831e6baa254832cf7e11de4d7eb471d001f952f5c503749b4.md`。
